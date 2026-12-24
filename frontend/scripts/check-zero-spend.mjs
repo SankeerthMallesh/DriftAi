@@ -16,6 +16,8 @@ const FORBIDDEN = [
   [/gateway\.ai\.cloudflare|AI_GATEWAY|aig_/i, 'Cloudflare AI Gateway'],
   [/\/client\/v4\/accounts\/[^/]+\/ai\/run|api\.cloudflare\.com/i, 'Workers AI REST API (token routing)'],
   [/_API_KEY|API_TOKEN|Bearer\s/i, 'API key or token use'],
+  // Pricing page, read 2026-12-23: these need Workers Paid or prepaid credits.
+  [/@cf\/(?:moonshotai\/kimi-k2|zai-org\/glm-5|deepseek-ai\/deepseek-v4|thinkingmachines\/)/i, 'Workers AI model that needs a paid plan'],
   [/\/api\/bots\/chat|\/api\/decision-brief/, 'legacy paid Drift AI route'],
   [/huggingface\.co\/(api\/)?inference|api-inference\.huggingface|router\.huggingface/i, 'Hugging Face hosted inference'],
 ]
@@ -42,7 +44,8 @@ function walk(dir) {
     const p = join(dir, name)
     if (statSync(p).isDirectory()) walk(p)
     else if (/\.(ts|tsx|js|mjs)$/.test(name)) {
-      const text = readFileSync(p, 'utf8')
+      // Two reviewed Workers AI models carry their maker's name in the id. Only these exact ids pass.
+      const text = readFileSync(p, 'utf8').replace(/@cf\/openai\/gpt-oss-(?:20b|120b)(?![\w-])/g, '@cf/reviewed-free-model')
       const rel = relative(root, p).split('\\').join('/')
       const adapter = FREE_PLAN_ADAPTERS[rel]
       for (const [re, label] of FORBIDDEN) if (re.test(text) && !(adapter && adapter.allowed.includes(label))) problems.push(`${rel}: ${label}`)

@@ -1,0 +1,221 @@
+# Workers AI advisors, website builder and trial credits
+
+Status on 2026-12-23: written in a separate copy, **switched off by default, not deployed, and never
+run against a live model**. No screen uses it yet.
+
+## Contents
+
+1. API contract
+2. Connecting the screens
+3. Credits and the shared budget
+4. Models
+5. Known limits
+6. Turning it on, and rolling back
+7. Checking answer quality
+
+## 1. API contract
+
+One route: `/api/intelligence/ai` (`frontend/functions/api/intelligence/ai.js`). The typed browser
+client is `frontend/src/intelligence/workersAi.ts`; use that instead of calling the route by hand.
+
+### GET: what is available
+
+```ts
+{
+  ok: true, ready: boolean, reasons: string[],        // reasons name missing settings, never values
+  consentVersion: 'drift-workers-ai-consent-1',
+  advisors: [{ id: 'team' | BotId, role, covers, avatar: BotId }],   // team first, then the eight
+  models: [{ id, label, note, available, credits: { advisor: {easy, medium, hard}, site: {…} } }],
+  shared: { state: 'ok' | 'low' | 'used_up', resetsAt },
+  trial: { grant, expiryDays, reset: 'none' | 'monthly' },
+  signedIn: boolean, signInCheckFailed: boolean,
+  credits: null | { grant, used, remaining, expired, expiresAt, resetsAt }   // null when signed out
+}
+```
+
+When switched off it returns `ready: false` with empty lists.
+
+### POST: one answer
+
+Same origin only, with the headers `content-type: application/json` and
+`x-drift-request: intelligence`, and the existing sign-in cookie.
+
+| Field | Business chat | Website chat |
+|---|---|---|
+| `requestId` | 8 to 64 of `A-Z a-z 0-9 _ -`, new for every send | same |
+| `task` | `'advisor'` | `'site'` |
+| `advisor` | `'auto'`, `'team'` or a bot id | leave out |
+| `hasSite` | leave out | `true` when editing, `false` for a new site |
+| `repairOf` | leave out | optional: `requestId` of a paid draft, for one free correction |
+| `model` | `'auto'` or a model id | same |
+| `difficulty` | `'auto'`, `'easy'`, `'medium'`, `'hard'` | same |
+| `consentVersion` | from GET | same |
+| `maxCredits` | the most this may cost, as shown to the person | same |
+| `messages` | 1 to 12, newest last and from the user, 16,000 bytes in total | same, 40,000 bytes |
+
+A message is `{ role: 'user' | 'assistant', content }`. In the business chat an assistant message may
+also carry `advisor`, saying who wrote it. Unknown fields and `system` messages are refused.
+
+Success (200):
+
+```ts
+{
+  ok: true, text, requestId, difficulty,
+  model, modelLabel, switchedFrom: null | string,     // set when auto used the backup model
+  origin: 'free_cloud_ai', engine: 'workers_ai', finishReason: 'stop' | 'length',
+  // business chat only:
+  advisor: 'team' | BotId, advisorRole, avatar: BotId, chosenBy: 'you' | 'topic' | 'follow_up' | 'general',
+  credits: { price, charged, grant, used, remaining, expired, expiresAt, resetsAt }
+}
+```
+
+For the website chat, `text` is the builder's JSON turn, already checked for shape. The browser must
+still run `runBuilderTurn`'s own checks.
+
+Failure: `{ ok: false, error, message, credits? }`. `message` is ready to show.
+
+| Status | `error` |
+|---|---|
+| 401 | `sign_in_required` |
+| 403 | `forbidden`, `consent_required` |
+| 409 | `duplicate`, `price_changed` (has `credits.price`; ask the person, then resend), `repair_not_allowed` |
+| 413 | `too_large` |
+| 422 | `invalid` (has `fields`) |
+| 429 | `credits_used_up`, `credits_expired`, `shared_limit`, `personal_daily_limit`, `busy`, `too_fast`, `try_again` |
+| 502 | `invalid_output`, `failed` |
+| 503 | `not_configured`, `sign_in_check_failed`, `ledger_unavailable`, `model_unavailable`, `busy_provider` |
+| 504 | `timeout` |
+
+### Who answers in the business chat
+
+- **Auto** (default): the board's existing `route()` picks the specialist from the message. A follow-up
+  with no topic of its own stays with the last speaker. Anything general goes to the team assistant.
+  These are fixed rules, so routing costs no credits. It can misread unusual wording.
+- **Picked by hand**: always that advisor.
+- **Team assistant** (`'team'`): its own instructions, shown with the Virtual CFO's avatar.
+- Earlier replies are passed on with the speaker's role, so it stays one conversation.
+- Advisors send website requests to the separate website chat.
+
+## 2. Connecting the screens
+
+Business chat:
+
+```ts
+const status = await fetchAiStatus()
+const reply = await askBusinessChat(lines, { approved: true, maxCredits, advisor: 'auto', model: 'auto' }, signal)
+```
+
+- `lines` is the visible conversation: `{ role, content, advisor? }`. Save `reply.advisor` with each reply.
+- Show `reply.advisorRole` and `reply.modelLabel` on each answer, and `creditText(credits)` near the box.
+- `approved` may be true only after the person has seen that the message goes to Cloudflare and what it
+  can cost.
+- On failure show `reply.message`. Don't show a rule-based reply as if it were AI. The calculators and
+  local templates are fine as a choice labelled "not AI".
+
+Website chat: pass `new WorkersAiProvider({ approved: true, maxCredits })` as the `provider` of
+`runBuilderTurn`, one new object per message. Its automatic correction uses `repairOf`, so it is free.
+
+Files to bring over together:
+
+- `frontend/functions/api/intelligence/ai.js` and `image.js`
+- `frontend/server/intelligence/workersAi/` (five files)
+- `frontend/server/intelligence/freeCloudDeps.js` and `freeChat.js`
+- `frontend/src/intelligence/workersAi.ts`
+- `frontend/tests/intelligence/workersai.test.ts`, `frontend/scripts/check-zero-spend.mjs`, and these docs
+
+They need `route()` and `BOTS` from `src/fallbackBots.ts`, and the builder files in
+`src/intelligence/site/`. `freeChat.js` also changed on `skydive/frontend-handoff`: merge it, don't
+overwrite it.
+
+## 3. Credits and the shared budget
+
+**Credits** are what one signed-in person can spend. **Neurons** are what Cloudflare counts for the
+whole account: 10,000 a day free, resetting at 00:00 UTC.
+
+The owner confirmed the first three rules on 2026-12-24: 60 credits, 30 days, no refill. The prices are
+still our own choice, to revisit once real usage has been measured.
+
+| Rule | Value | Setting |
+|---|---|---|
+| How many | 60 credits: about 60 easy, 20 medium or 12 hard advisor answers, or 6 websites, on Auto | `DRIFT_CREDITS_GRANT` |
+| When they end | 30 days after the first use | `DRIFT_CREDITS_EXPIRY_DAYS` (`0` = never) |
+| Refill | none | `DRIFT_CREDITS_RESET` = `monthly` for a new grant on the 1st, UTC |
+| Price | fixed per answer, shown first, about 1 credit per 40 neurons of typical use | in `models.js` |
+| Website question or answer instead of a draft | 1 credit | in `credits.js` |
+
+Other limits: one answer at a time per person, six a minute, 1,500 neurons a day per person, and 9,000
+a day in total. Pictures stop when the day's total reaches 3,500 (`DRIFT_IMAGE_DAILY_CEILING`), because
+they need no sign-in.
+
+Every call reserves credits and its worst-case neurons in one database transaction, before the model is
+called. Afterwards:
+
+| What happened | Credits | Neurons |
+|---|---|---|
+| Usable answer | charged | reported usage, or the full estimate if none is reported |
+| Refused by Cloudflare before running (limit, busy, retired, too large) | refunded | 0 |
+| Empty, cut-off or unusable website draft | refunded | reported usage or full estimate |
+| Timeout or unknown error | refunded | full estimate |
+| Server stopped halfway | back after 10 minutes | full estimate |
+
+The database holds hashed account ids, times, model names and amounts. It never holds messages.
+
+## 4. Models
+
+From Cloudflare's pricing and model pages, read 2026-12-23. None was on the list of models that need a
+paid plan. Credit prices are easy / medium / hard:
+
+| Model | Advisor | Website | Notes |
+|---|---|---|---|
+| GPT-OSS 20B | 1 / 2 / 3 | 4 / 5 / 6 | Auto for easy work |
+| GPT-OSS 120B | 2 / 3 / 5 | 6 / 10 / 13 | Auto for medium and hard work |
+| Qwen2.5 Coder 32B | 3 / 4 / 6 | 9 / 14 / 17 | made for code |
+| Llama 3.3 70B | 3 / 4 / 8 | 7 / 17 / 22 | the only one with documented JSON Mode; smallest context |
+
+Auto's choices come from price, context size and Cloudflare's descriptions, **not from measured
+quality**. If Cloudflare says the first model is busy or retired, Auto may use the other GPT-OSS model
+and says so. A model picked by hand is never replaced. `DRIFT_WORKERS_AI_MODELS` can shorten the list.
+
+`llama-3.1-8b` was removed from the older route: Cloudflare retired it on 2026-05-30.
+
+## 5. Known limits
+
+- **The account-wide cap can't be fully guaranteed.** Drift counts only its own calls. Anything else on
+  the account that uses Workers AI is invisible to it. On Workers Free, going over simply fails, and
+  Drift then stops until 00:00 UTC. On a paid plan it could be billed, so the plan must be Workers Free.
+- GPT-OSS's reply format isn't documented. Three likely shapes are read; any other gives a refunded
+  `invalid_output`.
+- GPT-OSS's hidden reasoning counts as output. No documented setting turns it down, so it gets extra room.
+- One person can make several Google accounts and get several trials.
+- Sign-in lasts an hour and depends on the Fly API. If that is down, the AI is paused.
+- An answer that runs across midnight UTC is counted on the day it started.
+- The earlier failed live builder test is **not explained**. It used the older route, which this doesn't change.
+
+## 6. Turning it on, and rolling back
+
+Target: Cloudflare Pages project `driftai`, production branch `main`. Nothing here has been done.
+
+1. Confirm in the dashboard that the account is on **Workers Free** and that no payment upgrade applies.
+2. Confirm the `AI` and `DRIFT_USAGE_DB` bindings exist. New tables are created on first use; the
+   existing `drift_ai_usage` table keeps its format.
+3. Set `DRIFT_WORKERS_AI_ENABLED` = `true`, `DRIFT_CLOUD_FREE_PLAN_VERIFIED` = `true` (only after step 1),
+   and `DRIFT_CLOUD_POLICY_EXPIRES_AT` to a review date. Leave `DRIFT_MAX_AI_SPEND` unset or `0`.
+   There is no API key to add.
+4. Deploy, then open `/api/intelligence/ai`. `ready` should be `true`; otherwise `reasons` says why.
+5. Sign in and send one question per model, then compare Drift's count with the Workers AI dashboard.
+
+**Roll back:** set `DRIFT_WORKERS_AI_ENABLED` to `false` and redeploy, or restore the previous deployment
+in Pages. The older route, pictures and local templates keep working. The new tables can stay.
+
+## 7. Checking answer quality
+
+Not done: it needs live calls, which use the shared free budget. Suggested check, about 3,700 neurons
+in total. That is over one person's daily limit of 1,500, so spread it over three days:
+
+- **Advisors:** one question per advisor on GPT-OSS 20B, then repeat three of them on each other model.
+  Include one with a missing number, one saying "don't change prices", and one asking for something
+  outside the role. Score 0 to 2 for: correct sums, nothing invented, constraint kept, useful next step,
+  right length.
+- **Websites:** the same bakery brief once on each model. Record whether the draft was usable first time,
+  whether it invented facts, credits, neurons and seconds.
+- Change Auto in `models.js` only if the scores support it, and add the results here with the date.

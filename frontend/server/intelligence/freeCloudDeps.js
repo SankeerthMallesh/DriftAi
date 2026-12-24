@@ -18,6 +18,8 @@ const VERIFY_URL = 'https://driftai-api.fly.dev/api/auth/google'
 const HARD_GLOBAL_CAP = 9500
 const DEFAULT_GLOBAL_CAP = 9000
 const DEFAULT_USER_CAP = 1500
+/** About 60 pictures at 58 neurons each, if nothing else has been used that day. */
+const DEFAULT_IMAGE_CEILING = 3500
 
 function cap(value, fallback, max) {
   const n = Number(value)
@@ -28,6 +30,18 @@ export function limits(env) {
   const globalCap = cap(env.DRIFT_CLOUD_DAILY_NEURONS, DEFAULT_GLOBAL_CAP, HARD_GLOBAL_CAP)
   const userCap = cap(env.DRIFT_CLOUD_USER_DAILY_NEURONS, DEFAULT_USER_CAP, globalCap)
   return { globalCap, userCap }
+}
+
+/**
+ * Limits for free pictures. Pictures need no sign-in, so when signed-in advisors and websites run on
+ * the same Workers AI allowance, pictures stop once the day's total reaches this ceiling and the
+ * rest is kept for signed-in people. With Workers AI text off, nothing changes.
+ */
+export function imageLimits(env) {
+  const l = limits(env)
+  if (env.DRIFT_WORKERS_AI_ENABLED !== 'true') return l
+  const ceiling = cap(env.DRIFT_IMAGE_DAILY_CEILING, Math.min(DEFAULT_IMAGE_CEILING, l.globalCap), l.globalCap)
+  return { globalCap: ceiling, userCap: Math.min(l.userCap, ceiling) }
 }
 
 /** Reads the existing sign-in cookie and asks the Drift API whether it is valid. */
@@ -47,7 +61,7 @@ export function sessionVerifier(fetchImpl = (...a) => fetch(...a)) {
   }
 }
 
-async function hashUser(userId) {
+export async function hashUser(userId) {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`drift-cloud:${userId}`))
   return [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('')
 }

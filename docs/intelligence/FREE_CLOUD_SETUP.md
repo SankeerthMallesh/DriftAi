@@ -1,5 +1,8 @@
 # Free cloud AI for slow devices: setup
 
+This covers the older `/api/intelligence/free-chat` route. The advisors, model choice and trial
+credits are in [WORKERS_AI_CREDITS.md](WORKERS_AI_CREDITS.md).
+
 The website builder can send a turn to Cloudflare's free Workers AI instead of running the model in
 the visitor's browser. It's for computers that can't run the local model, or run it too slowly.
 The code ships switched off. Nothing changes on the live site until every step below is done.
@@ -22,7 +25,6 @@ Rough capacity per day, for all users together (a new site uses the most; edits 
 |---|---|---|---|---|
 | `llama-3.3-70b` | Llama 3.3 70B | ~400 | ~22 | Best quality; JSON Mode keeps replies in the site format |
 | `gemma-4-26b` | Gemma 4 26B | ~75 | ~120 | No JSON Mode listed yet, so expect more format retries |
-| `llama-3.1-8b` | Llama 3.1 8B | ~200 | ~45 | JSON Mode; weaker writing |
 
 Rates come from Cloudflare's pricing page (dated 2026-12-14). Check them again when the review
 date below runs out.

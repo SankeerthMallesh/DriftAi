@@ -35,7 +35,6 @@ const TASKS = new Set(['site', 'advisor', 'general'])
 export const APPROVED_FREE_MODELS = Object.freeze({
   'gemma-4-26b': Object.freeze({ id: '@cf/google/gemma-4-26b-a4b-it', inPerM: 9091, outPerM: 27273, jsonMode: false }),
   'llama-3.3-70b': Object.freeze({ id: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', inPerM: 26668, outPerM: 204805, jsonMode: true }),
-  'llama-3.1-8b': Object.freeze({ id: '@cf/meta/llama-3.1-8b-instruct', inPerM: 25608, outPerM: 75147, jsonMode: true }),
 })
 
 const modelOf = (entry) => (typeof entry === 'string' ? { id: entry, jsonMode: false } : entry)
