@@ -7,7 +7,7 @@ import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
-const scanDirs = ['src/intelligence', 'server/intelligence', 'functions/api/intelligence']
+const scanDirs = ['src/intelligence', 'server/intelligence', 'server/auth', 'functions/api']
 const FORBIDDEN = [
   [/\bopenai\b/i, 'OpenAI'],
   [/anthropic/i, 'Anthropic'],

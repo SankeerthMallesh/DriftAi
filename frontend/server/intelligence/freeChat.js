@@ -133,7 +133,13 @@ export async function handleFreeChat(request, env, deps = {}, now = new Date()) 
   if (request.headers.get('x-drift-request') !== 'intelligence') return json(403, { ok: false, error: 'forbidden', message: 'Missing request header.' })
   if (!(request.headers.get('content-type') || '').startsWith('application/json')) return json(422, { ok: false, error: 'invalid', message: 'JSON required.' })
 
-  const session = await deps.verifySession(request).catch(() => null)
+  let session
+  try {
+    session = await deps.verifySession(request)
+  } catch {
+    // The check itself couldn't be done. That is not "signed out", and never "signed in".
+    return json(503, { ok: false, error: 'sign_in_check_failed', message: 'Your sign-in can’t be checked right now. Try again in a moment.' })
+  }
   if (!session || typeof session.userId !== 'string') return json(403, { ok: false, error: 'forbidden', message: 'Sign in first.' })
 
   const declared = Number(request.headers.get('content-length') || '0')

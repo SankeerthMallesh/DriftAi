@@ -141,7 +141,7 @@ cd ~ && for f in mac-cleanup drift-deploy-home drift-all; do curl -fsSL "https:/
 - driftai.pages.dev is deployed **manually with Wrangler from Sankeerth's computer**, not by Git integration. Pushing to `main` does NOT deploy.
 - The live site's latest deployment is the commit **"Remove the inner focus outline…", which is NOT on GitHub**. Deploying `main` would remove that change. Ask the owner, or have Sankeerth push it first and then merge.
 - A fresh build must match the live site's public settings (`VITE_GOOGLE_CLIENT_ID`, `VITE_API_URL`, `VITE_SITE_BUILDER_ENABLED`, `VITE_ENABLE_NOTE_DICTATION`). The scripts read them from the live JavaScript with `scripts/live-settings.mjs` and refuse to deploy if the sign-in ID can't be found.
-- Deploy only with Wrangler (it bundles `frontend/functions`, which includes the `/api` proxy to Fly). Dashboard drag-and-drop would drop the functions.
+- Deploy only with Wrangler (it bundles `frontend/functions`: sign-in, the AI routes and the catch-all that answers "offline" for the old API addresses). Dashboard drag-and-drop would drop the functions.
 - Commands: `bash scripts/drift-home.sh` (or `DRIFT_SKIP_BATTERY=1 …`). It finds the Pages project by domain and the production branch from Wrangler, then checks `/api/intelligence/capabilities` on the live site.
 - Roll back: Cloudflare dashboard → project → Deployments → previous → Rollback. Or delete `frontend/.env.production` and redeploy to remove the feature.
 

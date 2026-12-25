@@ -8,5 +8,8 @@ import { handleFreeChat, json } from '../../../server/intelligence/freeChat.js'
 import { freeCloudDeps } from '../../../server/intelligence/freeCloudDeps.js'
 import { cloudChainSelected, handleCloudChat } from '../../../server/intelligence/cloudChain.js'
 
-export const onRequestPost = ({ request, env }) => (cloudChainSelected(env) ? handleCloudChat(request, env) : handleFreeChat(request, env, freeCloudDeps(env)))
+export const onRequestPost = context => {
+  const { request, env } = context
+  return cloudChainSelected(env) ? handleCloudChat(request, env) : handleFreeChat(request, env, freeCloudDeps(env, undefined, { waitUntil: p => context.waitUntil(p) }))
+}
 export const onRequest = () => json(405, { ok: false, error: 'method_not_allowed' })

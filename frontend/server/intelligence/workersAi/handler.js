@@ -13,7 +13,8 @@ import { normalizeTurnShape, parseBuilderTurn, SCHEMA_GUIDE } from '../../../src
 import { SITE_SYSTEM_PROMPT } from '../../../src/intelligence/site/prompt.ts'
 import { safeParseJson } from '../../../src/intelligence/json.ts'
 import { json } from '../freeChat.js'
-import { sessionVerifier } from '../freeCloudDeps.js'
+import { googleClientId } from '../../auth/googleIdToken.js'
+import { sessionVerifier } from '../../auth/session.js'
 import { ADVISORS, advisorPrompt, profileOf, TEAM_ASSISTANT } from './advisors.js'
 import { creditLedger, creditSettings, nextUtcMidnight, SHORT_REPLY_CREDITS } from './credits.js'
 import { allowedModels, classify, creditPrice, DIFFICULTIES, isModel, MODELS, neuronsFor, outputCap, route, TASKS } from './models.js'
@@ -42,6 +43,8 @@ export function workersAiPolicy(env, now = new Date()) {
   if (typeof env?.DRIFT_USAGE_DB?.prepare !== 'function') reasons.push('usage_ledger_missing')
   if (!allowedModels(env?.DRIFT_WORKERS_AI_MODELS)) reasons.push('model_list_invalid')
   if (!creditSettings(env)) reasons.push('credit_settings_invalid')
+  // Every answer needs a verified sign-in, and that can't be checked without the site's client ID.
+  if (!googleClientId(env)) reasons.push('sign_in_not_configured')
   return { ready: reasons.length === 0, reasons }
 }
 
@@ -151,19 +154,12 @@ async function person(request, deps) {
   }
 }
 
-/** A Drift API outage must read as "can't check", not as "signed out". */
-function verifier(fetchImpl = (...a) => fetch(...a)) {
-  return sessionVerifier(async (...a) => {
-    const res = await fetchImpl(...a)
-    if (res.status >= 500) throw new Error('sign-in check unavailable')
-    return res
-  })
-}
-
 function setup(env, deps) {
+  const now = deps.now ?? (() => new Date())
   return {
-    now: deps.now ?? (() => new Date()),
-    verifySession: deps.verifySession ?? verifier(deps.fetch),
+    now,
+    // It throws when the sign-in can't be checked, so an outage never reads as "signed out".
+    verifySession: deps.verifySession ?? sessionVerifier(env, deps.fetch, { now: () => now().getTime(), cache: deps.keyCache, waitUntil: deps.waitUntil }),
     timeoutMs: deps.timeoutMs ?? TIMEOUT_MS,
     waitUntil: deps.waitUntil ?? (() => {}),
     ledger: deps.ledger ?? creditLedger(env.DRIFT_USAGE_DB, env, deps.now),

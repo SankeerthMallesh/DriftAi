@@ -187,13 +187,26 @@ and says so. A model picked by hand is never replaced. `DRIFT_WORKERS_AI_MODELS`
   `invalid_output`.
 - GPT-OSS's hidden reasoning counts as output. No documented setting turns it down, so it gets extra room.
 - One person can make several Google accounts and get several trials.
-- Sign-in lasts an hour and depends on the Fly API. If that is down, the AI is paused.
+- Sign-in lasts an hour, because the session is Google's own sign-in token. It is checked on Cloudflare
+  against Google's public keys (`frontend/server/auth/`), with no other server. It needs
+  `GOOGLE_CLIENT_ID` set on the Pages project (the same public value the pages are built with).
+  Without that setting the AI is off: the status route says `ready: false` and lists
+  `sign_in_not_configured`, and `/api/auth-session` answers 503. If the setting is there but Google's
+  keys can't be read, the status stays `ready` with `signInCheckFailed: true`, and a question is
+  answered 503 `sign_in_check_failed` with no credits used. In both cases nobody is treated as signed in.
+- The other `/api/*` addresses (saved calendar, server-side sums) used to be passed on to the old Fly
+  server, which is gone. They now answer "offline" (503) on Cloudflare at once and nothing is sent
+  anywhere, so no sign-in cookie, account ID or business figure leaves the site. The pages use their
+  built-in versions, as they already did while that server was down. Calendar entries saved on the
+  old server are out of reach.
 - An answer that runs across midnight UTC is counted on the day it started.
 - The earlier failed live builder test is **not explained**. It used the older route, which this doesn't change.
 
 ## 6. Turning it on, and rolling back
 
-Target: Cloudflare Pages project `driftai`, production branch `main`. Nothing here has been done.
+Target: Cloudflare Pages project `driftai`, production branch `main`. Steps 1 to 4 were done on
+2026-12-24 and the route reports `ready`. Step 5 has not been done: no real answer has been tested,
+because sign-in was down (the Fly server that used to check it is gone).
 
 1. Confirm in the dashboard that the account is on **Workers Free** and that no payment upgrade applies.
 2. Confirm the `AI` and `DRIFT_USAGE_DB` bindings exist. New tables are created on first use; the
@@ -202,10 +215,17 @@ Target: Cloudflare Pages project `driftai`, production branch `main`. Nothing he
    and `DRIFT_CLOUD_POLICY_EXPIRES_AT` to a review date. Leave `DRIFT_MAX_AI_SPEND` unset or `0`.
    There is no API key to add.
 4. Deploy, then open `/api/intelligence/ai`. `ready` should be `true`; otherwise `reasons` says why.
+   `GOOGLE_CLIENT_ID` must also be set, or `ready` is `false` (see section 5). Set it before
+   deploying, to exactly the value the pages are built with (`VITE_GOOGLE_CLIENT_ID`): if the two
+   differ, every sign-in is refused. Nothing can check that from outside; one real sign-in does.
+   Deploy from `frontend/` so Wrangler finds `functions/`; its output must say
+   "Compiled Worker successfully".
 5. Sign in and send one question per model, then compare Drift's count with the Workers AI dashboard.
 
-**Roll back:** set `DRIFT_WORKERS_AI_ENABLED` to `false` and redeploy, or restore the previous deployment
-in Pages. The older route, pictures and local templates keep working. The new tables can stay.
+**Roll back:** set `DRIFT_WORKERS_AI_ENABLED` to `false` and redeploy. Pictures and local templates keep
+working. The new tables can stay. Restoring an earlier deployment in Pages also turns this off, but
+deployments from before sign-in moved to Cloudflare have no working sign-in (they ask the old Fly
+server), so use that only as a short stop-gap and fix forward.
 
 ## 7. Checking answer quality
 

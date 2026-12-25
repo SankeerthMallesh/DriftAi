@@ -7,6 +7,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { describe, test } from 'node:test'
+// @ts-expect-error plain JS module without types
+import { keyCache } from '../../server/auth/googleIdToken.js'
+import { claimsAt, CLIENT_ID, fakeGoogle, makeKey, signToken } from './signinHelpers.ts'
 import { BOTS, route as routeByTopic } from '../../src/fallbackBots.ts'
 import { starterDocument } from '../../src/intelligence/site/builder.ts'
 import { askBusinessChat, creditText, fetchAiStatus, WORKERS_AI_CONSENT as CLIENT_CONSENT, WorkersAiProvider } from '../../src/intelligence/workersAi.ts'
@@ -68,7 +71,7 @@ function world({ env = {}, run = async () => answer('Keep prices steady this wee
   const calls: { id: string; input: Json }[] = []
   const w = { db, calls, run, user: user as string | null, at: T0 }
   const full: Json = {
-    DRIFT_WORKERS_AI_ENABLED: 'true', DRIFT_CLOUD_FREE_PLAN_VERIFIED: 'true', DRIFT_CLOUD_POLICY_EXPIRES_AT: '2099-01-01T00:00:00Z', DRIFT_USAGE_DB: db,
+    DRIFT_WORKERS_AI_ENABLED: 'true', DRIFT_CLOUD_FREE_PLAN_VERIFIED: 'true', DRIFT_CLOUD_POLICY_EXPIRES_AT: '2099-01-01T00:00:00Z', DRIFT_USAGE_DB: db, GOOGLE_CLIENT_ID: CLIENT_ID,
     AI: { run: (id: string, input: Json) => { calls.push({ id, input }); return w.run(id, input) } }, ...env,
   }
   const deps = { now: () => w.at, verifySession: async () => (w.user ? { userId: w.user } : null), timeoutMs: { advisor: 40, site: 40 } }
@@ -240,13 +243,28 @@ describe('sign-in and safety gates', () => {
     assert.equal(w.calls.length, 0)
   })
   test('a sign-in outage is reported as an outage, not as signed out', async () => {
+    const k = await makeKey()
     const w = world()
-    const cookie = { cookie: '__Host-drift-session=aaa.bbb.ccc' }
-    const down = await w.post({}, cookie, { verifySession: undefined, fetch: async () => new Response('', { status: 503 }) })
+    const cookie = { cookie: `__Host-drift-session=${await signToken(k, claimsAt(T0.getTime(), { sub: 'user-9' }))}` }
+    const g = fakeGoogle([k])
+    const real = () => ({ verifySession: undefined, fetch: g.fetch, keyCache: keyCache() })
+    g.status = 503
+    const down = await w.post({}, cookie, real())
+    assert.equal(down.status, 503)
     assert.equal(down.data.error, 'sign_in_check_failed')
-    const bad = await w.post({}, cookie, { verifySession: undefined, fetch: async () => new Response('{}', { status: 401 }) })
+    g.status = 200
+    const unset = world({ env: { GOOGLE_CLIENT_ID: undefined } })
+    assert.equal((await unset.post({}, cookie, real())).status, 503, 'no client ID set: sign-in can\u2019t be checked, so the AI is off')
+    assert.deepEqual(workersAiPolicy(unset.env, T0).reasons, ['sign_in_not_configured'])
+    assert.equal(unset.calls.length, 0)
+    const forged = { cookie: `__Host-drift-session=${await signToken(await makeKey(), claimsAt(T0.getTime(), { sub: 'user-9' }))}` }
+    const bad = await w.post({}, forged, real())
+    assert.equal(bad.status, 401)
     assert.equal(bad.data.error, 'sign_in_required')
     assert.equal(w.calls.length, 0)
+    const ok = await w.post({}, cookie, real())
+    assert.equal(ok.status, 200, 'a real signed cookie gets through the real check')
+    assert.equal(w.calls.length, 1)
   })
   test('other sites, missing consent and oversized messages are refused', async () => {
     const w = world()
@@ -257,7 +275,7 @@ describe('sign-in and safety gates', () => {
     assert.equal(w.calls.length, 0)
   })
   test('each missing or wrong setting keeps the AI off', async () => {
-    for (const env of [{ DRIFT_WORKERS_AI_ENABLED: undefined }, { DRIFT_CLOUD_FREE_PLAN_VERIFIED: undefined }, { DRIFT_CLOUD_POLICY_EXPIRES_AT: '2020-01-01T00:00:00Z' }, { DRIFT_MAX_AI_SPEND: '5' }, { AI: undefined }, { DRIFT_USAGE_DB: undefined }, { DRIFT_WORKERS_AI_MODELS: 'nope' }, { DRIFT_CREDITS_GRANT: 'lots' }, { DRIFT_CREDITS_RESET: 'hourly' }]) {
+    for (const env of [{ DRIFT_WORKERS_AI_ENABLED: undefined }, { DRIFT_CLOUD_FREE_PLAN_VERIFIED: undefined }, { DRIFT_CLOUD_POLICY_EXPIRES_AT: '2020-01-01T00:00:00Z' }, { DRIFT_MAX_AI_SPEND: '5' }, { AI: undefined }, { DRIFT_USAGE_DB: undefined }, { DRIFT_WORKERS_AI_MODELS: 'nope' }, { DRIFT_CREDITS_GRANT: 'lots' }, { DRIFT_CREDITS_RESET: 'hourly' }, { GOOGLE_CLIENT_ID: undefined }, { GOOGLE_CLIENT_ID: 'not-a-client-id' }]) {
       const w = world({ env })
       assert.equal((await w.post()).status, 503, JSON.stringify(Object.keys(env)))
       assert.equal(workersAiPolicy(w.env, T0).reasons.length, 1)

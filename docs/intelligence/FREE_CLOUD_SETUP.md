@@ -17,7 +17,8 @@ The code ships switched off. Nothing changes on the live site until every step b
   These caps can be lowered, but never set above 9,500. So even if the account ever has billing
   turned on, this route alone stays inside the free allocation.
   Anything else on the account that uses Workers AI shares the same 10,000.
-- Only signed-in users can use it. The sign-in cookie is checked by the Drift API on Fly.
+- Only signed-in users can use it. The sign-in cookie is checked on Cloudflare against Google's
+  public keys (`frontend/server/auth/`); set `GOOGLE_CLIENT_ID` on the Pages project for that.
 
 Rough capacity per day, for all users together (a new site uses the most; edits use about half):
 
@@ -49,11 +50,13 @@ date below runs out.
    | `DRIFT_CLOUD_FREE_PLAN_VERIFIED` | `true`, only after step 1 |
    | `DRIFT_CLOUD_POLICY_EXPIRES_AT` | a review date, e.g. `2027-03-20T00:00:00Z`; the route turns itself off after it |
    | `DRIFT_APPROVED_FREE_MODEL` | `llama-3.3-70b` (or another alias from the table) |
+   | `GOOGLE_CLIENT_ID` | the site's public Google client ID, the same value the pages are built with; without it nobody can be checked as signed in and the route stays off |
    | `DRIFT_CLOUD_DAILY_NEURONS` | optional, default `9000`, at most `9500` |
    | `DRIFT_CLOUD_USER_DAILY_NEURONS` | optional, default `1500` |
 
    Don't set `DRIFT_MAX_AI_SPEND` to anything but `0`; any other value turns the route off.
-5. **Redeploy** (`bash ~/drift-all.sh`). Bindings and variables apply from the next deploy.
+5. **Redeploy.** Bindings and variables apply from the next deploy. `bash ~/drift-all.sh` deploys
+   what is on GitHub `main`, so make sure the code you mean to publish has been merged there first.
 6. **Check:**
    ```bash
    curl -s https://driftai.pages.dev/api/intelligence/capabilities

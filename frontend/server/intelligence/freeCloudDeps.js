@@ -2,7 +2,7 @@
  * Real dependencies for the free-cloud route (freeChat.js), built from the Pages environment.
  * Anything missing leaves that dependency out, so the route stays off (503) with a named reason.
  *
- *   verifySession   the existing Google sign-in cookie, checked by the Drift API on Fly
+ *   verifySession   the existing Google sign-in cookie, checked on Cloudflare (server/auth)
  *   limiter         an atomic daily ledger in a free Cloudflare D1 database (binding DRIFT_USAGE_DB)
  *   neuronsFor      the reviewed per-model rates in APPROVED_FREE_MODELS
  *
@@ -10,10 +10,12 @@
  * even an account with billing turned on should not be charged by this route. Reservations use
  * the pessimistic estimate and are never refunded once the model was called.
  */
+import { googleClientId } from '../auth/googleIdToken.js'
+import { sessionVerifier } from '../auth/session.js'
 import { neuronsForModel } from './freeChat.js'
 
-const SESSION_COOKIE = '__Host-drift-session'
-const VERIFY_URL = 'https://driftai-api.fly.dev/api/auth/google'
+export { sessionVerifier }
+
 /** Workers AI's free allocation is 10,000 neurons/day (UTC). Never configurable above this. */
 const HARD_GLOBAL_CAP = 9500
 const DEFAULT_GLOBAL_CAP = 9000
@@ -42,23 +44,6 @@ export function imageLimits(env) {
   if (env.DRIFT_WORKERS_AI_ENABLED !== 'true') return l
   const ceiling = cap(env.DRIFT_IMAGE_DAILY_CEILING, Math.min(DEFAULT_IMAGE_CEILING, l.globalCap), l.globalCap)
   return { globalCap: ceiling, userCap: Math.min(l.userCap, ceiling) }
-}
-
-/** Reads the existing sign-in cookie and asks the Drift API whether it is valid. */
-export function sessionVerifier(fetchImpl = (...a) => fetch(...a)) {
-  return async function verifySession(request) {
-    const token = (request.headers.get('cookie') || '')
-      .split(';')
-      .map(x => x.trim())
-      .find(x => x.startsWith(SESSION_COOKIE + '='))
-      ?.slice(SESSION_COOKIE.length + 1)
-    if (typeof token !== 'string' || token.length > 3800 || !/^[-\w]+\.[-\w]+\.[-\w]+$/.test(token)) return null
-    const res = await fetchImpl(VERIFY_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ credential: token }), signal: AbortSignal.timeout(10_000) })
-    if (!res.ok) return null
-    const data = await res.json().catch(() => null)
-    const id = data && data.verified === true && data.user ? data.user.id : null
-    return id === null || id === undefined || String(id) === '' ? null : { userId: String(id) }
-  }
 }
 
 export async function hashUser(userId) {
@@ -105,8 +90,10 @@ export function d1Limiter(db, { globalCap, userCap }, now = () => new Date()) {
 }
 
 /** Builds the deps object for handleFreeChat/capabilities. Missing pieces are simply left out. */
-export function freeCloudDeps(env, fetchImpl) {
-  const deps = { verifySession: sessionVerifier(fetchImpl), neuronsFor: neuronsForModel }
+export function freeCloudDeps(env, fetchImpl, { waitUntil } = {}) {
+  const deps = { neuronsFor: neuronsForModel }
+  // Sign-in can't be checked without the site's client ID, so without it the route stays off.
+  if (googleClientId(env)) deps.verifySession = sessionVerifier(env, fetchImpl, { waitUntil })
   if (env && env.DRIFT_USAGE_DB && typeof env.DRIFT_USAGE_DB.prepare === 'function') deps.limiter = d1Limiter(env.DRIFT_USAGE_DB, limits(env))
   return deps
 }
