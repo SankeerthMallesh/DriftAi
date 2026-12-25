@@ -191,7 +191,8 @@ and says so. A model picked by hand is never replaced. `DRIFT_WORKERS_AI_MODELS`
   against Google's public keys (`frontend/server/auth/`), with no other server. It needs
   `GOOGLE_CLIENT_ID` set on the Pages project (the same public value the pages are built with).
   Without that setting the AI is off: the status route says `ready: false` and lists
-  `sign_in_not_configured`, and `/api/auth-session` answers 503. If the setting is there but Google's
+  `sign_in_not_configured`, and `/api/auth-session` answers 503 to a sign-in or to a session check that
+  carries a cookie. If the setting is there but Google's
   keys can't be read, the status stays `ready` with `signInCheckFailed: true`, and a question is
   answered 503 `sign_in_check_failed` with no credits used. In both cases nobody is treated as signed in.
 - The other `/api/*` addresses (saved calendar, server-side sums) used to be passed on to the old Fly

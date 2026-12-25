@@ -603,7 +603,15 @@ describe('sign-in: edges that would otherwise go untested', () => {
     handleAuthSession(new Request(`${ORIGIN}/api/auth-session`, { method: 'POST', headers: { origin: ORIGIN, ...headers }, body, duplex: 'half' } as RequestInit), ENV, { fetch: s.g.fetch, now: () => s.at, cache: s.cache }) as Promise<Response>
 
   test('the read of Google’s keys is given up after 5 seconds, not later', async () => {
-    mock.timers.enable({ apis: ['AbortSignal.timeout'] })
+    // Node 22 cannot fake AbortSignal.timeout directly, so fake setTimeout and build the signal on it.
+    mock.timers.enable({ apis: ['setTimeout'] })
+    const limits: number[] = []
+    const stub = mock.method(AbortSignal, 'timeout', (ms: number) => {
+      limits.push(ms)
+      const c = new AbortController()
+      setTimeout(() => c.abort(new DOMException('The operation timed out.', 'TimeoutError')), ms)
+      return c.signal
+    })
     try {
       const s = setup()
       const token = await good()
@@ -619,7 +627,9 @@ describe('sign-in: edges that would otherwise go untested', () => {
       mock.timers.tick(2)
       await new Promise(r => setImmediate(r))
       assert.deepEqual(done, { ok: false, reason: 'unavailable' }, 'given up at 5 s, answered "can’t check"')
+      assert.deepEqual(limits, [5_000], 'one time limit, of exactly 5 seconds')
     } finally {
+      stub.mock.restore()
       mock.timers.reset()
     }
   })
