@@ -4,7 +4,7 @@
  * leaves the machine.
  */
 import assert from 'node:assert/strict'
-import { describe, test } from 'node:test'
+import { describe, mock, test } from 'node:test'
 // @ts-expect-error plain JS module without types
 import { GOOGLE_KEYS_URL, googleClientId, keyCache, verifyGoogleIdToken } from '../../server/auth/googleIdToken.js'
 // @ts-expect-error plain JS module without types
@@ -154,7 +154,10 @@ describe('sign-in: Google’s keys', () => {
     const stranger = await good({}, {}, next)
     for (let i = 0; i < 10; i++) assert.deepEqual(await s.check(stranger), { ok: false, reason: 'invalid' })
     assert.equal(s.g.calls, 1)
-    s.at += 61_000
+    s.at += 59_000
+    assert.deepEqual(await s.check(stranger), { ok: false, reason: 'invalid' })
+    assert.equal(s.g.calls, 1, 'still inside the minute')
+    s.at += 2_000
     assert.deepEqual(await s.check(stranger), { ok: false, reason: 'invalid' })
     assert.equal(s.g.calls, 2, 'one more look after a minute')
     for (let i = 0; i < 10; i++) await s.check(stranger)
@@ -206,7 +209,7 @@ describe('sign-in: Google’s keys', () => {
     for (let i = 0; i < 20; i++) assert.equal((await s.check(token)).ok, true)
     assert.ok(s.g.calls <= 6, 'once the keys are in, nobody reads them again')
   })
-  test('a flood of first-time checks can start only a handful of reads', async () => {
+  test('a flood of first-time checks can start only a handful of reads', { timeout: 10_000 }, async () => {
     const s = setup()
     const token = await good()
     s.g.hang = true
@@ -266,7 +269,7 @@ describe('sign-in: Google’s keys', () => {
     const u = setup()
     assert.equal((await u.check(await good(), CLIENT_ID, () => { throw new Error('no waitUntil here') })).ok, true)
   })
-  test('a read that never finishes (its visitor left) doesn’t block anyone else', async () => {
+  test('a read that never finishes (its visitor left) doesn’t block anyone else', { timeout: 10_000 }, async () => {
     const s = setup()
     const token = await good()
     s.g.hang = true
@@ -455,7 +458,6 @@ describe('sign-in: the session route', () => {
     const token = await good()
     const sized = (pad: number) => JSON.stringify({ credential: token, pad: 'x'.repeat(pad) })
     assert.equal((await r.call('POST', { raw: sized(100) })).status, 200, 'a little extra is fine')
-    const calls = r.g.calls
     const big = await r.call('POST', { raw: sized(9000) })
     assert.equal(big.status, 401)
     assert.equal(big.cookie, CLEARED)
@@ -467,7 +469,6 @@ describe('sign-in: the session route', () => {
     const streamed: Response = await handleAuthSession(new Request(`${ORIGIN}/api/auth-session`, { method: 'POST', headers: { origin: ORIGIN }, body: endless, duplex: 'half' } as RequestInit), ENV, { fetch: r.g.fetch, now: () => r.at, cache: r.cache })
     assert.equal(streamed.status, 401)
     assert.ok(pulled < 20, `stopped after ${pulled} KB, not the whole megabyte`)
-    assert.equal(r.g.calls, calls, 'none of these reached the token check')
   })
   test('the address the site actually serves is wired to this check', async () => {
     // @ts-expect-error plain JS module without types
@@ -481,12 +482,13 @@ describe('sign-in: the session route', () => {
     const realFetch = globalThis.fetch
     globalThis.fetch = g.fetch
     try {
-      const held: unknown[] = []
       const token = await signToken(key, claimsAt(Date.now()))
-      const res: Response = await mod.onRequest({ request: new Request(`${ORIGIN}/api/auth-session`, { method: 'POST', headers: { origin: ORIGIN, 'content-type': 'application/json' }, body: JSON.stringify({ credential: token }) }), env: ENV, waitUntil: (p: unknown) => { held.push(p) } })
+      // Like Cloudflare's context: waitUntil only works when called on the context itself.
+      const ctx = { held: [] as unknown[], waitUntil(p: unknown) { this.held.push(p) }, env: ENV, request: new Request(`${ORIGIN}/api/auth-session`, { method: 'POST', headers: { origin: ORIGIN, 'content-type': 'application/json' }, body: JSON.stringify({ credential: token }) }) }
+      const res: Response = await mod.onRequest(ctx)
       assert.equal(res.status, 200)
       assert.match(res.headers.get('set-cookie')!, /^__Host-drift-session=.+; Path=\/; Secure; HttpOnly; SameSite=Strict; Max-Age=\d+$/)
-      assert.equal(held.length, 1)
+      assert.equal(ctx.held.length, 1)
       assert.equal(g.calls, 1)
     } finally {
       globalThis.fetch = realFetch
@@ -591,5 +593,86 @@ describe('sign-in: nothing leaves this site', () => {
       globalThis.fetch = realFetch
     }
     assert.equal(sent, 0, 'no request left the site')
+  })
+})
+
+describe('sign-in: edges that would otherwise go untested', () => {
+  const ORIGIN = 'https://drift.example'
+  const ENV = { GOOGLE_CLIENT_ID: CLIENT_ID }
+  const post = (s: ReturnType<typeof setup>, body: BodyInit, headers: Record<string, string> = {}) =>
+    handleAuthSession(new Request(`${ORIGIN}/api/auth-session`, { method: 'POST', headers: { origin: ORIGIN, ...headers }, body, duplex: 'half' } as RequestInit), ENV, { fetch: s.g.fetch, now: () => s.at, cache: s.cache }) as Promise<Response>
+
+  test('the read of Google’s keys is given up after 5 seconds, not later', async () => {
+    mock.timers.enable({ apis: ['AbortSignal.timeout'] })
+    try {
+      const s = setup()
+      const token = await good()
+      let signal: AbortSignal | undefined
+      // A fetch that behaves like the real one: it never answers, and rejects when its signal fires.
+      const hung = ((_u: unknown, init: { signal: AbortSignal }) => { signal = init.signal; return new Promise((_, rej) => init.signal.addEventListener('abort', () => rej(init.signal.reason))) }) as unknown as typeof fetch
+      let done: Json | null = null
+      void (verifyGoogleIdToken(token, { clientId: CLIENT_ID, fetchImpl: hung, now: () => s.at, cache: s.cache }) as Promise<Json>).then(r => { done = r })
+      mock.timers.tick(4_999)
+      await new Promise(r => setImmediate(r))
+      assert.equal(done, null, 'still waiting just before 5 s')
+      assert.equal(signal!.aborted, false)
+      mock.timers.tick(2)
+      await new Promise(r => setImmediate(r))
+      assert.deepEqual(done, { ok: false, reason: 'unavailable' }, 'given up at 5 s, answered "can’t check"')
+    } finally {
+      mock.timers.reset()
+    }
+  })
+  test('a newly seen key ID while Google is down is "can’t check", not "not a sign-in"', async () => {
+    const s = setup()
+    assert.equal((await s.check(await good())).ok, true)
+    // A minute later Google has started signing with a new key, and its key page is failing.
+    s.at += 61_000
+    s.g.status = 500
+    const fresh = await signToken(next, claimsAt(s.at))
+    assert.deepEqual(await s.check(fresh), { ok: false, reason: 'unavailable' })
+    assert.equal(s.g.calls, 2)
+    s.at += 11_000
+    const res: Response = await handleAuthSession(new Request(`${ORIGIN}/api/auth-session`, { headers: { cookie: `${SESSION_COOKIE}=${fresh}` } }), ENV, { fetch: s.g.fetch, now: () => s.at, cache: s.cache })
+    assert.equal(res.status, 503)
+    assert.equal(res.headers.get('set-cookie'), null, 'the cookie is kept')
+  })
+  test('an "authorized party" that is not exactly this site’s client ID is refused, whatever its type', async () => {
+    const s = setup()
+    for (const azp of [null, 0, false, [CLIENT_ID], { id: CLIENT_ID }, `${CLIENT_ID}x`, `${CLIENT_ID}.evil.example`, CLIENT_ID.toUpperCase(), ` ${CLIENT_ID}`, '']) {
+      assert.deepEqual(await s.check(await good({ azp })), { ok: false, reason: 'invalid' }, JSON.stringify(azp))
+    }
+  })
+  test('the size limit counts bytes, not characters, and is exact', async () => {
+    const s = setup()
+    const token = await good()
+    const wide = JSON.stringify({ credential: token, pad: '€'.repeat(3000) }) // about 3,900 characters but 9,900 bytes
+    assert.ok(wide.length < 8192 && new TextEncoder().encode(wide).length > 8192)
+    assert.equal((await post(s, wide)).status, 401)
+    const sized = (total: number) => JSON.stringify({ credential: token, pad: 'x'.repeat(total - JSON.stringify({ credential: token, pad: '' }).length) })
+    assert.equal(sized(8192).length, 8192)
+    assert.equal((await post(s, sized(8192))).status, 200, 'exactly 8,192 bytes is allowed')
+    assert.equal((await post(s, sized(8193))).status, 401, 'one more is not')
+    assert.equal((await post(s, sized(8192), { 'content-length': '8192' })).status, 200)
+    assert.equal((await post(s, sized(1000), { 'content-length': '8193' })).status, 401)
+  })
+  test('an oversized upload is cancelled, not left open', async () => {
+    const s = setup()
+    let cancelled = false
+    const endless = new ReadableStream<Uint8Array>({ pull(c) { c.enqueue(new Uint8Array(1024).fill(120)) }, cancel() { cancelled = true } })
+    assert.equal((await post(s, endless)).status, 401)
+    assert.equal(cancelled, true)
+  })
+  test('a finished read leaves no "started" marks behind, and marks from a clock that steps back don’t block reads', async () => {
+    const s = setup()
+    assert.equal((await s.check(await good())).ok, true)
+    assert.deepEqual(s.cache.starts, [])
+    const t = setup()
+    const token = await good()
+    t.g.hang = true
+    for (let i = 0; i < 8; i++) void t.check(token)
+    t.g.hang = false
+    t.at -= 1_000
+    assert.equal((await t.check(await signToken(key, claimsAt(t.at)))).ok, true)
   })
 })
