@@ -174,12 +174,19 @@ export async function workersAiStatus(request, env, deps = {}) {
   try {
     const today = await d.ledger.today()
     const who = await person(request, d)
-    const models = allowedModels(env.DRIFT_WORKERS_AI_MODELS).map(alias => ({
+    const allowed = allowedModels(env.DRIFT_WORKERS_AI_MODELS)
+    const models = allowed.map(alias => ({
       id: alias, label: MODELS[alias].label, note: MODELS[alias].note, available: !today.down.has(alias),
       credits: Object.fromEntries(TASKS.map(t => [t, Object.fromEntries(DIFFICULTIES.map(x => [x, creditPrice(alias, t, x)]))])),
     }))
+    // What "auto" costs for each kind of work: `usual` is its first choice of model, `most` the
+    // dearest of the models it may fall back to. null: no model is usable for that work right now.
+    const autoCredits = Object.fromEntries(TASKS.map(t => [t, Object.fromEntries(DIFFICULTIES.map(x => {
+      const prices = route({ model: 'auto', task: t, difficulty: x, allowed, down: today.down }).map(m => creditPrice(m, t, x))
+      return [x, prices.length ? { usual: prices[0], most: Math.max(...prices) } : null]
+    }))]))
     return json(200, {
-      ok: true, ready: true, reasons: [], consentVersion: WORKERS_AI_CONSENT, models,
+      ok: true, ready: true, reasons: [], consentVersion: WORKERS_AI_CONSENT, models, autoCredits, shortReply: SHORT_REPLY_CREDITS,
       advisors: [
         { id: TEAM, role: TEAM_ASSISTANT.role, covers: TEAM_ASSISTANT.covers, avatar: TEAM_ASSISTANT.avatar },
         ...Object.entries(ADVISORS).map(([id, a]) => ({ id, role: a.role, covers: a.covers, avatar: id })),
@@ -265,6 +272,10 @@ async function answer(body, userId, env, d) {
     // Unexpected: keep the full neuron estimate, because the model may have run.
     out = { done: false, used: null, status: 502, reply: { ok: false, error: 'failed', message: 'The AI didn’t answer. Your credits were not used.' } }
   }
+  // A failed free correction used nothing itself, but the draft it was correcting stays charged.
+  if (body.repairOf && !out.done && typeof out.reply?.message === 'string') {
+    out.reply.message = out.reply.message.replace('Your credits were not used.', 'The correction was free. The first draft still counts.')
+  }
   // If this write fails the reservation stays: the budget errs high, and the credits come back
   // by themselves after ten minutes.
   const charged = !out.done ? 0 : out.short ? Math.min(price, SHORT_REPLY_CREDITS) : price
@@ -324,7 +335,7 @@ async function call(models, { env, d, task, difficulty, messages, schema }) {
     }
     return {
       done: true, short, used, status: 200,
-      reply: { ok: true, origin: 'free_cloud_ai', engine: 'workers_ai', model: alias, modelLabel: m.label, switchedFrom: n > 0 ? models[0] : null, finishReason: cutOff ? 'length' : 'stop', text: reply.text.slice(0, 64 * 1024) },
+      reply: { ok: true, origin: 'free_cloud_ai', engine: 'workers_ai', model: alias, modelLabel: m.label, switchedFrom: n > 0 ? models[0] : null, switchedFromLabel: n > 0 ? MODELS[models[0]].label : null, finishReason: cutOff ? 'length' : 'stop', text: reply.text.slice(0, 64 * 1024) },
     }
   }
   return fail(503, 'model_unavailable', 'No free model is available right now.', problem?.ran ? null : 0)

@@ -92,7 +92,7 @@ export default function LandingPage({ bots, light, onToggleTheme, onStart, onNav
               <div className="guide"><BotAvatar bot={bots.find(b=>b.bot_id==="analyst_bot")!} size={118}/></div>
               <h1>What will you build?</h1>
               <p className="home-lead">Describe your website. See it take shape as you chat.</p>
-              <TemplateStudio onVisibility={studioVisibility}/>
+              <TemplateStudio onVisibility={studioVisibility} onSignIn={user?.verified?undefined:()=>onNavigate('signin')}/>
               <a className="team-link" href="#advisors">Meet the advisors <ArrowRight size={15}/></a>
             </div>
             {!reduceMotion && <button type="button" className="signal-control" title={paused?'Resume background motion':'Pause background motion'} aria-label={paused?'Resume background motion':'Pause background motion'} onClick={()=>setPaused(v=>!v)}>{paused?<Play size={16}/>:<Pause size={16}/>}</button>}

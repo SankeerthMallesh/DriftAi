@@ -12,7 +12,13 @@ import { keyCache } from '../../server/auth/googleIdToken.js'
 import { claimsAt, CLIENT_ID, fakeGoogle, makeKey, signToken } from './signinHelpers.ts'
 import { BOTS, route as routeByTopic } from '../../src/fallbackBots.ts'
 import { starterDocument } from '../../src/intelligence/site/builder.ts'
-import { askBusinessChat, creditText, fetchAiStatus, WORKERS_AI_CONSENT as CLIENT_CONSENT, WorkersAiProvider } from '../../src/intelligence/workersAi.ts'
+import { type AiStatus, askBusinessChat, creditText, fetchAiStatus, newSitePrice, pickCheck, sitePriceRange, WORKERS_AI_CONSENT as CLIENT_CONSENT, WorkersAiProvider } from '../../src/intelligence/workersAi.ts'
+import { onWorkersAiChange, setWorkersAiOn, workersAiEngine, workersAiLine, workersAiName, workersAiOn, workersTurn } from '../../src/intelligence/workersAiTurn.ts'
+import { cloudAliasOn, cloudsOff, localProvider, setCloudOn, turnOnWorkersAi } from '../../src/intelligence/shared.ts'
+import { aiCloudsOff, aiEngine, aiName, aiReady, aiTurn } from '../../src/intelligence/templateBridge.ts'
+import { ConstraintLedger } from '../../src/intelligence/context.ts'
+import { runBuilderTurn } from '../../src/intelligence/site/builder.ts'
+import { MemoryStore, randomId } from '../../src/intelligence/storage.ts'
 import { builderTurnSchema } from '../../src/intelligence/site/schema.ts'
 // @ts-expect-error plain JS module without types
 import { ADVISORS, advisorPrompt } from '../../server/intelligence/workersAi/advisors.js'
@@ -533,5 +539,608 @@ describe('status and browser client', () => {
     assert.equal(creditText({ ...base, used: 12, remaining: 48, expiresAt: '2027-01-22T10:00:00.000Z' }), '48 of 60 trial credits left. They expire on 22 January 2027.')
     assert.match(creditText({ ...base, used: 60, remaining: 0, resetsAt: '2027-01-01T00:00:00.000Z' }), /You’ve used all 60 trial credits\. You get 60 new ones on 1 January 2027\./)
     assert.match(creditText({ ...base, remaining: 0, expired: true }), /expired\./)
+  })
+})
+
+describe('the website chat with a model the person picked', () => {
+  /** The browser's fetch, answered by the real route. `sent` keeps every request body. */
+  function browser(w: ReturnType<typeof world>) {
+    const sent: Json[] = []
+    const net = ((url: string, init: RequestInit = {}) => {
+      const r = new Request(`https://drift.example${url}`, { ...init, headers: { ...(init.headers as Json), origin: 'https://drift.example' } })
+      if (init.method === 'POST') sent.push(JSON.parse(String(init.body)))
+      return init.method === 'POST' ? workersAiAnswer(r, w.env, w.deps) : workersAiStatus(r, w.env, w.deps)
+    }) as unknown as typeof fetch
+    return { net, sent }
+  }
+  /** One message in the website chat, the way the builder screen sends it. */
+  async function build(net: typeof fetch, text = 'A site for Crumb, my neighbourhood bakery. Just build it.') {
+    const turn = workersTurn(net)!
+    const store = new MemoryStore()
+    const project = await store.createProject('test', 'Crumb')
+    const out = await runBuilderTurn({ provider: turn.provider, modelId: turn.modelId, store, scope: 'test', projectId: project.id, userText: text, turnId: randomId('t_'), ledger: new ConstraintLedger(), history: [], signal: new AbortController().signal })
+    if (out.kind === 'failed') turn.failed(out.code)
+    return { out, note: turn.note() }
+  }
+  const pick = async (net: typeof fetch, model: string) => {
+    const status = await fetchAiStatus(net)
+    const range = sitePriceRange(status, model)!
+    setWorkersAiOn({ model, label: model === 'auto' ? 'Auto' : status.models.find(m => m.id === model)!.label, maxCredits: range.max }, status.credits)
+    return { status, range }
+  }
+
+  test('status says what Auto can cost, and what a short reply costs', async () => {
+    const s = await world().status()
+    assert.deepEqual(s.autoCredits.site, { easy: { usual: 4, most: 6 }, medium: { usual: 10, most: 10 }, hard: { usual: 13, most: 13 } }, 'its first model, and the dearer of the two it may use')
+    assert.deepEqual(s.autoCredits.advisor, { easy: { usual: 1, most: 2 }, medium: { usual: 3, most: 3 }, hard: { usual: 5, most: 5 } })
+    assert.equal(s.shortReply, 1)
+    const small = await world({ env: { DRIFT_WORKERS_AI_MODELS: 'gpt-oss-20b,llama-3.3-70b' } }).status()
+    assert.deepEqual(small.autoCredits.site, { easy: { usual: 4, most: 4 }, medium: { usual: 5, most: 5 }, hard: { usual: 6, most: 6 } })
+    const none = await world({ env: { DRIFT_WORKERS_AI_MODELS: 'llama-3.3-70b' } }).status()
+    assert.deepEqual(none.autoCredits.site, { easy: null, medium: null, hard: null })
+  })
+  test('the price range on screen, per choice', async () => {
+    const w = world()
+    const status = await fetchAiStatus(browser(w).net)
+    // The top is the dearest draft plus one short reply: a message can be both (see the two-call test).
+    assert.deepEqual(sitePriceRange(status, 'auto'), { min: 4, max: 14 })
+    assert.deepEqual(sitePriceRange(status, 'gpt-oss-20b'), { min: 4, max: 7 })
+    assert.deepEqual(sitePriceRange(status, 'llama-3.3-70b'), { min: 7, max: 23 })
+    assert.equal(sitePriceRange(status, 'not-a-model'), null)
+    const only = await fetchAiStatus(browser(world({ env: { DRIFT_WORKERS_AI_MODELS: 'llama-3.3-70b' } })).net)
+    assert.equal(sitePriceRange(only, 'auto'), null, 'Auto has no model it may use')
+    assert.equal(sitePriceRange({ ...status, models: status.models.map(m => ({ ...m, available: false })) } as AiStatus, 'gpt-oss-20b'), null)
+    assert.equal(sitePriceRange({ ...status, autoCredits: null } as AiStatus, 'auto'), null)
+  })
+  test('no message ever costs more than the top of the range that was shown', async () => {
+    const asks: Json[] = [
+      { hasSite: false, messages: [{ role: 'user', content: 'A site for my bakery' }] },
+      { hasSite: true, messages: [{ role: 'user', content: 'Make the heading shorter' }] },
+      { hasSite: true, messages: [{ role: 'user', content: 'Redesign it from scratch' }] },
+      { hasSite: false, messages: [{ role: 'user', content: 'Rebuild it with a pricing table. '.repeat(40) }] },
+    ]
+    for (const model of ['auto', ...Object.keys(MODELS)]) {
+      for (const ask of asks) {
+        const w = world({ run: async () => answer(SITE) })
+        const { range } = await pick(browser(w).net, model)
+        const r = await w.post({ task: 'site', model, maxCredits: range.max, ...ask })
+        assert.equal(r.status, 200, `${model}: ${JSON.stringify(r.data).slice(0, 200)}`)
+        assert.ok(r.data.credits.price >= range.min && r.data.credits.price <= range.max, `${model} charged ${r.data.credits.price}, shown ${range.min} to ${range.max}`)
+      }
+    }
+    setWorkersAiOn(null)
+  })
+  test('a website is written by the picked model, and the reply says what it used', async () => {
+    const w = world({ run: async () => answer(SITE) })
+    const { net, sent } = browser(w)
+    let changes = 0
+    const off = onWorkersAiChange(() => { changes++ })
+    await pick(net, 'gpt-oss-120b')
+    assert.equal(workersAiLine(), 'GPT-OSS 120B on Cloudflare · 60 of 60 trial credits left')
+    const { out, note } = await build(net)
+    assert.equal(out.kind, 'committed', JSON.stringify(out).slice(0, 300))
+    assert.equal(w.calls.length, 1)
+    assert.equal(w.calls[0].id, MODELS['gpt-oss-120b'].id)
+    assert.deepEqual([sent[0].task, sent[0].model, sent[0].difficulty, sent[0].maxCredits, sent[0].hasSite], ['site', 'gpt-oss-120b', 'auto', 14, false])
+    assert.equal(note, 'Used 10 trial credits. 50 of 60 left.')
+    assert.equal(workersAiLine(), 'GPT-OSS 120B on Cloudflare · 50 of 60 trial credits left')
+    assert.equal(workersAiEngine(), 'Drift AI · GPT-OSS 120B')
+    assert.ok(changes >= 2, 'the screen is told when it turns on and when the balance moves')
+    off()
+    setWorkersAiOn(null)
+  })
+  test('Auto names the model that really answered', async () => {
+    const w = world({ run: async () => answer(SITE) })
+    const { net, sent } = browser(w)
+    await pick(net, 'auto')
+    assert.equal(workersAiLine(), 'Auto model on Cloudflare · 60 of 60 trial credits left')
+    const { out } = await build(net)
+    assert.equal(out.kind, 'committed')
+    assert.equal(sent[0].model, 'auto')
+    assert.equal(sent[0].maxCredits, 14)
+    assert.equal(workersAiEngine(), 'Drift AI · GPT-OSS 120B', 'a new site is medium work, which Auto gives to the 120B model')
+    setWorkersAiOn(null)
+  })
+  test('out of credits: said plainly, nothing sent to a model, and the picker comes back', async () => {
+    const w = world({ run: async () => answer(SITE), env: { DRIFT_CREDITS_GRANT: '5' } })
+    const { net } = browser(w)
+    const status = await fetchAiStatus(net)
+    setWorkersAiOn({ model: 'gpt-oss-120b', label: 'GPT-OSS 120B', maxCredits: 13 }, status.credits)
+    const { out, note } = await build(net)
+    assert.equal(out.kind, 'failed')
+    assert.equal(out.kind === 'failed' && out.code, 'quota')
+    assert.equal(w.calls.length, 0, 'no model was called')
+    assert.equal(note, '', 'the server gave no charge, so none is claimed')
+    assert.equal(workersAiOn(), null, 'switched off, so the person can choose again')
+    assert.equal(workersTurn(net), null)
+  })
+  test('the model fails: one call, no other model or engine tried, credits given back and said so', async () => {
+    const w = world({ run: fails('boom') })
+    const { net } = browser(w)
+    await pick(net, 'qwen2.5-coder-32b')
+    const { out, note } = await build(net)
+    assert.equal(out.kind, 'failed')
+    assert.equal(w.calls.length, 1)
+    assert.equal(w.calls[0].id, MODELS['qwen2.5-coder-32b'].id)
+    assert.equal(note, 'No trial credits were used.')
+    assert.equal((await w.status()).credits.remaining, 60)
+    assert.notEqual(workersAiOn(), null, 'still on: the person can try again')
+    setWorkersAiOn(null)
+  })
+  test('signed out: refused, nothing sent to a model, and switched off', async () => {
+    const w = world({ run: async () => answer(SITE) })
+    const { net } = browser(w)
+    await pick(net, 'gpt-oss-20b')
+    w.user = null
+    const { out } = await build(net)
+    assert.equal(out.kind === 'failed' && out.code, 'blocked')
+    assert.equal(w.calls.length, 0)
+    assert.equal(workersAiOn(), null)
+  })
+  test('the price moved above what was shown: refused before anything is sent or charged', async () => {
+    const w = world({ run: async () => answer(SITE) })
+    const { net } = browser(w)
+    setWorkersAiOn({ model: 'llama-3.3-70b', label: 'Llama 3.3 70B', maxCredits: 7 }, null)
+    const { out, note } = await build(net)
+    assert.equal(out.kind === 'failed' && out.code, 'blocked')
+    assert.match(out.kind === 'failed' ? out.message : '', /needs 17 credits\. Nothing was sent or used\./)
+    assert.equal(w.calls.length, 0)
+    assert.equal(note, '')
+    assert.equal((await w.status()).credits.remaining, 60)
+    assert.equal(workersAiOn(), null)
+  })
+  test('off means off', () => {
+    setWorkersAiOn(null)
+    assert.equal(workersTurn(), null)
+    assert.equal(workersAiLine(), '')
+    setWorkersAiOn({ model: 'auto', label: 'Auto', maxCredits: 0 })
+    assert.equal(workersAiOn(), null, 'a choice with no price ceiling is not accepted')
+    setWorkersAiOn({ model: 'auto', label: 'Auto', maxCredits: 2.5 })
+    assert.equal(workersAiOn(), null)
+  })
+})
+
+describe('the website chat with a picked model: what the reviewers found', () => {
+  const ANSWER = JSON.stringify({ kind: 'answer', reply: 'The intro heading says Crumb.', evidenceNodeIds: [] })
+  const EDIT = JSON.stringify({ kind: 'edit', operations: [{ op: 'replaceText', targetId: 'intro', field: 'heading', value: 'Crumb Bakery' }], assumptions: [] })
+  const HARD = 'A site for Crumb, my neighbourhood bakery, with a pricing table. Just build it.'
+  const PLAIN = 'A site for Crumb, my neighbourhood bakery. Just build it.'
+
+  /** The browser's fetch, answered by the real route. Stops like a real fetch when the signal is aborted. */
+  function browser(w: ReturnType<typeof world>, deps: Json = {}) {
+    const sent: Json[] = []
+    const got: Json[] = []
+    const net = (async (url: string, init: RequestInit = {}) => {
+      if (init.signal?.aborted) throw new DOMException('aborted', 'AbortError')
+      const r = new Request(`https://drift.example${url}`, { ...init, signal: undefined, headers: { ...(init.headers as Json), origin: 'https://drift.example' } })
+      if (init.method !== 'POST') return workersAiStatus(r, w.env, w.deps)
+      sent.push(JSON.parse(String(init.body)))
+      const res: Response = await workersAiAnswer(r, w.env, { ...w.deps, ...deps })
+      got.push(await res.clone().json())
+      return res
+    }) as unknown as typeof fetch
+    return { net, sent, got }
+  }
+  /** One chat: the same project across messages, as on the screen. */
+  async function chat(net: typeof fetch) {
+    const store = new MemoryStore()
+    const project = await store.createProject('test', 'Crumb')
+    return async (text: string, signal = new AbortController().signal) => {
+      const turn = workersTurn(net)!
+      const out = await runBuilderTurn({ provider: turn.provider, modelId: turn.modelId, store, scope: 'test', projectId: project.id, userText: text, turnId: randomId('t_'), ledger: new ConstraintLedger(), history: [], signal })
+      if (out.kind === 'failed') turn.failed(out.code)
+      return { out, note: turn.note() }
+    }
+  }
+  const pick = async (net: typeof fetch, model: string) => {
+    const status = await fetchAiStatus(net)
+    const range = sitePriceRange(status, model)!
+    setWorkersAiOn({ model, label: model === 'auto' ? 'Auto' : status.models.find(m => m.id === model)!.label, maxCredits: range.max }, status.credits)
+    return { status, range }
+  }
+  /** Replies in order, one per model call; the last one repeats. A function reply is called. */
+  const inTurn = (...replies: Array<string | (() => unknown)>) => {
+    let n = 0
+    return async () => {
+      const r = replies[Math.min(n++, replies.length - 1)]
+      return typeof r === 'function' ? r() : answer(r)
+    }
+  }
+  const boom = () => { throw new Error('boom') }
+
+  test('a whole message never costs more than the top of the range, even when it takes two paid calls', async () => {
+    for (const model of ['auto', ...Object.keys(MODELS)]) {
+      // First the model answers a question nobody asked (1 credit, turned down by Drift), then drafts.
+      const w = world({ run: inTurn(ANSWER, SITE) })
+      const { net, sent, got } = browser(w)
+      const { range } = await pick(net, model)
+      const { out, note } = await (await chat(net))(HARD)
+      assert.equal(out.kind, 'committed', `${model}: ${JSON.stringify(out).slice(0, 200)}`)
+      assert.equal(sent.length, 2, model)
+      assert.equal(sent[1].repairOf, undefined, 'the second call is a paid one, not the free correction')
+      assert.equal(sent[1].maxCredits, range.max - got[0].credits.charged, 'the ceiling is for the message, so the second call gets what is left of it')
+      const total = got[0].credits.charged + got[1].credits.charged
+      assert.ok(total <= range.max, `${model} cost ${total}, shown up to ${range.max}`)
+      assert.equal((await w.status()).credits.remaining, 60 - total)
+      assert.equal(note, `Used ${total} trial credits. ${60 - total} of 60 left.`, 'the note adds both calls up')
+    }
+    setWorkersAiOn(null)
+  })
+  test('a second paid call that would pass the ceiling is refused before anything is sent, and said truthfully', async () => {
+    const w = world({ run: inTurn(ANSWER, SITE) })
+    const { net, got } = browser(w)
+    const status = await fetchAiStatus(net)
+    // As if the screen had shown 13 as the most: 1 for the short reply leaves 12, and the draft costs 13.
+    setWorkersAiOn({ model: 'gpt-oss-120b', label: 'GPT-OSS 120B', maxCredits: 13 }, status.credits)
+    const { out, note } = await (await chat(net))(HARD)
+    assert.equal(out.kind, 'failed')
+    assert.equal(out.kind === 'failed' && out.code, 'invalid_output')
+    assert.match(out.kind === 'failed' ? out.message : '', /would cost more than the most you were shown/)
+    assert.doesNotMatch(out.kind === 'failed' ? out.message : '', /Nothing was sent or used/, 'one credit was used, so the server’s per-call sentence is not shown')
+    assert.equal(got[1].error, 'price_changed')
+    assert.equal(w.calls.length, 1, 'no model was called for the refused part')
+    assert.equal(note, 'Used 1 trial credit. 59 of 60 left.')
+    assert.notEqual(workersAiOn(), null, 'still on')
+    setWorkersAiOn(null)
+  })
+  test('a failed free correction does not claim the message was free', async () => {
+    // A draft Drift's own checks turn down (an edit with no site): charged. Then the free correction fails.
+    const w = world({ run: inTurn(EDIT, boom) })
+    const { net, sent, got } = browser(w)
+    await pick(net, 'gpt-oss-120b')
+    const { out, note } = await (await chat(net))(PLAIN)
+    assert.equal(out.kind, 'failed')
+    assert.equal(typeof sent[1].repairOf, 'string', 'the correction is the free one')
+    assert.deepEqual([got[0].credits.charged, got[1].credits.charged], [10, 0])
+    const said = out.kind === 'failed' ? out.message : ''
+    assert.doesNotMatch(said, /Your credits were not used/)
+    assert.match(said, /The correction was free\. The first draft still counts\./)
+    assert.equal(note, 'Used 10 trial credits. 50 of 60 left.')
+    assert.equal((await w.status()).credits.remaining, 50)
+    setWorkersAiOn(null)
+  })
+  test('a failed first call still says the credits were not used', async () => {
+    const r = await world({ run: boom }).post({ task: 'site' })
+    assert.match(r.data.message, /Your credits were not used\./)
+  })
+  test('which failures switch this AI off: out of credits, signed out or refused, not set up. Nothing else.', () => {
+    const off = ['quota', 'blocked', 'not_configured']
+    const on = ['capacity', 'deadline', 'offline', 'canceled', 'invalid_output', 'rejected', 'conflict', 'unsupported_device', 'download_failed', 'storage_full', 'gpu_lost']
+    for (const code of [...off, ...on]) {
+      setWorkersAiOn({ model: 'auto', label: 'Auto', maxCredits: 14 })
+      workersTurn()!.failed(code as never)
+      assert.equal(workersAiOn() === null, off.includes(code), code)
+    }
+    setWorkersAiOn(null)
+  })
+  test('a model Cloudflare refused today is left out of Auto’s prices', async () => {
+    const w = world({ run: async () => { throw new Error('5007: no such model') } })
+    assert.equal((await w.post({ task: 'site', model: 'gpt-oss-120b' })).data.error, 'model_unavailable')
+    const { net } = browser(w)
+    let status = await fetchAiStatus(net)
+    assert.equal(status.models.find(m => m.id === 'gpt-oss-120b')!.available, false)
+    assert.deepEqual(status.autoCredits!.site, { easy: { usual: 4, most: 4 }, medium: { usual: 5, most: 5 }, hard: { usual: 6, most: 6 } }, 'only the 20B model is left for Auto')
+    assert.deepEqual(sitePriceRange(status, 'auto'), { min: 4, max: 7 })
+    assert.equal(sitePriceRange(status, 'gpt-oss-120b'), null)
+    assert.equal(newSitePrice(status, 'auto'), 5)
+    assert.equal((await w.post({ task: 'site', model: 'gpt-oss-20b' })).data.error, 'model_unavailable')
+    status = await fetchAiStatus(net)
+    assert.deepEqual(status.autoCredits!.site, { easy: null, medium: null, hard: null })
+    assert.equal(sitePriceRange(status, 'auto'), null, 'Auto can’t be turned on when neither of its models works')
+    assert.equal(newSitePrice(status, 'auto'), null)
+  })
+  test('what a first website costs, per choice', async () => {
+    const status = await fetchAiStatus(browser(world()).net)
+    assert.deepEqual(['auto', ...Object.keys(MODELS)].map(m => newSitePrice(status, m)), [10, 5, 10, 14, 17])
+    assert.equal(newSitePrice(status, 'not-a-model'), null)
+  })
+  test('prices from the server that are not whole positive numbers are never used', async () => {
+    const status = await fetchAiStatus(browser(world()).net)
+    const odd = (site: Json) => ({ ...status, models: status.models.map(m => (m.id === 'gpt-oss-20b' ? { ...m, credits: { ...m.credits, site } } : m)) }) as AiStatus
+    assert.equal(sitePriceRange(odd({ easy: 0, medium: 2.5, hard: '4' }), 'gpt-oss-20b'), null)
+    assert.deepEqual(sitePriceRange(odd({ easy: 0, medium: 5, hard: '6' }), 'gpt-oss-20b'), { min: 5, max: 6 })
+    assert.equal(newSitePrice(odd({ easy: 4, medium: 2.5, hard: 6 }), 'gpt-oss-20b'), null)
+    assert.deepEqual(sitePriceRange({ ...status, shortReply: 2.5 } as AiStatus, 'gpt-oss-20b'), { min: 4, max: 6 }, 'an odd short-reply price adds nothing')
+    assert.equal(sitePriceRange({ ...status, autoCredits: { ...status.autoCredits!, site: { easy: { usual: 4, most: 0 }, medium: null, hard: null } } } as AiStatus, 'auto'), null)
+  })
+  test('the status the picker reads: short reply price, the trial, and whether sign-in could be checked', async () => {
+    const w = world({ env: { DRIFT_CREDITS_GRANT: '25' } })
+    const status = await fetchAiStatus(browser(w).net)
+    assert.equal(status.shortReply, 1)
+    assert.equal(status.trial!.grant, 25)
+    assert.equal(status.signedIn, true)
+    assert.equal(status.signInCheckFailed, false)
+    assert.equal(status.credits!.remaining, 25)
+    const raw = await w.status()
+    const down = await fetchAiStatus((async () => new Response(JSON.stringify({ ...raw, signedIn: false, signInCheckFailed: true, credits: null }), { status: 200 })) as unknown as typeof fetch)
+    assert.equal(down.signInCheckFailed, true)
+    assert.equal(down.signedIn, false)
+    assert.equal((await fetchAiStatus((async () => new Response('{}', { status: 500 })) as unknown as typeof fetch)).ready, false)
+  })
+  test('Auto: the line keeps saying Auto, and names the model of the last answer as the last one', async () => {
+    const w = world({ run: inTurn(SITE, ANSWER) })
+    const { net } = browser(w)
+    await pick(net, 'auto')
+    assert.equal(workersAiName(), 'Drift AI · Auto')
+    const say = await chat(net)
+    assert.equal((await say(PLAIN)).out.kind, 'committed')
+    assert.equal(workersAiLine(), 'Auto (last answer: GPT-OSS 120B) on Cloudflare · 50 of 60 trial credits left')
+    assert.equal(workersAiEngine(), 'Drift AI · GPT-OSS 120B')
+    // A small question about the site is easy work, which Auto gives to the lighter model.
+    const second = await say('What does the heading say?')
+    assert.equal(second.out.kind, 'answer', JSON.stringify(second.out).slice(0, 200))
+    assert.equal(w.calls[1].id, MODELS['gpt-oss-20b'].id)
+    assert.equal(workersAiLine(), 'Auto (last answer: GPT-OSS 20B) on Cloudflare · 49 of 60 trial credits left')
+    assert.equal(workersAiEngine(), 'Drift AI · GPT-OSS 20B', 'the newest answer, not the first one')
+    assert.equal(second.note, 'Used 1 trial credit. 49 of 60 left.')
+    assert.equal(workersAiName(), 'Drift AI · Auto', 'the label by the send button is the choice, not the last model')
+    setWorkersAiOn(null)
+  })
+  test('Auto switched models: the reply names both by their labels and does not guess why', async () => {
+    let n = 0
+    const w = world({ run: async () => { if (n++ === 0) throw new Error('3040: out of capacity'); return answer(SITE) } })
+    const { net } = browser(w)
+    await pick(net, 'auto')
+    const { out, note } = await (await chat(net))(PLAIN)
+    assert.equal(out.kind, 'committed')
+    assert.equal(note, 'GPT-OSS 120B wasn’t available, so GPT-OSS 20B answered. Used 10 trial credits. 50 of 60 left.')
+    setWorkersAiOn(null)
+  })
+  test('picking again never shows the balance of the choice before', async () => {
+    const status = await fetchAiStatus(browser(world()).net)
+    setWorkersAiOn({ model: 'auto', label: 'Auto', maxCredits: 14 }, status.credits)
+    assert.match(workersAiLine(), /60 of 60 trial credits left/)
+    setWorkersAiOn({ model: 'gpt-oss-20b', label: 'GPT-OSS 20B', maxCredits: 7 })
+    assert.equal(workersAiLine(), 'GPT-OSS 20B on Cloudflare')
+    setWorkersAiOn(null)
+    assert.equal(workersAiName(), '')
+  })
+  test('stopped before the server answered: the count is dropped, because the answer may still be charged', async () => {
+    const w = world({ run: async () => answer(SITE) })
+    const { net } = browser(w)
+    await pick(net, 'gpt-oss-120b')
+    const ctrl = new AbortController()
+    ctrl.abort()
+    const { out, note } = await (await chat(net))(PLAIN, ctrl.signal)
+    assert.equal(out.kind === 'failed' && out.code, 'canceled')
+    assert.equal(note, '')
+    assert.equal(workersAiLine(), 'GPT-OSS 120B on Cloudflare', 'no count the server has not confirmed')
+    assert.notEqual(workersAiOn(), null)
+    setWorkersAiOn(null)
+  })
+  test('credits were used but the server could not say what is left: no count is shown', async () => {
+    const w = world({ run: async () => answer(SITE) })
+    const real = creditLedger(w.db, w.env, () => w.at)
+    const { net, got } = browser(w, { ledger: { ...real, balance: async () => { throw new Error('d1 down') } } })
+    await pick(net, 'gpt-oss-120b')
+    const { out, note } = await (await chat(net))(PLAIN)
+    assert.equal(out.kind, 'committed')
+    assert.equal(got[0].credits.charged, 10)
+    assert.equal(got[0].credits.remaining, undefined)
+    assert.equal(note, 'Used 10 trial credits.')
+    assert.equal(workersAiLine(), 'GPT-OSS 120B on Cloudflare')
+    setWorkersAiOn(null)
+  })
+
+  /** Lets request number `at` reach the server, then loses the answer: the person pressed Stop, or the connection dropped. */
+  const losing = (net: typeof fetch, at: number, stop?: AbortController) => {
+    let n = 0
+    return (async (url: string, init: RequestInit = {}) => {
+      const post = init.method === 'POST'
+      if (post) n++
+      const res = await net(url, { ...init, signal: undefined })
+      if (!post || n !== at) return res
+      if (!stop) throw new TypeError('fetch failed')
+      stop.abort()
+      throw new DOMException('aborted', 'AbortError')
+    }) as unknown as typeof fetch
+  }
+
+  test('a failed second call does not say the credits were not used when the first call was charged', async () => {
+    const w = world({ run: inTurn(ANSWER, boom) })
+    const { net, got } = browser(w)
+    await pick(net, 'gpt-oss-120b')
+    const { out, note } = await (await chat(net))(HARD)
+    assert.equal(out.kind, 'failed')
+    assert.deepEqual([got[0].credits.charged, got[1].credits.charged], [1, 0])
+    assert.match(got[1].message, /Your credits were not used\./, 'the server speaks about its own call')
+    const said = out.kind === 'failed' ? out.message : ''
+    assert.doesNotMatch(said, /credits were (not )?used|Nothing was sent/i, 'the reply leaves the per-call sentence out')
+    assert.match(said, /^The AI didn’t answer\./)
+    assert.equal(note, 'Used 1 trial credit. 59 of 60 left.')
+    setWorkersAiOn(null)
+  })
+  test('Stop during the second paid call: the total is a minimum and no count is shown', async () => {
+    const w = world({ run: inTurn(ANSWER, SITE) })
+    const { net } = browser(w)
+    await pick(net, 'gpt-oss-120b')
+    const stop = new AbortController()
+    const lossy = losing(net, 2, stop)
+    const { out, note } = await (await chat(lossy))(HARD, stop.signal)
+    assert.equal(out.kind === 'failed' && out.code, 'canceled')
+    assert.equal((await w.status()).credits.remaining, 46, 'the server finished and charged the draft anyway')
+    assert.equal(note, 'Used at least 1 trial credit.')
+    assert.equal(workersAiLine(), 'GPT-OSS 120B on Cloudflare', 'the 59 the first call reported is no longer true')
+    assert.notEqual(workersAiOn(), null)
+    setWorkersAiOn(null)
+  })
+  test('the connection drops before the first answer: nothing is claimed either way', async () => {
+    const w = world({ run: async () => answer(SITE) })
+    const { net } = browser(w)
+    await pick(net, 'gpt-oss-120b')
+    const { out, note } = await (await chat(losing(net, 1)))(PLAIN)
+    assert.equal(out.kind === 'failed' && out.code, 'offline')
+    assert.match(out.kind === 'failed' ? out.message : '', /that answer may still count/)
+    assert.equal((await w.status()).credits.remaining, 50)
+    assert.equal(note, '', 'not "no credits were used": the server did charge')
+    assert.equal(workersAiLine(), 'GPT-OSS 120B on Cloudflare')
+    assert.notEqual(workersAiOn(), null)
+    setWorkersAiOn(null)
+  })
+  test('the free correction goes unanswered: the count from the paid draft still stands', async () => {
+    const w = world({ run: inTurn(EDIT, SITE) })
+    const { net, sent } = browser(w)
+    await pick(net, 'gpt-oss-120b')
+    const { out, note } = await (await chat(losing(net, 2)))(PLAIN)
+    assert.equal(out.kind === 'failed' && out.code, 'offline')
+    assert.equal(typeof sent[1].repairOf, 'string')
+    assert.equal((await w.status()).credits.remaining, 50, 'a correction is free, so nothing more could be charged')
+    assert.equal(note, 'Used 10 trial credits. 50 of 60 left.')
+    assert.equal(workersAiLine(), 'GPT-OSS 120B on Cloudflare · 50 of 60 trial credits left')
+    setWorkersAiOn(null)
+  })
+  test('Auto: the switch notice is about the answer that was kept', async () => {
+    // The 120B model is busy once, so the 20B model drafts; Drift turns that draft down, and the
+    // free correction is answered by the 120B model with no switch.
+    let n = 0
+    const w = world({ run: async () => { n++; if (n === 1) throw new Error('3040: out of capacity'); return answer(n === 2 ? EDIT : SITE) } })
+    const { net, got } = browser(w)
+    await pick(net, 'auto')
+    const { out, note } = await (await chat(net))(PLAIN)
+    assert.equal(out.kind, 'committed', JSON.stringify(out).slice(0, 200))
+    assert.deepEqual([got[0].switchedFromLabel, got[1].switchedFromLabel], ['GPT-OSS 120B', null])
+    assert.equal(workersAiEngine(), 'Drift AI · GPT-OSS 120B')
+    assert.equal(note, 'Used 10 trial credits. 50 of 60 left.', 'no "20B answered": the site that was kept is the 120B one')
+    setWorkersAiOn(null)
+  })
+  test('“Turn on” is held back when the credits can’t cover a first website', async () => {
+    const at = async (grant: number) => fetchAiStatus(browser(world({ env: { DRIFT_CREDITS_GRANT: String(grant) } })).net)
+    // GPT-OSS 120B: a first website is 10 credits, and Drift may ask questions first for 1 more.
+    const ten = await at(10)
+    assert.deepEqual(pickCheck(ten, 'gpt-oss-120b', false), { range: { min: 6, max: 14 }, need: 11, short: false, tooFew: true, sharedOut: false, blocked: true })
+    assert.deepEqual(pickCheck(ten, 'gpt-oss-120b', true), { range: { min: 6, max: 14 }, need: 10, short: false, tooFew: false, sharedOut: false, blocked: false }, 'with an AI draft open')
+    assert.equal(pickCheck(ten, 'gpt-oss-20b', false).blocked, false, 'a cheaper model still works')
+    assert.equal(pickCheck(await at(11), 'gpt-oss-120b', false).blocked, false)
+    // With an AI draft open a small edit costs less, so a balance under the first-website price is let through with a note.
+    const eight = await at(8)
+    assert.deepEqual([pickCheck(eight, 'gpt-oss-120b', true).tooFew, pickCheck(eight, 'gpt-oss-120b', true).blocked], [true, false])
+    // Under the cheapest message nothing can be sent, draft or not.
+    const five = await at(5)
+    assert.deepEqual([pickCheck(five, 'gpt-oss-120b', true).short, pickCheck(five, 'gpt-oss-120b', true).blocked], [true, true])
+    const full = await at(60)
+    assert.equal(pickCheck(full, 'auto', false).blocked, false)
+    assert.equal(pickCheck(full, 'not-a-model', false).blocked, true)
+    assert.equal(pickCheck({ ...full, credits: null }, 'auto', false).blocked, true, 'signed out')
+    assert.equal(pickCheck({ ...full, credits: { ...full.credits!, expired: true } }, 'auto', false).blocked, true)
+    const out = pickCheck({ ...full, shared: { ...full.shared!, state: 'used_up' } } as AiStatus, 'auto', false)
+    assert.deepEqual([out.sharedOut, out.blocked], [true, true])
+  })
+  test('a first message that only gets questions, then the website: the balance the picker asked for covers both', async () => {
+    const w = world({ run: inTurn(ANSWER, SITE), env: { DRIFT_CREDITS_GRANT: '11' } })
+    const { net, got } = browser(w)
+    const { status } = await pick(net, 'gpt-oss-120b')
+    assert.equal(pickCheck(status, 'gpt-oss-120b', false).blocked, false)
+    const { out } = await (await chat(net))(PLAIN)
+    assert.equal(out.kind, 'committed', JSON.stringify(out).slice(0, 200))
+    assert.equal(got[0].credits.charged + got[1].credits.charged, 11)
+    assert.equal((await w.status()).credits.remaining, 0)
+    setWorkersAiOn(null)
+  })
+})
+
+describe('the website chat screen’s send path (templateBridge)', () => {
+  const PLAIN = 'A site for Crumb, my neighbourhood bakery. Just build it.'
+  /** Runs `fn` with the browser's fetch answered by the real route, then puts everything back. */
+  async function onScreen(w: ReturnType<typeof world>, fn: (sent: Json[]) => Promise<void>) {
+    const real = globalThis.fetch
+    const sent: Json[] = []
+    globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
+      if (init.signal?.aborted) throw new DOMException('aborted', 'AbortError')
+      const r = new Request(`https://drift.example${url}`, { ...init, signal: undefined, headers: { ...(init.headers as Json), origin: 'https://drift.example' } })
+      if (init.method !== 'POST') return workersAiStatus(r, w.env, w.deps)
+      sent.push(JSON.parse(String(init.body)))
+      return workersAiAnswer(r, w.env, w.deps)
+    }) as unknown as typeof fetch
+    try {
+      await fn(sent)
+    } finally {
+      globalThis.fetch = real
+      cloudsOff()
+      delete (localProvider() as unknown as Json).readyModelId
+    }
+  }
+  /** As if the on-device model were loaded: anything sent to it would show up as a different reply. */
+  const localLoaded = () => Object.defineProperty(localProvider(), 'readyModelId', { get: () => 'fake-local', configurable: true })
+  const turnOn = async (model: string) => {
+    const status = await fetchAiStatus()
+    turnOnWorkersAi({ model, label: model === 'auto' ? 'Auto' : status.models.find(m => m.id === model)!.label, maxCredits: sitePriceRange(status, model)!.max }, status.credits)
+  }
+
+  test('one cloud AI at a time, and the label follows the one that is on', () => {
+    cloudsOff()
+    assert.equal(aiEngine(), null)
+    assert.equal(aiReady(), false)
+    assert.equal(aiName(), '')
+    setCloudOn('gpt-oss-120b')
+    assert.deepEqual([aiEngine(), aiName()], ['cloud', 'Drift Cloud AI'])
+    assert.equal(aiReady(), true)
+    turnOnWorkersAi({ model: 'auto', label: 'Auto', maxCredits: 14 }, null)
+    assert.equal(cloudAliasOn(), null, 'turning the picked model on turns Drift Cloud AI off')
+    assert.deepEqual([aiEngine(), aiName(), aiReady()], ['workers', 'Drift AI · Auto', true])
+    setCloudOn('gpt-oss-120b')
+    assert.equal(workersAiOn(), null, 'and the other way round')
+    assert.equal(aiEngine(), 'cloud')
+    cloudsOff()
+    assert.deepEqual([cloudAliasOn(), workersAiOn(), aiEngine()], [null, null, null])
+  })
+  test('“Turn it off” switches the picked model off, so no more credits can be used', () => {
+    turnOnWorkersAi({ model: 'auto', label: 'Auto', maxCredits: 14 }, null)
+    aiCloudsOff()
+    assert.deepEqual([workersAiOn(), cloudAliasOn(), aiEngine(), aiReady(), aiName()], [null, null, null, false, ''])
+    setCloudOn('gpt-oss-120b')
+    aiCloudsOff()
+    assert.deepEqual([cloudAliasOn(), aiEngine()], [null, null])
+  })
+  test('a website from a picked model: labelled with the model, and the reply says what it used', async () => {
+    const w = world({ run: async () => answer(SITE) })
+    await onScreen(w, async sent => {
+      await turnOn('gpt-oss-120b')
+      const r = await aiTurn(PLAIN, new AbortController().signal, true)
+      assert.equal(r.kind, 'site', JSON.stringify(r).slice(0, 200))
+      assert.equal(r.kind === 'site' && r.engine, 'Drift AI · GPT-OSS 120B')
+      assert.match(r.reply, / Used 10 trial credits\. 50 of 60 left\.$/)
+      assert.deepEqual([sent[0].model, sent[0].maxCredits], ['gpt-oss-120b', 14])
+    })
+  })
+  test('the picked model fails: its message is shown, and no other AI is tried even when one is ready', async () => {
+    const w = world({ run: async () => { throw new Error('boom') } })
+    await onScreen(w, async sent => {
+      localLoaded()
+      await turnOn('gpt-oss-120b')
+      const r = await aiTurn(PLAIN, new AbortController().signal, true)
+      assert.equal(r.kind, 'failed')
+      assert.equal(r.reply, 'The AI didn’t answer. Your credits were not used. Nothing was changed. No trial credits were used.')
+      assert.equal(sent.length, 1)
+      assert.equal(w.calls.length, 1)
+      assert.equal(aiEngine(), 'workers', 'still the choice for the next message')
+      assert.equal(r.kind === 'failed' && r.pickAgain, undefined, 'the choices stay closed')
+    })
+  })
+  test('out of credits: said plainly, the AI switches off, and the choices are offered again', async () => {
+    const w = world({ run: async () => answer(SITE), env: { DRIFT_CREDITS_GRANT: '5' } })
+    await onScreen(w, async () => {
+      localLoaded()
+      await turnOn('gpt-oss-120b')
+      const r = await aiTurn(PLAIN, new AbortController().signal, true)
+      assert.equal(r.kind, 'failed')
+      assert.match(r.reply, /^You don’t have enough trial credits for this\./)
+      assert.match(r.reply, /Nothing was changed\. You can pick an AI again below\.$/)
+      assert.equal(w.calls.length, 0, 'nothing was sent to a model, on Cloudflare or on the device')
+      assert.equal(workersAiOn(), null)
+      assert.equal(r.kind === 'failed' && r.pickAgain, true, 'the screen opens the choices again')
+      assert.equal(aiEngine(), 'local')
+    })
+  })
+  test('stopped: the reply says the answer may still count', async () => {
+    const w = world({ run: async () => answer(SITE) })
+    await onScreen(w, async () => {
+      await turnOn('gpt-oss-120b')
+      const ctrl = new AbortController()
+      ctrl.abort()
+      const r = await aiTurn(PLAIN, ctrl.signal, true)
+      assert.equal(r.kind, 'failed')
+      assert.equal(r.reply, 'Stopped. If the AI had already started, that answer still counts. No changes applied.')
+      assert.equal(aiEngine(), 'workers')
+    })
   })
 })

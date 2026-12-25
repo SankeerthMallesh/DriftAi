@@ -21,9 +21,12 @@ export function StatusChip({ ai }: { ai: LocalAi }) {
   return <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium ${tone}`}><Cpu size={13} aria-hidden />{label}</span>
 }
 
+// One download per tab (the on-device provider is shared), and it keeps going when this panel is
+// closed. The stop control lives here so a reopened panel can still cancel it.
+const ctrl: { current: AbortController | null } = { current: null }
+
 /** Opt-in, honest download card and controls. Nothing downloads until the user presses Start. */
 export default function ModelPanel({ ai, compact = false }: { ai: LocalAi; compact?: boolean }) {
-  const ctrl = useRef<AbortController | null>(null)
   const [estimate, setEstimate] = useState<{ quota?: number; usage?: number } | null>(null)
   const [announce, setAnnounce] = useState('')
   const lastAnnounced = useRef(-1)

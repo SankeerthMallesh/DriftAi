@@ -27,11 +27,17 @@ client is `frontend/src/intelligence/workersAi.ts`; use that instead of calling 
   advisors: [{ id: 'team' | BotId, role, covers, avatar: BotId }],   // team first, then the eight
   models: [{ id, label, note, available, credits: { advisor: {easy, medium, hard}, site: {…} } }],
   shared: { state: 'ok' | 'low' | 'used_up', resetsAt },
+  autoCredits: { advisor: { easy, medium, hard }, site: {…} },   // each: { usual, most } or null
+  shortReply: number,                                  // what a question or short answer costs
   trial: { grant, expiryDays, reset: 'none' | 'monthly' },
   signedIn: boolean, signInCheckFailed: boolean,
   credits: null | { grant, used, remaining, expired, expiresAt, resetsAt }   // null when signed out
 }
 ```
+
+`autoCredits` is what the `auto` model costs for each kind of work: `usual` is its first choice of
+model, `most` the dearest of the models it may fall back to when the first is busy. `null` means no
+model can do that work right now.
 
 When switched off it returns `ready: false` with empty lists.
 
@@ -62,6 +68,7 @@ Success (200):
 {
   ok: true, text, requestId, difficulty,
   model, modelLabel, switchedFrom: null | string,     // set when auto used the backup model
+  switchedFromLabel: null | string,                   // that first model's display name
   origin: 'free_cloud_ai', engine: 'workers_ai', finishReason: 'stop' | 'length',
   // business chat only:
   advisor: 'team' | BotId, advisorRole, avatar: BotId, chosenBy: 'you' | 'topic' | 'follow_up' | 'general',
@@ -115,12 +122,37 @@ const reply = await askBusinessChat(lines, { approved: true, maxCredits, advisor
 Website chat: pass `new WorkersAiProvider({ approved: true, maxCredits })` as the `provider` of
 `runBuilderTurn`, one new object per message. Its automatic correction uses `repairOf`, so it is free.
 
+The landing-page website chat (`src/TemplateStudio.tsx`) is connected this way:
+
+- `src/intelligence/ui/TemplateAiPanel.tsx` shows the model list first: Auto and the models from the
+  status route, each with its price range for a website (`sitePriceRange`). Signed-out people get a
+  link to sign in. The person reads where messages go and what they cost, then turns a model on.
+- `src/intelligence/workersAiTurn.ts` remembers the choice for the tab. `maxCredits` is the top of the
+  range that was on screen. Each reply says how many credits it used and how many are left, from
+  what the server reported. When the server did not say, no count is shown.
+- The ceiling is for the whole message, not for one call. A message can be two paid calls: a short
+  reply that Drift's checks turn down (1 credit), then the draft. So the top of the range on screen is
+  the dearest draft plus one short reply, and `WorkersAiProvider` sends each later call only what is
+  left of the ceiling. The server refuses a call that would pass it before anything is sent.
+- `src/intelligence/templateBridge.ts` sends the message. A failed answer is shown as it is. It is
+  never retried on Drift Cloud AI or the on-device model. When credits run out, the sign-in ends or
+  the price changes, this AI switches off and the screen opens the choices again.
+- One cloud AI at a time: turning this on turns Drift Cloud AI off, and the other way round.
+- "Change AI" by the send button opens the choices without changing anything. The person turns
+  another AI on, turns the current one off, or keeps it.
+- The reply never repeats the server's per-call "your credits were not used" when an earlier call of
+  the same message was charged. When a paid request goes unanswered (Stop, or the connection drops)
+  the server may still finish it, so the reply says "Used at least N" and no count is shown until
+  the next answer.
+- "Turn on" is held back when the balance can't cover a first website with that choice, counting
+  one short reply for the questions Drift may ask first (`pickCheck` in `workersAi.ts`).
+
 Files to bring over together:
 
 - `frontend/functions/api/intelligence/ai.js` and `image.js`
 - `frontend/server/intelligence/workersAi/` (five files)
 - `frontend/server/intelligence/freeCloudDeps.js` and `freeChat.js`
-- `frontend/src/intelligence/workersAi.ts`
+- `frontend/src/intelligence/workersAi.ts` and `workersAiTurn.ts`
 - `frontend/tests/intelligence/workersai.test.ts`, `frontend/scripts/check-zero-spend.mjs`, and these docs
 
 They need `route()` and `BOTS` from `src/fallbackBots.ts`, and the builder files in

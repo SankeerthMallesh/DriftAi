@@ -36,23 +36,84 @@ export interface AiStatus {
   ready: boolean
   advisors: AiAdvisor[]
   models: AiModel[]
+  /** What "auto" costs per kind of work: its usual price and the most it can be (when its first
+   *  model is busy). null inside means no model is usable for that work right now. */
+  autoCredits: Record<AiTask, Record<Difficulty, { usual: number; most: number } | null>> | null
+  /** What a question or a short answer costs when no website draft was written. */
+  shortReply: number
+  trial: { grant: number; expiryDays: number; reset: 'none' | 'monthly' } | null
   signedIn: boolean
+  /** The sign-in couldn't be checked just now (not the same as signed out). */
+  signInCheckFailed: boolean
   credits: Credits | null
   shared: { state: 'ok' | 'low' | 'used_up'; resetsAt: string } | null
 }
 
-const OFF: AiStatus = { ready: false, advisors: [], models: [], signedIn: false, credits: null, shared: null }
+export const AI_STATUS_OFF: AiStatus = { ready: false, advisors: [], models: [], autoCredits: null, shortReply: 1, trial: null, signedIn: false, signInCheckFailed: false, credits: null, shared: null }
 
 /** Any failure means "not ready". */
 export async function fetchAiStatus(fetchImpl: typeof fetch = (...a) => fetch(...a)): Promise<AiStatus> {
   try {
     const res = await fetchImpl('/api/intelligence/ai', { credentials: 'same-origin' })
     const d = (await res.json()) as Partial<AiStatus>
-    if (!res.ok || d.ready !== true || !Array.isArray(d.models)) return OFF
-    return { ready: true, advisors: Array.isArray(d.advisors) ? d.advisors : [], models: d.models, signedIn: d.signedIn === true, credits: d.credits ?? null, shared: d.shared ?? null }
+    if (!res.ok || d.ready !== true || !Array.isArray(d.models)) return AI_STATUS_OFF
+    return { ready: true, advisors: Array.isArray(d.advisors) ? d.advisors : [], models: d.models, autoCredits: d.autoCredits ?? null, shortReply: Number.isInteger(d.shortReply) ? d.shortReply! : 1, trial: d.trial ?? null, signedIn: d.signedIn === true, signInCheckFailed: d.signInCheckFailed === true, credits: d.credits ?? null, shared: d.shared ?? null }
   } catch {
-    return OFF
+    return AI_STATUS_OFF
   }
+}
+
+/**
+ * What one website message can cost with this choice ('auto' or a model id): the cheapest and the
+ * dearest. The server picks the exact price from the request, and it is never above `max`.
+ * null means that choice can't be used right now.
+ */
+export function sitePriceRange(status: AiStatus, model: string): { min: number; max: number } | null {
+  const whole = (n: unknown): n is number => Number.isInteger(n) && (n as number) > 0
+  const pairs: Array<{ usual: unknown; most: unknown }> = model === 'auto'
+    ? Object.values(status.autoCredits?.site ?? {}).filter(p => p !== null)
+    : Object.values(status.models.find(m => m.id === model && m.available)?.credits.site ?? {}).map(n => ({ usual: n, most: n }))
+  const ok = pairs.filter(p => whole(p.usual) && whole(p.most))
+  if (!ok.length) return null
+  // One message can be two paid calls: a short reply that Drift's checks turn down, then the draft.
+  const extra = whole(status.shortReply) ? status.shortReply : 0
+  return { min: Math.min(...ok.map(p => p.usual as number)), max: Math.max(...ok.map(p => p.most as number)) + extra }
+}
+
+/** What a first website costs with this choice (the server never prices a new site as a small edit). */
+export function newSitePrice(status: AiStatus, model: string): number | null {
+  const n = model === 'auto' ? status.autoCredits?.site.medium?.usual : status.models.find(m => m.id === model && m.available)?.credits.site.medium
+  return Number.isInteger(n) && (n as number) > 0 ? (n as number) : null
+}
+
+export interface PickCheck {
+  range: { min: number; max: number } | null
+  /** Credits a first website needs with this choice. Drift may ask a few questions first, which costs a short reply. */
+  need: number | null
+  /** The balance doesn't cover even the cheapest message. */
+  short: boolean
+  /** The balance doesn't cover a first website. */
+  tooFew: boolean
+  /** Everyone's shared daily allowance is used up. */
+  sharedOut: boolean
+  /** "Turn on" must stay off. */
+  blocked: boolean
+}
+
+/**
+ * Whether this choice can be turned on with the credits the person has. `aiDraft`: an AI-written
+ * site is open, so the next message can be a small edit that costs less than a first website.
+ */
+export function pickCheck(status: AiStatus, model: string, aiDraft: boolean): PickCheck {
+  const range = sitePriceRange(status, model)
+  const left = status.credits
+  const price = range ? newSitePrice(status, model) : null
+  const ask = Number.isInteger(status.shortReply) && status.shortReply > 0 ? status.shortReply : 0
+  const need = price === null ? null : price + (aiDraft ? 0 : ask)
+  const sharedOut = status.shared?.state === 'used_up'
+  const short = !!left && !!range && left.remaining < range.min
+  const tooFew = !!left && need !== null && left.remaining < need
+  return { range, need, short, tooFew, sharedOut, blocked: !range || sharedOut || !left || left.expired || short || (tooFew && !aiDraft) }
 }
 
 const dayText = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
@@ -78,6 +139,11 @@ export interface AskOptions {
   onCredits?: (credits: Partial<Credits> & { price?: number; charged?: number }) => void
   /** Which model really answered, and which one it replaced when that was busy. */
   onModel?: (label: string, switchedFrom: string | null) => void
+  /**
+   * A request was sent and no answer came back (stopped, or the connection dropped). The server may
+   * still finish it and charge. `free`: it was the free correction, so nothing more can be charged.
+   */
+  onUnanswered?: (free: boolean) => void
 }
 
 export type ChatResult =
@@ -123,6 +189,8 @@ export class WorkersAiProvider implements IntelligenceProvider {
   private fetchImpl: typeof fetch
   /** The last full website draft in this turn. If Drift's checks reject it, one fix is free. */
   private lastDraft: string | null = null
+  /** Credits this message has used so far. `maxCredits` is a ceiling for the whole message. */
+  private spent = 0
 
   constructor(options: AskOptions, fetchImpl: typeof fetch = (...a) => fetch(...a)) {
     this.options = options
@@ -149,7 +217,7 @@ export class WorkersAiProvider implements IntelligenceProvider {
         credentials: 'same-origin',
         headers: { 'content-type': 'application/json', 'x-drift-request': 'intelligence' },
         body: JSON.stringify({
-          requestId, task, model: o.model ?? 'auto', difficulty: o.difficulty ?? 'auto', consentVersion: WORKERS_AI_CONSENT, maxCredits: o.maxCredits,
+          requestId, task, model: o.model ?? 'auto', difficulty: o.difficulty ?? 'auto', consentVersion: WORKERS_AI_CONSENT, maxCredits: Math.max(0, o.maxCredits - this.spent),
           // The server writes its own instructions; anything marked "system" here is left out.
           messages: request.messages.filter(m => m.role !== 'system').map(m => ({ role: m.role, content: m.content })),
           ...(task === 'site' ? { hasSite: request.jsonSchema === builderTurnSchema(true), ...(repairOf ? { repairOf } : {}) } : { advisor: o.advisor ?? 'auto' }),
@@ -157,17 +225,29 @@ export class WorkersAiProvider implements IntelligenceProvider {
         signal,
       })
     } catch {
+      o.onUnanswered?.(repairOf !== null)
       yield { kind: 'error', code: signal.aborted ? 'canceled' : 'offline', retryable: false, detail: signal.aborted ? 'Stopped. If the AI had already started, that answer still counts.' : 'Drift couldn’t be reached. If the AI had already started, that answer may still count.' }
       return
     }
-    const d = (await res.json().catch(() => ({}))) as { ok?: boolean; text?: string; error?: string; message?: string; finishReason?: string; model?: string; modelLabel?: string; switchedFrom?: string | null; credits?: Partial<Credits> & { price?: number; charged?: number } }
+    const d = (await res.json().catch(() => ({}))) as { ok?: boolean; text?: string; error?: string; message?: string; finishReason?: string; model?: string; modelLabel?: string; switchedFrom?: string | null; switchedFromLabel?: string | null; credits?: Partial<Credits> & { price?: number; charged?: number } }
+    const before = this.spent
+    if (typeof d.credits?.charged === 'number' && d.credits.charged > 0) this.spent += d.credits.charged
     if (d.credits) o.onCredits?.(d.credits)
     if (res.ok && d.ok === true && typeof d.text === 'string') {
       if (task === 'site' && d.credits?.price && d.credits.charged === d.credits.price) this.lastDraft = requestId
-      o.onModel?.(d.modelLabel ?? d.model ?? 'AI', d.switchedFrom ?? null)
+      o.onModel?.(d.modelLabel ?? d.model ?? 'AI', d.switchedFromLabel ?? d.switchedFrom ?? null)
       yield { kind: 'complete', text: d.text, finishReason: d.finishReason ?? 'stop', modelId: d.model ?? request.modelId, origin: 'free_cloud_ai' }
       return
     }
-    yield { kind: 'error', code: CODES[d.error ?? ''] ?? 'invalid_output', retryable: false, detail: d.message ?? 'The AI is unavailable right now.' }
+    if (d.error === 'price_changed' && before > 0) {
+      // An earlier call of this same message was charged, so "nothing was used" would be untrue.
+      yield { kind: 'error', code: 'invalid_output', retryable: false, detail: 'Finishing this message would cost more than the most you were shown, so it stopped here.' }
+      return
+    }
+    // The server speaks about this one call. When an earlier call of the same message was charged,
+    // its "no credits were used" would be untrue for the message, so it is left out; the note after
+    // the reply gives the total.
+    const said = d.message ?? 'The AI is unavailable right now.'
+    yield { kind: 'error', code: CODES[d.error ?? ''] ?? 'invalid_output', retryable: false, detail: before > 0 ? said.replace(/ ?(Your credits were not used\.|No credits were used\.|Nothing was sent or used\.)/g, '') : said }
   }
 }

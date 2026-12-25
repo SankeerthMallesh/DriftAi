@@ -153,13 +153,27 @@ body:has(dialog.talk[open]){overflow:hidden}
 /* Drift Intelligence (on-device AI) controls — only rendered in builds with the feature on. */
 #root .drift-ai-link{display:inline;min-height:0;padding:0;font:inherit;color:var(--accent);text-decoration:underline;text-underline-offset:3px;background:none;border:0;cursor:pointer}
 #root .drift-ai-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
-#root .talk .drift-ai-panel{max-height:min(46vh,420px);overflow:auto;margin:0 0 10px;text-align:left}
+#root .talk .drift-ai-panel{max-height:max(140px,min(62dvh,600px,calc(94dvh - 370px)));overflow:auto;margin:0 0 10px;text-align:left}
+@media(max-height:560px){#root .talk .drift-ai-panel{max-height:max(110px,calc(100dvh - 210px))}}
 #root .drift-ai-ready{font-size:13px;color:var(--soft);margin:8px 2px 0}
 #root .drift-ai-cloud{border:1px solid var(--line,#d9d9d9);border-radius:12px;padding:12px 14px;margin:0 0 10px}
 #root .drift-ai-cloud p{margin:0 0 8px;font-size:14px}
 #root .drift-ai-cloud .drift-ai-note{font-size:13px;color:var(--soft)}
-#root .drift-ai-cloud-on{min-height:44px;padding:0 16px;border-radius:999px;font-weight:600;cursor:pointer}
+#root .drift-ai-cloud-on{min-height:44px;padding:0 18px;border-radius:999px;font-weight:600;cursor:pointer;background:var(--ink);color:var(--bg)}
 #root .drift-ai-or{font-size:13px;color:var(--soft);margin:10px 0 0}
+#root .drift-ai-models .drift-ai-or{margin:12px 0 0}
+#root .tpl-picker .drift-ai-cloud-on:disabled{opacity:.5;cursor:not-allowed}
+#root .drift-ai-link[aria-disabled="true"]{opacity:.6;cursor:default;text-decoration:none}
+#root .drift-ai-now{font-size:13px;color:var(--soft);margin:0 0 8px;text-align:left}
+#root .talk-left{display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
+#root .drift-ai-list{display:grid;gap:6px;min-width:0;margin:0 0 10px;padding:0;border:0}
+#root .drift-ai-list label{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;padding:7px 10px;border:1px solid var(--line,#d9d9d9);border-radius:10px;font-size:13px;line-height:1.45;color:var(--soft);cursor:pointer}
+#root .drift-ai-list label:has(input:checked){border-color:var(--accent)}
+#root .drift-ai-list label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+#root .drift-ai-list label[data-off]{opacity:.6;cursor:not-allowed}
+#root .drift-ai-list input{width:16px;height:16px;margin:2px 0 0;accent-color:var(--accent)}
+#root .drift-ai-list strong{font-size:14px;color:var(--ink)}
+#root .drift-ai-list em{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* Drift's questions before the first draft */
 #root .talk-questions{display:grid;gap:14px;margin-top:12px}

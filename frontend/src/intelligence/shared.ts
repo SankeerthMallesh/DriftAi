@@ -4,6 +4,8 @@ import type { IntelligenceProvider } from './contracts.ts'
 import { defaultLocalDeps, LocalProvider } from './localProvider.ts'
 import { readClientFlags } from './router.ts'
 import { fetchImageStatus, type ImageStatus } from './images.ts'
+import { AI_STATUS_OFF, type AiStatus, type Credits, fetchAiStatus } from './workersAi.ts'
+import { setWorkersAiOn, type WorkersChoice } from './workersAiTurn.ts'
 
 let shared: LocalProvider | null = null
 export function localProvider(): LocalProvider {
@@ -11,7 +13,7 @@ export function localProvider(): LocalProvider {
   return shared
 }
 
-const FLAGS = readClientFlags(import.meta.env as Record<string, unknown>)
+const FLAGS = readClientFlags((import.meta.env ?? {}) as Record<string, unknown>)
 let cloud: CloudProvider | null = null
 let status: Promise<CloudStatus> | null = null
 let cloudAlias: string | null = null
@@ -28,6 +30,8 @@ export function cloudStatus(): Promise<CloudStatus> {
  *  still approved for exactly the text it sends (approvedForTurn). */
 export function setCloudOn(alias: string | null) {
   cloudAlias = alias
+  // One cloud AI at a time: the last one the person turned on is the one that answers.
+  if (alias !== null) setWorkersAiOn(null)
   for (const fn of listeners) fn()
 }
 
@@ -64,4 +68,27 @@ export function setPicturesOn(on: boolean) {
 
 export function picturesOn(): boolean {
   return pictures
+}
+
+let ai: Promise<AiStatus> | null = null
+
+/** The four-model AI: what is available, the person's credits, the prices. `fresh` asks again. */
+export function workersAiStatus(fresh = false): Promise<AiStatus> {
+  if (!FLAGS.freeCloudDisplay) return Promise.resolve(AI_STATUS_OFF)
+  if (fresh || !ai) ai = fetchAiStatus()
+  return ai
+}
+
+/** The person picked a model (after the disclosure and the price) for this tab. */
+export function turnOnWorkersAi(choice: WorkersChoice, credits: Credits | null) {
+  cloudAlias = null
+  setWorkersAiOn(choice, credits)
+  for (const fn of listeners) fn()
+}
+
+/** Switch both cloud AIs off, so the person can choose again. The on-device model stays loaded. */
+export function cloudsOff() {
+  cloudAlias = null
+  setWorkersAiOn(null)
+  for (const fn of listeners) fn()
 }
