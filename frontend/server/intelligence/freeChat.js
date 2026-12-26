@@ -97,12 +97,13 @@ function upperBoundTokens(messages) {
 export function validateBody(body) {
   const issues = []
   if (!body || typeof body !== 'object' || Array.isArray(body)) return ['body must be an object']
-  const allowed = ['requestId', 'task', 'modelAlias', 'consentVersion', 'messages', 'hasSite', 'maxOutputTokens']
+  const allowed = ['requestId', 'task', 'modelAlias', 'consentVersion', 'messages', 'hasSite', 'maxOutputTokens', 'afterFormatRefusal']
   for (const k of Object.keys(body)) if (!allowed.includes(k)) issues.push(`unknown field ${k}`)
   if (typeof body.requestId !== 'string' || !/^[A-Za-z0-9_-]{8,64}$/.test(body.requestId)) issues.push('requestId')
   if (!TASKS.has(body.task)) issues.push('task')
   if (typeof body.modelAlias !== 'string') issues.push('modelAlias')
   if (body.hasSite !== undefined && typeof body.hasSite !== 'boolean') issues.push('hasSite')
+  if (body.afterFormatRefusal !== undefined && typeof body.afterFormatRefusal !== 'boolean') issues.push('afterFormatRefusal')
   if (body.maxOutputTokens !== undefined && !(Number.isInteger(body.maxOutputTokens) && body.maxOutputTokens >= 16)) issues.push('maxOutputTokens')
   if (!Array.isArray(body.messages) || body.messages.length < 1 || body.messages.length > MAX_MESSAGES) issues.push('messages')
   else

@@ -5,7 +5,9 @@
  *   1. The Groq account must have NO payment method. On Groq's free plan, going over a limit
  *      returns HTTP 429; nothing is ever billed. The owner attests this with
  *      DRIFT_GROQ_NO_CARD_CONFIRMED=true (and must never add a card to that Groq account).
- *   2. No retries, one call per request, a hard timeout, fixed output caps.
+ *   2. No retries, one call per request, a hard timeout, fixed output caps. (The website builder
+ *      in the browser may send one correction request per message; that is a separate request
+ *      with its own count against the visitor's day.)
  *   3. A per-visitor daily soft cap (Cloudflare Cache API, free) so one visitor can't use up
  *      the whole day's free allowance for everyone.
  * When anything is missing or the free allowance is used up, the site falls back to the free
@@ -69,6 +71,23 @@ export function cacheCounter(cache) {
  * deps: { fetch, counter, now } — injectable for tests. In production: global fetch and the
  * Cache API counter.
  */
+/** True when the JSON object opening at `from` never closes: the text ends inside a string or
+ *  with brackets still open. That is a draft that stopped part way, not one with a slip in it. */
+function stopsPartWay(text, from) {
+  let depth = 0
+  let inString = false
+  for (let i = from; i < text.length; i++) {
+    const c = text[i]
+    if (inString) {
+      if (c === '\\') i++
+      else if (c === '"') inString = false
+    } else if (c === '"') inString = true
+    else if (c === '{' || c === '[') depth++
+    else if ((c === '}' || c === ']') && --depth <= 0) return false
+  }
+  return true
+}
+
 export async function handleGroqChat(request, env, deps = {}) {
   const now = deps.now ?? new Date()
   const policy = groqPolicy(env)
@@ -108,6 +127,12 @@ export async function handleGroqChat(request, env, deps = {}) {
     return json(429, { ok: false, error: 'quota', reason: 'visitor_daily', resetAt: nextUtcMidnight(now), message: 'You’ve used today’s free Drift Cloud AI. The on-device model still works.' })
   }
 
+  // The builder's one correction request after Groq refused its first draft for the format. A
+  // format failure is never passed to the backup model, so nothing that goes wrong with this
+  // request is either: every failure below is marked for cloudChain.js.
+  const afterRefusal = rest.afterFormatRefusal === true
+  const fail = (status, data) => json(status, afterRefusal ? { ...data, noBackup: true } : data)
+
   // The server, not the browser, decides the instructions and the output format.
   const system = `${SYSTEM_PREFIX}\n\n${SYSTEM_BY_TASK[rest.task]}`
   const schema = rest.task === 'site' && typeof rest.hasSite === 'boolean' ? JSON.parse(builderTurnSchema(rest.hasSite)) : null
@@ -135,13 +160,18 @@ export async function handleGroqChat(request, env, deps = {}) {
       signal: ctrl.signal,
     })
   } catch {
-    return json(ctrl.signal.aborted ? 504 : 502, { ok: false, error: ctrl.signal.aborted ? 'deadline' : 'upstream', message: 'Drift Cloud AI didn’t answer. Nothing was retried.' })
+    return fail(ctrl.signal.aborted ? 504 : 502, { ok: false, error: ctrl.signal.aborted ? 'deadline' : 'upstream', message: afterRefusal ? 'The cloud model’s answer didn’t fit the format, and asking once more got no answer. Nothing was changed.' : 'Drift Cloud AI didn’t answer. Nothing was retried.' })
   } finally {
     clearTimeout(timer)
   }
-  if (res.status === 429) return json(429, { ok: false, error: 'quota', reason: 'provider_free_limit', resetAt: nextUtcMidnight(now), message: 'Drift Cloud AI’s free allowance is used up for now. The on-device model still works.' })
-  if (res.status === 401 || res.status === 403) return json(503, { ok: false, error: 'not_configured', message: 'Drift Cloud AI isn’t set up correctly. Use the on-device model.' })
-  if (res.status === 413) return json(413, { ok: false, error: 'too_large', message: 'Shorten the request.' })
+  if (res.status === 429) {
+    // Groq is over its free limit for the minute or the day. For the correction request that is
+    // not "today's allowance is gone": the person's message can simply be sent again later.
+    if (afterRefusal) return fail(502, { ok: false, error: 'invalid_output', message: 'The cloud model’s answer didn’t fit the format, and Drift Cloud AI’s free allowance is used up for now. Nothing was changed. Send it again in a little while.' })
+    return json(429, { ok: false, error: 'quota', reason: 'provider_free_limit', resetAt: nextUtcMidnight(now), message: 'Drift Cloud AI’s free allowance is used up for now. The on-device model still works.' })
+  }
+  if (res.status === 401 || res.status === 403) return fail(503, { ok: false, error: 'not_configured', message: 'Drift Cloud AI isn’t set up correctly. Use the on-device model.' })
+  if (res.status === 413) return fail(413, { ok: false, error: 'too_large', message: 'Shorten the request.' })
   let data = null
   try {
     data = await res.json()
@@ -150,12 +180,34 @@ export async function handleGroqChat(request, env, deps = {}) {
   }
   if (!res.ok) {
     const code = data && data.error && typeof data.error.code === 'string' ? data.error.code : ''
-    if (/context_length|too_long|request_too_large/i.test(code)) return json(413, { ok: false, error: 'too_large', message: 'Shorten the request.' })
-    if (/json_validate_failed/i.test(code)) return json(502, { ok: false, error: 'invalid_output', message: 'The cloud model’s answer didn’t fit the format. Nothing was changed.' })
-    return json(502, { ok: false, error: 'upstream', provider: 'groq', upstreamStatus: res.status, upstreamCode: String(code || '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 40), message: 'Drift Cloud AI failed. Nothing was retried.' })
+    if (/context_length|too_long|request_too_large/i.test(code)) return fail(413, { ok: false, error: 'too_large', message: 'Shorten the request.' })
+    if (/json_validate_failed/i.test(code)) {
+      // Groq threw away its own model's answer for breaking the output format. This request made
+      // exactly one upstream call and nothing is retried here. What the website builder gets
+      // depends on what Groq says it threw away (failed_generation), which is one of:
+      //   · a whole draft (a JSON object, perhaps with a slip or a short lead-in): handed on, so
+      //     Drift's own checks in the browser can mend it or spend the one correction on it;
+      //   · nothing at all: the builder is told it may ask once more (reason format_rejected);
+      //   · a draft that stops part way, or a sentence that it ran out of room: final for this
+      //     route, like every other cut-off;
+      //   · any other sentence (the model answered in prose, which may be a refusal): final for
+      //     this route.
+      const refused = { ok: false, error: 'invalid_output', message: 'The cloud model’s answer didn’t fit the format. Nothing was changed.' }
+      if (rest.task !== 'site') return fail(502, refused)
+      const said = typeof data.error.failed_generation === 'string' ? data.error.failed_generation.trim() : ''
+      const at = said.indexOf('{')
+      if (/\bmax(imum)?[ _](completion[ _]|output[ _])?tokens\b/i.test(at < 0 ? said : said.slice(0, at))) return fail(502, { ...refused, message: 'The cloud model ran out of room before finishing the draft. Ask for fewer sections or a smaller change. Nothing was changed.' })
+      // A brace in a sentence is not a draft: a draft's first brace opens a JSON object.
+      if (at >= 0 && /^\{\s*["}]/.test(said.slice(at))) {
+        if (stopsPartWay(said, at)) return fail(502, { ...refused, message: 'The cloud model’s draft stopped part way through. Ask for fewer sections or a smaller change. Nothing was changed.' })
+        return json(200, { ok: true, origin: 'free_cloud_ai', model: GROQ_MODEL_ALIAS, finishReason: 'stop', formatRejected: true, text: said.slice(0, 96 * 1024) })
+      }
+      return fail(502, said ? refused : { ...refused, reason: 'format_rejected' })
+    }
+    return fail(502, { ok: false, error: 'upstream', provider: 'groq', upstreamStatus: res.status, upstreamCode: String(code || '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 40), message: afterRefusal ? 'The cloud model’s answer didn’t fit the format, and asking once more failed. Nothing was changed.' : 'Drift Cloud AI failed. Nothing was retried.' })
   }
   const text = data && Array.isArray(data.choices) && data.choices[0] && data.choices[0].message && typeof data.choices[0].message.content === 'string' ? data.choices[0].message.content : ''
-  if (!text) return json(502, { ok: false, error: 'invalid_output' })
+  if (!text) return fail(502, { ok: false, error: 'invalid_output' })
   const finish = data.choices[0].finish_reason === 'length' ? 'length' : 'stop'
   return json(200, { ok: true, origin: 'free_cloud_ai', model: GROQ_MODEL_ALIAS, finishReason: finish, text: text.slice(0, 96 * 1024) })
 }

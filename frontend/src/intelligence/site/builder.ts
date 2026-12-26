@@ -46,6 +46,9 @@ export interface BuilderTurnInput {
   seed?: number
 }
 
+/** What the correction call is told when the first draft never arrived because its format was refused. */
+export const FORMAT_REJECTED = 'the answer was not one valid JSON object in the required shape'
+
 const START_OVER = /\b(start over|from scratch|new (site|website|page)|replace (the|this) (whole )?(site|page)|rebuild)\b/i
 
 /** Scope the user authorised for this turn, from active turn constraints. */
@@ -95,17 +98,17 @@ export function buildSiteMessages(base: SiteDocument | null, userText: string, c
   ]
 }
 
-async function runOnce(input: BuilderTurnInput, messages: ChatMessage[], maxOutputTokens: number, deadlineMs: number, jsonSchema?: string): Promise<{ ok: true; text: string; origin: Origin } | { ok: false; code: FailureCode; message: string; cutoff?: boolean }> {
+async function runOnce(input: BuilderTurnInput, messages: ChatMessage[], maxOutputTokens: number, deadlineMs: number, jsonSchema?: string, afterFormatRefusal = false): Promise<{ ok: true; text: string; origin: Origin; formatRejected?: boolean } | { ok: false; code: FailureCode; message: string; cutoff?: boolean; formatRejected?: boolean }> {
   let text = ''
   for await (const ev of input.provider.generate(
-    { runId: randomId('run_'), task: 'site', modelId: input.modelId, messages, maxOutputTokens, deadlineMs, jsonMode: true, jsonSchema, temperature: 0.5, seed: input.seed },
+    { runId: randomId('run_'), task: 'site', modelId: input.modelId, messages, maxOutputTokens, deadlineMs, jsonMode: true, jsonSchema, temperature: 0.5, seed: input.seed, ...(afterFormatRefusal ? { afterFormatRefusal: true } : {}) },
     input.signal,
   )) {
-    if (ev.kind === 'error') return { ok: false, code: ev.code, message: ev.detail ?? ev.code }
+    if (ev.kind === 'error') return { ok: false, code: ev.code, message: ev.detail ?? ev.code, ...(ev.formatRejected ? { formatRejected: true } : {}) }
     if (ev.kind === 'complete') {
       if (ev.finishReason !== 'stop') return { ok: false, code: 'invalid_output', message: 'The model stopped before finishing the draft (it ran out of room). Ask for fewer sections or a smaller change.', cutoff: true }
       text = ev.text
-      return { ok: true, text, origin: ev.origin }
+      return { ok: true, text, origin: ev.origin, ...(ev.formatRejected ? { formatRejected: true } : {}) }
     }
   }
   return { ok: false, code: 'invalid_output', message: 'The model ended without a complete answer.' }
@@ -181,16 +184,21 @@ export async function runBuilderTurn(input: BuilderTurnInput): Promise<BuilderOu
 
   input.onStatus?.('generating')
   const first = await runOnce(input, messages, budget, deadlineMs, schema)
-  if (!first.ok) {
+  // The model's host threw the first draft away for its format and had nothing to hand back.
+  // That counts as a draft that failed the checks: it goes to the one correction call below.
+  if (!first.ok && !first.formatRejected) {
     await finish(first.code === 'canceled' ? 'canceled' : 'failed')
     return { kind: 'failed', code: first.code, message: first.message }
   }
   input.onStatus?.('validating')
-  let checked = check(first.text, base, constraints, supplied, scopeRule, input.userText)
+  let checked: ReturnType<typeof check> = first.ok
+    ? check(first.text, base, constraints, supplied, scopeRule, input.userText)
+    : { ok: false, issues: [FORMAT_REJECTED] }
   let repaired = false
-  let origin: Origin = first.origin
+  let origin: Origin = first.ok ? first.origin : input.provider.origin
   if (!checked.ok) {
-    // One bounded schema repair for a completed-but-invalid proposal. Never for refusals, cancels or cut-offs.
+    // One bounded schema repair for a completed-but-invalid proposal, or for a draft the model's
+    // host discarded for its format. Never for refusals, cancels or cut-offs the provider reports.
     if (input.signal.aborted) {
       await finish('canceled')
       return { kind: 'failed', code: 'canceled', message: 'Stopped.' }
@@ -205,7 +213,8 @@ export async function runBuilderTurn(input: BuilderTurnInput): Promise<BuilderOu
       ...messages.slice(0, -1),
       { ...last, content: `${last.content}\n\nA previous attempt was rejected for these reasons, so avoid them:\n- ${reasons}\nThe first section must be the hero. Return one JSON object only.` },
     ]
-    const second = await runOnce(input, repairMessages, budget, deadlineMs, schema)
+    // Tell the provider when this correction follows a draft the host refused for its format.
+    const second = await runOnce(input, repairMessages, budget, deadlineMs, schema, first.ok ? !!first.formatRejected : true)
     if (!second.ok) {
       await finish(second.code === 'canceled' ? 'canceled' : 'failed')
       return { kind: 'failed', code: second.code, message: second.message }
@@ -215,7 +224,7 @@ export async function runBuilderTurn(input: BuilderTurnInput): Promise<BuilderOu
     checked = check(second.text, base, constraints, supplied, scopeRule, input.userText)
     if (!checked.ok) {
       await finish('failed')
-      return { kind: 'failed', code: 'rejected', message: 'The model’s draft did not pass Drift’s checks, so nothing was changed.', issues: checked.issues, diagnostics: { firstIssues, replies: [first.text, second.text].map(t => t.slice(0, 600)) } }
+      return { kind: 'failed', code: 'rejected', message: 'The model’s draft did not pass Drift’s checks, so nothing was changed.', issues: checked.issues, diagnostics: { firstIssues, replies: [first.ok ? first.text : '', second.text].map(t => t.slice(0, 600)) } }
     }
   }
 

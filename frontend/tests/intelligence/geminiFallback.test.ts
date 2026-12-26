@@ -103,6 +103,26 @@ test('chain: Groq answers when it can; Google only when Groq is out of free allo
   // A bad format answer is not retried on another model.
   const badFormat = await run(() => new Response(JSON.stringify({ error: { code: 'json_validate_failed' } }), { status: 400 }))
   assert.deepEqual([badFormat.status, badFormat.hosts.length], [502, 1])
+  assert.equal(badFormat.data.reason, 'format_rejected')
+  // Nor is a refused draft that Groq handed back: it goes to the browser's checks as Groq's answer.
+  const handedOn = await run(() => new Response(JSON.stringify({ error: { code: 'json_validate_failed', failed_generation: '{"kind":"clarify","question":"Q?"}' } }), { status: 400 }))
+  assert.deepEqual([handedOn.status, handedOn.hosts.length, handedOn.data.model, handedOn.data.formatRejected, handedOn.takes], [200, 1, 'gpt-oss-120b', true, 1])
+  // The builder's correction after a format refusal stays with Groq whatever Groq answers.
+  const marked = async (groqRes: () => Response) => {
+    const hosts: string[] = []
+    const counter = memCounter()
+    const res = await handleCloudChat(req(body({ afterFormatRefusal: true })), both, {
+      groq: { fetch: async (u: string) => (hosts.push(new URL(u).host), groqRes()), counter },
+      google: { fetch: async (u: string) => (hosts.push(new URL(u).host), gOk('{"kind":"clarify","question":"G?"}')), counter },
+    })
+    return { status: res.status, hosts, data: await res.json() }
+  }
+  for (const groqRes of [() => new Response('{}', { status: 429 }), () => new Response('oops', { status: 500 }), () => new Response('{}', { status: 401 }), () => new Response(JSON.stringify({ error: { code: 'json_validate_failed' } }), { status: 400 })]) {
+    const r = await marked(groqRes)
+    assert.deepEqual([r.hosts, r.data.noBackup, r.status >= 400], [['api.groq.com'], true, true])
+  }
+  const markedFine = await marked(() => groqOk('{"kind":"clarify","question":"Q?"}'))
+  assert.deepEqual([markedFine.status, markedFine.hosts.length, markedFine.data.model], [200, 1, 'gpt-oss-120b'])
   // The visitor's own daily limit is final.
   const counter = memCounter()
   const e = { ...both, DRIFT_CLOUD_PER_VISITOR_DAILY: '1' }

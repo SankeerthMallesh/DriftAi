@@ -2,6 +2,7 @@
  * OPTIONAL same-origin adapter for the free cloud route. Disabled unless the public display flag
  * is on AND the user gave consent for this turn AND the server says it is ready. Even then the
  * server re-checks every gate. Never retries, never falls back silently, never suggests upgrading.
+ * (The website builder may call this twice for one message: its draft and one correction.)
  */
 import type { IntelligenceProvider, RunEvent, RunRequest } from './contracts.ts'
 import type { ClientFlags } from './router.ts'
@@ -99,19 +100,21 @@ export class CloudProvider implements IntelligenceProvider {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'content-type': 'application/json', 'x-drift-request': 'intelligence' },
-        body: JSON.stringify({ requestId: request.runId.replace(/[^A-Za-z0-9_-]/g, '').padEnd(8, '0').slice(0, 64), task: request.task, modelAlias: request.modelId, consentVersion: CLOUD_CONSENT_VERSION, messages: outgoing, maxOutputTokens: request.maxOutputTokens, ...hasSiteOf(request) }),
+        body: JSON.stringify({ requestId: request.runId.replace(/[^A-Za-z0-9_-]/g, '').padEnd(8, '0').slice(0, 64), task: request.task, modelAlias: request.modelId, consentVersion: CLOUD_CONSENT_VERSION, messages: outgoing, maxOutputTokens: request.maxOutputTokens, ...hasSiteOf(request), ...(request.afterFormatRefusal ? { afterFormatRefusal: true } : {}) }),
         signal,
       })
     } catch {
       yield { kind: 'error', code: signal.aborted ? 'canceled' : 'offline', retryable: true }
       return
     }
-    const data = (await res.json().catch(() => ({}))) as { text?: string; error?: string; message?: string }
+    const data = (await res.json().catch(() => ({}))) as { text?: string; error?: string; reason?: string; message?: string; formatRejected?: boolean }
     if (res.ok && typeof data.text === 'string') {
-      yield { kind: 'complete', text: data.text, finishReason: 'stop', modelId: request.modelId, origin: 'free_cloud_ai' }
+      yield { kind: 'complete', text: data.text, finishReason: 'stop', modelId: request.modelId, origin: 'free_cloud_ai', ...(data.formatRejected === true ? { formatRejected: true } : {}) }
       return
     }
     const code = res.status === 429 ? 'quota' : res.status === 503 ? (data.error === 'capacity' ? 'capacity' : 'not_configured') : res.status === 504 ? 'deadline' : res.status === 403 ? 'blocked' : 'invalid_output'
-    yield { kind: 'error', code, retryable: false, detail: data.message ?? 'The free cloud model is unavailable. The local model still works.' }
+    // The host threw the answer away for its format and had no draft to hand back: the builder may ask once more.
+    const formatRejected = res.status === 502 && data.error === 'invalid_output' && data.reason === 'format_rejected'
+    yield { kind: 'error', code, retryable: false, detail: data.message ?? 'The free cloud model is unavailable. The local model still works.', ...(formatRejected ? { formatRejected: true } : {}) }
   }
 }

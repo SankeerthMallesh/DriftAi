@@ -40,13 +40,34 @@ export interface RunRequest {
   jsonSchema?: string
   temperature?: number
   seed?: number
+  /** Set by the website builder on its one correction call when the model's host refused the
+   *  first draft for its format. The free cloud route then keeps this call away from its backup
+   *  model: a format failure is never passed on to another model. */
+  afterFormatRefusal?: boolean
 }
 
 export type RunEvent =
   | { kind: 'progress'; stage: string; fraction?: number }
   | { kind: 'delta'; text: string }
-  | { kind: 'complete'; text: string; finishReason: string; modelId: string; origin: Origin }
-  | { kind: 'error'; code: FailureCode; retryable: boolean; detail?: string }
+  | {
+      kind: 'complete'
+      text: string
+      finishReason: string
+      modelId: string
+      origin: Origin
+      /** This text is a draft the model's host refused for its format and handed back as it was. */
+      formatRejected?: boolean
+    }
+  | {
+      kind: 'error'
+      code: FailureCode
+      retryable: boolean
+      detail?: string
+      /** The model's host threw the answer away for breaking the output format and had nothing
+       *  to hand back. The website builder may spend its one correction call on this; nothing
+       *  else retries. */
+      formatRejected?: boolean
+    }
 
 export interface PrepareOptions {
   onProgress?: (stage: string, fraction?: number) => void

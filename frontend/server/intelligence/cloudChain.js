@@ -4,6 +4,9 @@
  * Groq (gpt-oss-120b, free plan) answers when it is set up. Google's free model is tried once,
  * only when Groq's free allowance is used up, Groq doesn't answer, or Groq isn't set up; never
  * after the visitor's own daily limit, a bad request, or an answer that didn't fit the format.
+ * That last rule covers the whole message: when Groq refuses a draft for its format and the website
+ * builder sends its one correction request, that request stays with Groq too (groqFree.js marks
+ * anything that goes wrong with it as noBackup).
  * Both are free-plan only (see groqFree.js and geminiFree.js), so a fallback can't cost money.
  */
 import { CONSENT_VERSION } from './freeChat.js'
@@ -34,9 +37,12 @@ async function errorOf(res) {
 
 /** Whether a Groq answer should be handed to the backup instead of returned. */
 async function groqShouldFallBack(res) {
-  if (res.status === 429) return (await errorOf(res))?.reason === 'provider_free_limit'
-  if (res.status === 503) return (await errorOf(res))?.error === 'not_configured'
-  if (res.status === 502 || res.status === 504) return (await errorOf(res))?.error !== 'invalid_output'
+  if (res.ok) return false
+  const said = await errorOf(res)
+  if (said?.noBackup === true) return false
+  if (res.status === 429) return said?.reason === 'provider_free_limit'
+  if (res.status === 503) return said?.error === 'not_configured'
+  if (res.status === 502 || res.status === 504) return said?.error !== 'invalid_output'
   return false
 }
 

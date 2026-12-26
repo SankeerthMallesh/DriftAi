@@ -8,7 +8,7 @@ import type { SiteDocument } from '../../src/intelligence/site/document.ts'
 export class FixtureProvider implements IntelligenceProvider {
   readonly origin = 'fixture' as const
   calls: RunRequest[] = []
-  private outputs: Array<string | { error: RunEvent & { kind: 'error' } } | { text: string; finish: string }>
+  private outputs: Array<string | { error: RunEvent & { kind: 'error' } } | { text: string; finish: string; formatRejected?: boolean }>
   constructor(outputs: FixtureProvider['outputs']) {
     this.outputs = [...outputs]
   }
@@ -29,7 +29,7 @@ export class FixtureProvider implements IntelligenceProvider {
     const text = typeof next === 'string' ? next : next.text
     const finish = typeof next === 'string' ? 'stop' : next.finish
     for (const piece of text.match(/.{1,40}/gs) ?? []) yield { kind: 'delta', text: piece }
-    yield { kind: 'complete', text, finishReason: finish, modelId: req.modelId, origin: 'fixture' }
+    yield { kind: 'complete', text, finishReason: finish, modelId: req.modelId, origin: 'fixture', ...(typeof next === 'object' && next.formatRejected ? { formatRejected: true } : {}) }
   }
 }
 

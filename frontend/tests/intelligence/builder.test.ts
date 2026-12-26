@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import { ConstraintLedger } from '../../src/intelligence/context.ts'
 import { DEADLINES } from '../../src/intelligence/contracts.ts'
-import { buildSiteMessages, COMPACT_DRAFT, missingFacts, manualEdit, restoreRevision, runBuilderTurn, starterDocument } from '../../src/intelligence/site/builder.ts'
+import { buildSiteMessages, COMPACT_DRAFT, FORMAT_REJECTED, missingFacts, manualEdit, restoreRevision, runBuilderTurn, starterDocument } from '../../src/intelligence/site/builder.ts'
 import { renderSite, sha256Hex } from '../../src/intelligence/site/renderer.ts'
 import { MemoryStore, StoreConflict } from '../../src/intelligence/storage.ts'
 import { bikeDoc, create, FixtureProvider } from './helpers.ts'
@@ -66,6 +66,89 @@ describe('builder turn flow (fixture transport, labelled "fixture")', () => {
     const out = await turn(s, provider, 'Bike repair site', 't1')
     assert.equal(out.kind, 'committed')
     if (out.kind === 'committed') assert.equal(out.repaired, true)
+  })
+
+  test('a draft the model’s host refused for its format gets the one correction call, then stops', async () => {
+    const refused = { error: { kind: 'error' as const, code: 'invalid_output' as const, retryable: false, detail: 'The cloud model’s answer didn’t fit the format. Nothing was changed.', formatRejected: true } }
+    const s = await setup()
+    const provider = new FixtureProvider([refused, create(bikeDoc())])
+    const out = await turn(s, provider, 'Bike repair site', 't1')
+    assert.equal(out.kind, 'committed')
+    if (out.kind === 'committed') assert.deepEqual([out.repaired, out.origin], [true, 'fixture'])
+    assert.equal(provider.calls.length, 2)
+    // Only the correction is marked as following a format refusal, and it asks in the same format.
+    assert.deepEqual(provider.calls.map(c => c.afterFormatRefusal), [undefined, true])
+    assert.deepEqual([provider.calls[1].jsonSchema, provider.calls[1].maxOutputTokens, provider.calls[1].deadlineMs], [provider.calls[0].jsonSchema, provider.calls[0].maxOutputTokens, provider.calls[0].deadlineMs])
+    assert.ok(provider.calls[0].jsonSchema)
+    const again = String(provider.calls[1].messages.at(-1)!.content)
+    assert.ok(again.startsWith(String(provider.calls[0].messages.at(-1)!.content)), 'the correction repeats the original request')
+    assert.ok(again.includes(`rejected for these reasons, so avoid them:\n- ${FORMAT_REJECTED}`))
+
+    // Refused twice: two calls, the provider's own words, nothing saved.
+    const s2 = await setup()
+    const twice = new FixtureProvider([refused, refused])
+    const out2 = await turn(s2, twice, 'Bike repair site', 't1')
+    assert.deepEqual(out2, { kind: 'failed', code: 'invalid_output', message: refused.error.detail })
+    assert.equal(twice.calls.length, 2)
+    assert.equal(await s2.store.head(s2.scope, s2.projectId), null)
+    assert.deepEqual(await s2.store.recoverInterrupted(s2.scope), [], 'the run is closed, not left pending')
+
+    // Refused, then a draft that fails Drift's checks: rejected, with what there is to report.
+    const s3 = await setup()
+    const out3 = await turn(s3, new FixtureProvider([refused, '{"kind":"create","document":{}}']), 'Bike repair site', 't1')
+    assert.equal(out3.kind === 'failed' && out3.code, 'rejected')
+    if (out3.kind === 'failed') {
+      assert.deepEqual(out3.diagnostics?.firstIssues, [FORMAT_REJECTED])
+      assert.deepEqual(out3.diagnostics?.replies, ['', '{"kind":"create","document":{}}'])
+    }
+    assert.equal(await s3.store.head(s3.scope, s3.projectId), null)
+  })
+
+  test('a refused draft the host handed back is checked like any draft, and only its correction is marked', async () => {
+    // Fine as it stands: one call.
+    const s = await setup()
+    const fine = new FixtureProvider([{ text: create(bikeDoc()), finish: 'stop', formatRejected: true }])
+    const out = await turn(s, fine, 'Bike repair site', 't1')
+    assert.equal(out.kind, 'committed')
+    if (out.kind === 'committed') assert.deepEqual([out.repaired, out.origin], [false, 'fixture'])
+    assert.equal(fine.calls.length, 1)
+    // Still wrong: the one correction, marked.
+    const s2 = await setup()
+    const wrong = new FixtureProvider([{ text: '{"kind":"create","document":{}}', finish: 'stop', formatRejected: true }, create(bikeDoc())])
+    const out2 = await turn(s2, wrong, 'Bike repair site', 't1')
+    assert.equal(out2.kind === 'committed' && out2.repaired, true)
+    assert.deepEqual(wrong.calls.map(c => c.afterFormatRefusal), [undefined, true])
+    // An ordinary draft that fails the checks: the correction is not marked.
+    const s3 = await setup()
+    const ordinary = new FixtureProvider(['{"kind":"create","document":{}}', create(bikeDoc())])
+    await turn(s3, ordinary, 'Bike repair site', 't1')
+    assert.deepEqual(ordinary.calls.map(c => 'afterFormatRefusal' in c), [false, false])
+  })
+
+  test('only a format refusal earns a second call: other errors, and a stop, end the turn after one', async () => {
+    const err = (code: 'invalid_output' | 'quota' | 'deadline' | 'offline' | 'blocked', extra: Record<string, unknown> = {}) => ({ error: { kind: 'error' as const, code, retryable: false, detail: 'x', ...extra } })
+    for (const first of [err('invalid_output'), err('invalid_output', { retryable: true }), err('quota'), err('deadline'), err('offline', { retryable: true }), err('blocked')]) {
+      const s = await setup()
+      const provider = new FixtureProvider([first, create(bikeDoc())])
+      const out = await turn(s, provider, 'Bike repair site', 't1')
+      assert.equal(out.kind, 'failed', first.error.code)
+      assert.equal(provider.calls.length, 1, first.error.code)
+    }
+    // The person pressed Stop while the refused draft was coming back: no second call.
+    const s = await setup()
+    const ctrl = new AbortController()
+    const provider = new FixtureProvider([err('invalid_output', { formatRejected: true }), create(bikeDoc())])
+    const original = provider.generate.bind(provider)
+    provider.generate = async function* (req, signal) { for await (const ev of original(req, signal)) { if (ev.kind === 'error') ctrl.abort(); yield ev } }
+    const closed: string[] = []
+    const finishRun = s.store.finishRun.bind(s.store)
+    s.store.finishRun = async (scope, runId, status) => (closed.push(status), finishRun(scope, runId, status))
+    const out = await turn(s, provider, 'Bike repair site', 't1', ctrl.signal)
+    assert.deepEqual(out, { kind: 'failed', code: 'canceled', message: 'Stopped.' })
+    assert.equal(provider.calls.length, 1)
+    assert.equal(await s.store.head(s.scope, s.projectId), null)
+    assert.deepEqual(closed, ['canceled'], 'the run is closed as stopped, not left pending')
+    assert.deepEqual(await s.store.recoverInterrupted(s.scope), [])
   })
 
   test('a cut-off answer (finish=length) is never repaired or committed (RUN-02)', async () => {
