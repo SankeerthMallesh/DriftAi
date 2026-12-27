@@ -1,11 +1,11 @@
 /**
  * Free Workers AI models Drift may use, what each costs, and which one answers what.
  *
- * Sources (developers.cloudflare.com, read 2026-12-23):
+ * Sources (developers.cloudflare.com, read 2026-12-23, again 2026-12-27):
  *   rates, and which models need a paid plan   /workers-ai/platform/pricing/
  *   context windows, input and output fields   /workers-ai/models/<model>/
  *   models with documented JSON Mode           /workers-ai/features/json-mode/
- * None of these four is on the pricing page's "requires a paid billing method" list. Check again
+ * None of these is on the pricing page's "requires a paid billing method" list. Check again
  * whenever DRIFT_CLOUD_POLICY_EXPIRES_AT is renewed: models are retired and prices change.
  */
 
@@ -28,7 +28,31 @@ export const MODELS = Object.freeze({
     id: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', label: 'Llama 3.3 70B', inPerM: 26668, outPerM: 204805, context: 24000, jsonMode: true, reasoning: false,
     note: 'Different writing style, but uses the most credits.',
   }),
+  'gemma-4-26b': Object.freeze({
+    id: '@cf/google/gemma-4-26b-a4b-it', label: 'Gemma 4 26B', inPerM: 9091, outPerM: 27273, context: 256000, jsonMode: false, reasoning: false, vision: true, chatOnly: true,
+    // Documented switch. With thinking off, every token it writes is part of the answer.
+    settings: Object.freeze({ chat_template_kwargs: Object.freeze({ enable_thinking: false }) }),
+    note: 'Quick, friendly everyday chat. Can look at photos.',
+  }),
+  'qwen3.8-27b': Object.freeze({
+    id: '@cf/qwen/qwen3.8-27b', label: 'Qwen 3.8 27B', inPerM: 40909, outPerM: 290909, context: 262144, jsonMode: false, reasoning: true, vision: true, chatOnly: true,
+    // Its default effort is the highest one, which can spend the whole limit on thinking.
+    settings: Object.freeze({ reasoning_effort: 'low' }),
+    note: 'Deep think: the newest model here, for big decisions. Uses many more credits.',
+  }),
 })
+
+/** `chatOnly` models are for the business chat. The website builder keeps the models it was tested with. */
+export const canDo = (alias, task) => task === 'advisor' || !MODELS[alias].chatOnly
+
+/** Speech to text. Cloudflare bills it by the minute of sound, on the same free allowance. */
+export const SPEECH = Object.freeze({ id: '@cf/openai/whisper-large-v3-turbo', label: 'Whisper', neuronsPerMinute: 46.63, maxSeconds: 60 })
+export const speechNeurons = seconds => Math.max(1, Math.ceil((seconds / 60) * SPEECH.neuronsPerMinute))
+/** One credit per 30 seconds of recording, started. */
+export const speechCredits = seconds => Math.max(1, Math.ceil(seconds / 30))
+
+/** Room kept for one photo. Cloudflare doesn't publish the count per picture, so this errs high. */
+export const PHOTO_TOKENS = 3000
 
 export const TASKS = Object.freeze(['advisor', 'site'])
 export const DIFFICULTIES = Object.freeze(['easy', 'medium', 'hard'])
@@ -52,7 +76,7 @@ export const NEURONS_PER_CREDIT = 40
  * busy or gone. A model the person picked by hand is never swapped for another.
  */
 const AUTO = Object.freeze({
-  advisor: { easy: ['gpt-oss-20b', 'gpt-oss-120b'], medium: ['gpt-oss-120b', 'gpt-oss-20b'], hard: ['gpt-oss-120b', 'gpt-oss-20b'] },
+  advisor: { easy: ['gemma-4-26b', 'gpt-oss-20b'], medium: ['gpt-oss-120b', 'gemma-4-26b'], hard: ['gpt-oss-120b', 'gemma-4-26b'] },
   site: { easy: ['gpt-oss-20b', 'gpt-oss-120b'], medium: ['gpt-oss-120b', 'gpt-oss-20b'], hard: ['gpt-oss-120b', 'gpt-oss-20b'] },
 })
 
@@ -67,9 +91,9 @@ export function neuronsFor(alias, inTokens, outTokens) {
 }
 
 /** The fixed price shown before sending. It does not change with the length of the answer. */
-export function creditPrice(alias, task, difficulty) {
+export function creditPrice(alias, task, difficulty, photo = false) {
   const p = PROFILE[task][difficulty]
-  return Math.max(1, Math.ceil(neuronsFor(alias, p.in, p.out + (MODELS[alias].reasoning ? p.think / 2 : 0)) / NEURONS_PER_CREDIT))
+  return Math.max(1, Math.ceil(neuronsFor(alias, p.in + (photo ? PHOTO_TOKENS / 2 : 0), p.out + (MODELS[alias].reasoning ? p.think / 2 : 0)) / NEURONS_PER_CREDIT))
 }
 
 export const outputCap = (alias, task, difficulty) => PROFILE[task][difficulty].cap + (MODELS[alias].reasoning ? PROFILE[task][difficulty].think : 0)
@@ -98,9 +122,11 @@ export function classify(task, text, { hasSite = false, advisor = null } = {}) {
  * Models to try, in order. `allowed` are the models the owner left on; `down` are the ones
  * Cloudflare refused today. Empty means nothing suitable is available.
  */
-export function route({ model, task, difficulty, allowed, down = new Set() }) {
-  const usable = alias => allowed.includes(alias) && !down.has(alias)
+export function route({ model, task, difficulty, allowed, down = new Set(), photo = false }) {
+  const usable = alias => allowed.includes(alias) && !down.has(alias) && canDo(alias, task) && (!photo || MODELS[alias].vision === true)
   if (model !== 'auto') return usable(model) ? [model] : []
+  // Only one model here is both able to see and cheap enough to pick without asking.
+  if (photo) return ['gemma-4-26b'].filter(usable)
   return AUTO[task][difficulty].filter(usable)
 }
 

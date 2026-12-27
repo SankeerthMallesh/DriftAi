@@ -44,8 +44,9 @@ function walk(dir) {
     const p = join(dir, name)
     if (statSync(p).isDirectory()) walk(p)
     else if (/\.(ts|tsx|js|mjs)$/.test(name)) {
-      // Two reviewed Workers AI models carry their maker's name in the id. Only these exact ids pass.
-      const text = readFileSync(p, 'utf8').replace(/@cf\/openai\/gpt-oss-(?:20b|120b)(?![\w-])/g, '@cf/reviewed-free-model')
+      // Three reviewed Workers AI models carry their maker's name in the id. They run on Cloudflare's
+      // free allocation (pricing page, read 2026-12-27). Only these exact ids pass.
+      const text = readFileSync(p, 'utf8').replace(/@cf\/openai\/(?:gpt-oss-(?:20b|120b)|whisper-large-v3-turbo)(?![\w-])/g, '@cf/reviewed-free-model')
       const rel = relative(root, p).split('\\').join('/')
       const adapter = FREE_PLAN_ADAPTERS[rel]
       for (const [re, label] of FORBIDDEN) if (re.test(text) && !(adapter && adapter.allowed.includes(label))) problems.push(`${rel}: ${label}`)

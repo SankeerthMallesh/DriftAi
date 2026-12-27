@@ -13,6 +13,7 @@ import Composer from './Composer.tsx'
 import { lastBasis } from './supplied'
 import {measuredReturns, resolveFollowUp, recentTurns} from './conversation.ts'
 import CompareStrip from './CompareStrip.tsx'
+import { fetchAiStatus, type AiStatus } from './intelligence/workersAi.ts'
 import type { Brief } from './DecisionBriefModal.tsx'
 import ErrorBoundary from './ErrorBoundary.tsx'
 import { BOTS } from './fallbackBots.ts'
@@ -48,6 +49,7 @@ const CalendarView = lazy(() => import('./CalendarView.tsx'))
 import HowItWorksPage from './HowItWorksPage.tsx'
 const DecisionBriefModal = lazy(() => import('./DecisionBriefModal.tsx'))
 const NotePage = lazy(() => import('./NotePage.tsx'))
+const DriftChat = lazy(() => import('./chat/DriftChat.tsx'))
 
 
 const LINK_TEXT: Record<api.Link, string> = {
@@ -424,11 +426,23 @@ export default function App({ scope, signedIn, justCreated=false }: { scope: str
     setMenu(false)
   }
   const openNote = notes.find(n => n.id === openId)
+  // Drift's AI chat, only when the server says it is on and this person is signed in. Otherwise the
+  // rule-based board stays, and says that it is rules.
+  const [aiChat, setAiChat] = useState<AiStatus | null>(null)
+  useEffect(() => {
+    if (!signedIn || aiChat) return
+    let gone = false
+    void fetchAiStatus().then(s => { if (!gone && s.ready && s.signedIn) setAiChat(s) })
+    return () => { gone = true }
+  }, [signedIn, aiChat])
+  const [draft, setDraft] = useState('')
   async function ask(text: string, thread:BotId|'auto'=target) {
     if (waiting) return
     setWorkspace('chat')
     setMenu(false)
     setTarget(thread)
+    // Placed in the box, not sent: an AI answer uses credits, so the person presses Send.
+    if (aiChat) return setDraft(text)
     const previous=threads[thread]?.at(-1)
     const evidence=lastBasis(previous?.from==='bot'?previous.reply:undefined)
     const prior = [...(threads[thread] ?? [])].reverse().find(e => e.from === 'owner')
@@ -595,7 +609,7 @@ export default function App({ scope, signedIn, justCreated=false }: { scope: str
                   {[false, true].map(c => <button key={String(c)} type="button" aria-pressed={comparing === c} onClick={() => setDoc(d => ({ ...d, comparing: c, active: c ? 'B' : 'A' }))}>{c ? 'Compare' : 'Single plan'}</button>)}
                 </div>
               </>}
-              {workspace === 'chat' && log.length > 0 && <button type="button" className="workspace-secondary" disabled={!!waiting} onClick={() => { if (window.confirm('Start a new conversation with this specialist?')) setThreads(previous => ({ ...previous, [target]: [] })) }}>New chat</button>}
+              {workspace === 'chat' && !aiChat && log.length > 0 && <button type="button" className="workspace-secondary" disabled={!!waiting} onClick={() => { if (window.confirm('Start a new conversation with this specialist?')) setThreads(previous => ({ ...previous, [target]: [] })) }}>New chat</button>}
               <button type="button" onClick={undo} disabled={!past.length} className="workspace-secondary" title="Undo last change"><RotateCcw size={15} aria-hidden /> <span>Undo</span></button>
               {workspace === 'dashboard' && !openNote && <button type="button" onClick={scheduleCurrentTest} title="Schedule the suggested price test" className="workspace-secondary"><CalendarPlus size={15} aria-hidden /> <span>Schedule</span></button>}
               {workspace === 'dashboard' && <button type="button" className="workspace-secondary workspace-ask-team" onClick={() => selectBot('auto')}>Ask team</button>}
@@ -607,7 +621,9 @@ export default function App({ scope, signedIn, justCreated=false }: { scope: str
           </div>}</div>
           {historyError&&<p role="alert">Conversation history could not be saved on this device.</p>}
           <div className={`workspace-scroll scroll-thin flex min-w-0 flex-1 flex-col lg:min-h-0 lg:overflow-y-auto ${workspace === 'chat' ? 'workspace-chat-scroll' : ''}`}>
-            {workspace === 'chat' ? (
+            {workspace === 'chat' && aiChat ? (
+              <Suspense fallback={<ViewSkeleton label="Loading chat…" />}><DriftChat key={target} status={aiChat} bots={bots} target={target} scope={scope} draft={draft} onDraftUsed={() => setDraft('')} /></Suspense>
+            ) : workspace === 'chat' ? (
               <BotBoardDock key={target} bots={bots} log={log} waiting={waiting} target={target} inputs={inputs} planName={comparing ? `Plan ${active}` : 'your plan'} ask={t => void ask(t)} onAction={reviewAction} onOpenNote={go} status={LINK_TEXT[link]} />
             ) : openNote ? (
               <Suspense fallback={<ViewSkeleton label="Loading note…" />}>
@@ -674,7 +690,7 @@ export default function App({ scope, signedIn, justCreated=false }: { scope: str
             )}
           </div>
 
-          {(workspace === 'chat' || openNote || toast || deleted || notSaved) && <div className="no-print pointer-events-none inset-x-0 bottom-0 z-30 bg-linear-to-t from-bg from-55% to-transparent px-3 pb-3 pt-6 *:pointer-events-auto max-lg:fixed lg:absolute lg:px-4 lg:pb-4">
+          {((workspace === 'chat' && !aiChat) || openNote || toast || deleted || notSaved) && <div className="no-print pointer-events-none inset-x-0 bottom-0 z-30 bg-linear-to-t from-bg from-55% to-transparent px-3 pb-3 pt-6 *:pointer-events-auto max-lg:fixed lg:absolute lg:px-4 lg:pb-4">
             {toast && (
               <p role="status" className="pop mx-auto mb-2 flex w-fit items-center gap-3 rounded-lg border border-rail bg-surface-2 px-4 py-2 text-[12.5px] text-ink shadow-xl">
                 {toast}
@@ -683,7 +699,7 @@ export default function App({ scope, signedIn, justCreated=false }: { scope: str
             )}
             {deleted && <p role="status" className="pop mx-auto mb-2 flex w-fit items-center gap-3 rounded-full bg-cta px-4 text-[13px] text-cta-ink">Note deleted <button type="button" onClick={() => { setNotes(all => [...all, deleted]); setOpenId(deleted.id); setDeleted(null) }} className="h-10 font-semibold underline underline-offset-4">Undo</button></p>}
             {notSaved && <p role="alert" className="mx-auto mb-2 w-fit rounded-full bg-bad-bg px-4 py-2 text-[13px] text-bad">Your browser is not saving notes. Copy anything you need before closing this page.</p>}
-            {(workspace === 'chat' || openNote) && <Composer key={target} placeholder={bot ? `Message ${bot.name}` : 'Ask about your business or notes'} busy={!!waiting} onAsk={t => void ask(t)} onRecipe={recipe} />}
+            {((workspace === 'chat' && !aiChat) || openNote) && <Composer key={target} placeholder={bot ? `Message ${bot.name}` : 'Ask about your business or notes'} busy={!!waiting} onAsk={t => void ask(t)} onRecipe={recipe} />}
           </div>}
         </main>
 

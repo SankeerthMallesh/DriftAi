@@ -147,10 +147,26 @@ The landing-page website chat (`src/TemplateStudio.tsx`) is connected this way:
 - "Turn on" is held back when the balance can't cover a first website with that choice, counting
   one short reply for the questions Drift may ask first (`pickCheck` in `workersAi.ts`).
 
+### The chat (`src/chat/`)
+
+`DriftChat.tsx` is the whole chat: messages, the box, Copy, Paste, Read aloud with pause, Stop, Photo,
+Camera, Attach file, Plugins, Microphone, Call and Deep think. `App.tsx` shows it in place of the
+rule-based board when the status route says `ready` and `signedIn`. The other files in the folder are
+its parts, and `functions/api/intelligence/transcribe.js` with `server/intelligence/workersAi/speech.js`
+turns recordings into text. New optional POST fields: `photo` (a JPEG data URL, 300 KB at most) and
+`spoken` (`true` on a call, for a short reply that can be read aloud).
+
+- Nothing is sent before the person agrees on the first screen. Microphone text goes in the box to
+  check; only a call sends it straight on.
+- `public/_headers` must allow `camera=(self), microphone=(self)`, or both are blocked.
+- Speech has its own limit of six a minute, so a call isn't stopped after three turns.
+- Files: text, CSV, Markdown and JSON, the first 8,000 bytes. PDF, Word and Excel aren't read.
+
 Files to bring over together:
 
 - `frontend/functions/api/intelligence/ai.js` and `image.js`
-- `frontend/server/intelligence/workersAi/` (five files)
+- `frontend/server/intelligence/workersAi/` (six files), and `transcribe.js` next to `ai.js`
+- `frontend/src/chat/`, `frontend/public/_headers` and `frontend/tests/intelligence/chat.test.ts`
 - `frontend/server/intelligence/freeCloudDeps.js` and `freeChat.js`
 - `frontend/src/intelligence/workersAi.ts` and `workersAiTurn.ts`
 - `frontend/tests/intelligence/workersai.test.ts`, `frontend/scripts/check-zero-spend.mjs`, and these docs
@@ -203,6 +219,16 @@ paid plan. Credit prices are easy / medium / hard:
 | GPT-OSS 120B | 2 / 3 / 5 | 6 / 10 / 13 | Auto for medium and hard work |
 | Qwen2.5 Coder 32B | 3 / 4 / 6 | 9 / 14 / 17 | made for code |
 | Llama 3.3 70B | 3 / 4 / 8 | 7 / 17 / 22 | the only one with documented JSON Mode; smallest context |
+| Gemma 4 26B | 1 / 1 / 2 | not used | Auto for easy chat, calls and photos. Thinking switched off so “hi” is quick |
+| Qwen 3.8 27B | 6 / 9 / 16 | not used | the “Deep think” button. Sees photos too, but the button is off with one |
+| Whisper large v3 turbo | 1 credit per 30 seconds started | not used | speech to text, 60 seconds at most |
+
+Added 2026-12-27 for the chat in `src/chat/`. Auto now uses Gemma 4 for easy advisor questions, and as
+the backup for medium and hard ones. On the pricing page read that day, these need a paid plan and are
+blocked by `check:zero-spend`: Kimi K2.6 and K2.7, GLM 5.2, 5.3 and 5.3 Flash, DeepSeek V4 and V4.1, and
+Inkling 2. Cloudflare's natural voices (Aura) are allowed but cost 1,364 to 2,727 neurons per 1,000
+characters, so a few long replies would use the whole day. Replies are read aloud by the browser's
+own voice instead, which costs nothing.
 
 Auto's choices come from price, context size and Cloudflare's descriptions, **not from measured
 quality**. If Cloudflare says the first model is busy or retired, Auto may use the other GPT-OSS model

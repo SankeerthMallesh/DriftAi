@@ -39,9 +39,11 @@ function ModelPicker({ pics, hasDraft, aiDraft, onSignIn, onTurnOn }: { pics: bo
     }
   }, [])
   if (!status?.ready) return null
+  // Some models are only for the business chat.
+  const models = status.models.filter(m => !m.tasks || m.tasks.includes('site'))
   const options = [
     { id: 'auto', label: 'Auto', note: 'Recommended. A lighter model for small edits, a stronger one for whole sites.' },
-    ...status.models.map(m => ({ id: m.id, label: m.label, note: m.note })),
+    ...models.map(m => ({ id: m.id, label: m.label, note: m.note })),
   ].map(o => ({ ...o, range: sitePriceRange(status, o.id) }))
   const picked = options.find(o => o.id === model && o.range) ?? options.find(o => o.range)
   const left = status.credits
@@ -49,7 +51,7 @@ function ModelPicker({ pics, hasDraft, aiDraft, onSignIn, onTurnOn }: { pics: bo
   const { need, short, tooFew, sharedOut, blocked } = pickCheck(status, picked?.id ?? '', aiDraft)
   return (
     <div className="drift-ai-cloud drift-ai-models">
-      <p><strong>Pick your AI model</strong>: {status.models.length === 1 ? 'one model' : `${status.models.length} models`} on Cloudflare, paid with free trial credits.</p>
+      <p><strong>Pick your AI model</strong>: {models.length === 1 ? 'one model' : `${models.length} models`} on Cloudflare, paid with free trial credits.</p>
       {!status.signedIn ? (
         <>
           {status.signInCheckFailed ? (
