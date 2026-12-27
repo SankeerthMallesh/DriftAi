@@ -30,7 +30,7 @@ function hasSessionCookie(request) {
 }
 
 /** The request body as text, or null once it passes `max` bytes. It stops reading at that point. */
-async function readLimited(request, max) {
+export async function readLimited(request, max) {
   if (Number(request.headers.get('content-length') || 0) > max) return null
   if (!request.body) return ''
   const reader = request.body.getReader()

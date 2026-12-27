@@ -126,6 +126,6 @@ export default function LandingPage({ bots, light, onToggleTheme, onStart, onNav
         ].map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}
       </div></section>
     </main>
-    <footer className="home-footer"><span className="home-logo"><DriftLogo size={18} showWordmark={false}/> Drift</span><span>Website templates & business planning</span><button onClick={() => {setMenu(false);onNavigate('how-it-works')}}>How it works</button></footer>
+    <footer className="home-footer"><span className="home-logo"><DriftLogo size={18} showWordmark={false}/> Drift</span><span>Website templates & business planning</span><button onClick={() => {setMenu(false);onNavigate('how-it-works')}}>How it works</button><a href="/privacy">Privacy</a><a href="/terms">Terms</a></footer>
   </div>
 }

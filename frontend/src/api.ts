@@ -5,6 +5,7 @@
  */
 import * as bots from './fallbackBots.ts'
 import * as engine from './fallbackEngine.ts'
+import { syncCalendar } from './calendarSync.ts'
 import type {
   Bot,
   BotId,
@@ -76,12 +77,15 @@ async function ask<T>(
     setLink('offline')
     return local()
   }
-  if (Date.now() < quietUntil && !(body as {save?:boolean}|null)?.save) {
+  // The calendar has its own server: trouble with the other addresses must not hold back a save, and
+  // the calendar's own answers say nothing about them.
+  const calendar = path.startsWith('/api/calendar')
+  if (!calendar && Date.now() < quietUntil && !(body as {save?:boolean}|null)?.save) {
     return local()
   }
   const httpMethod = method ?? (body !== null && body !== undefined ? 'POST' : 'GET')
   try {
-    if (link === 'offline') setLink('reconnecting')
+    if (!calendar && link === 'offline') setLink('reconnecting')
     const response = await fetch(BASE + path, {
       method: httpMethod,
       credentials: hasVerifiedProfile() ? 'same-origin' : 'omit',
@@ -93,7 +97,7 @@ async function ask<T>(
     if (!response.ok) throw new Error(`${path} answered ${response.status}`)
     if (response.status === 204) {
       if(httpMethod !== 'DELETE') throw new Error('Missing response body')
-      setLink('live')
+      if (!calendar) setLink('live')
       const result = local()
       return withResponse ? withResponse(result, response) : result
     }
@@ -104,7 +108,7 @@ async function ask<T>(
     const data = (await response.json()) as T
     if (data == null || typeof data !== 'object') throw new Error('Empty API response')
     if ((path==='/api/templates' || path==='/api/bots') && (!Array.isArray(data) || !data.length)) throw new Error('Missing directory')
-    if (path.startsWith('/api/calendar') && httpMethod!=='DELETE') {
+    if (calendar && httpMethod!=='DELETE') {
       const events: unknown = httpMethod==='GET' ? data : [data]
       if(!Array.isArray(events) || events.some(e=>!e || typeof e.id!=='string' || typeof e.date!=='string' || typeof e.title!=='string' || !Number.isFinite(e.amount))) throw new Error('Invalid calendar response')
     }
@@ -112,13 +116,15 @@ async function ask<T>(
     if (path==='/api/compare' && !('delta' in data)) throw new Error('Missing comparison')
     if (path==='/api/bots/chat' && (!('reply' in data) || typeof data.reply!=='string' || !('quick_actions' in data) || !Array.isArray(data.quick_actions))) throw new Error('Missing response')
     if (path==='/api/decision-brief' && (!('bot_opinions' in data)||!Array.isArray(data.bot_opinions))) throw new Error('Missing opinions')
-    quietUntil = 0
-    setLink('live')
+    if (!calendar) {
+      quietUntil = 0
+      setLink('live')
+    }
     return withResponse ? withResponse(data, response) : data
   } catch (e) {
     if (signal?.aborted) throw e
     console.warn('Using local fallback engine:', e)
-    if (!path.startsWith('/api/calendar')) {
+    if (!calendar) {
       quietUntil = Date.now() + RETRY_AFTER
       setLink('offline')
     }
@@ -165,7 +171,7 @@ export const brief = (business_name: string, business_type: BusinessType, a: [In
     withResponse: (memo,response) => ({...memo,origin:response.headers.get('X-Memo-Source')==='rules'?'Server calculation':Number(response.headers.get('X-Llm-Opinions'))>0?'AI-assisted summary':'Server response'})
   })
 
-// ───────── Calendar API (optimistic localStorage cache synced with FastAPI /api/calendar) ─────────
+// ───────── Calendar API (optimistic localStorage cache synced with /api/calendar, server/calendar/calendar.js) ─────────
 
 export function readLocalCalendar(scope: string): CalendarEvent[] | null {
   try {
@@ -184,26 +190,26 @@ export function writeLocalCalendar(events: CalendarEvent[], scope: string): bool
   } catch { return false }
 }
 
-export const listCalendarEvents = (scope: string, onUnavailable?: () => void) =>
-  !hasVerifiedProfile() ? Promise.resolve(readLocalCalendar(scope) ?? []) : ask<CalendarEvent[]>(
-    '/api/calendar', null, () => { onUnavailable?.(); return readLocalCalendar(scope) ?? [] }, {
-      method: 'GET',
-      withResponse: (remote) => {
-        const local = readLocalCalendar(scope) ?? []
-        // An unconfirmed local change must not disappear just because the server
-        // returns a different list. Do not imply it has been uploaded.
-        const pending = local.filter(e => e.syncState !== 'confirmed')
-        const byId = new Map(remote.map(e => [e.id, {...e, syncState: 'confirmed' as const} as CalendarEvent]))
-        pending.forEach(e => { if (e.syncState === 'unconfirmed' || e.syncState === 'device' || !byId.has(e.id)) byId.set(e.id, {...e, syncState: e.syncState ?? (e.id.startsWith('seed-') ? 'device' : 'unconfirmed')}) })
-        return [...byId.values()]
-      },
-    })
+/** `v=2` tells the server this page keeps events the server doesn't list (server/calendar/calendar.js). */
+const calendarPath = (id?: string) => `/api/calendar${id === undefined ? '' : '/' + encodeURIComponent(id)}?v=2`
+
+/** `client_id` lets a repeated upload replace the same event and not add a second one. */
+const uploadCalendarEvent = ({ id, date, title, category, amount, notes, source }: CalendarEvent) =>
+  ask<CalendarEvent | null>(calendarPath(), { client_id: id, date, title, category, amount, notes, source }, () => null, { method: 'POST' })
+
+export async function listCalendarEvents(scope: string, onUnavailable?: () => void): Promise<CalendarEvent[]> {
+  const local = readLocalCalendar(scope) ?? []
+  if (!hasVerifiedProfile()) return local
+  const { events, read } = await syncCalendar(local, uploadCalendarEvent, () => ask<CalendarEvent[] | null>(calendarPath(), null, () => null, { method: 'GET' }))
+  if (!read) onUnavailable?.()
+  return events
+}
 
 export const createCalendarEvent = (input: CalendarEventInput, localEvent: CalendarEvent) =>
-  !hasVerifiedProfile() ? Promise.resolve({...localEvent, syncState: 'device' as const}) : ask<CalendarEvent>('/api/calendar', { session_id: getSessionId(), ...input }, () => ({...localEvent, syncState: 'unconfirmed'}), { method: 'POST', withResponse: e => ({...e, syncState: 'confirmed'}) })
+  !hasVerifiedProfile() ? Promise.resolve({...localEvent, syncState: 'device' as const}) : ask<CalendarEvent>(calendarPath(), { client_id: localEvent.id, ...input }, () => ({...localEvent, syncState: 'unconfirmed'}), { method: 'POST', withResponse: e => ({...e, syncState: 'confirmed'}) })
 
 export const updateCalendarEvent = (id: string, input: CalendarEventInput, localEvent: CalendarEvent) =>
-  !hasVerifiedProfile() ? Promise.resolve({...localEvent, syncState: 'device' as const}) : ask<CalendarEvent>(`/api/calendar/${encodeURIComponent(id)}`, { session_id: getSessionId(), ...input }, () => ({...localEvent, syncState: 'unconfirmed'}), { method: 'PATCH', withResponse: e => ({...e, syncState: 'confirmed'}) })
+  !hasVerifiedProfile() ? Promise.resolve({...localEvent, syncState: 'device' as const}) : ask<CalendarEvent>(calendarPath(id), input, () => ({...localEvent, syncState: 'unconfirmed'}), { method: 'PATCH', withResponse: e => ({...e, syncState: 'confirmed'}) })
 
 export const deleteCalendarEvent = (id: string) =>
-  !hasVerifiedProfile() ? Promise.resolve({ok: true}) : ask<{ ok: boolean }>(`/api/calendar/${encodeURIComponent(id)}`, null, () => ({ok: false}), { method: 'DELETE', withResponse: () => ({ok: true}) })
+  !hasVerifiedProfile() ? Promise.resolve({ok: true}) : ask<{ ok: boolean }>(calendarPath(id), null, () => ({ok: false}), { method: 'DELETE', withResponse: () => ({ok: true}) })
