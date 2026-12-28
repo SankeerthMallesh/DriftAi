@@ -71,11 +71,13 @@ function problem(e: unknown, name: string): Error {
   }[why])
 }
 
-export async function openFile(file: File, can: { photos: boolean; voiceSeconds: number }): Promise<Opened> {
+export async function openFile(file: File, can: { photos: boolean; voiceSeconds: number; wordsOnly?: boolean }): Promise<Opened> {
   const name = file.name.slice(-80) || 'File'
   const type = file.type
   const base = { name, cut: false }
   if (!file.size) throw problem(new Unreadable('empty'), name)
+  const wordless = () => new Error(`“${name}” has no words Drift can keep. Projects take documents, spreadsheets and other files with text. Add pictures and recordings in a chat instead.`)
+  if (can.wordsOnly && (PICTURE.test(name) || SOUND.test(name) || VIDEO.test(name) || /^(image|audio|video)\//.test(type))) throw wordless()
   if (PICTURE.test(name) || (type.startsWith('image/') && !/\.\w+$/.test(name))) {
     if (!can.photos) throw new Error('Photos aren’t available right now.')
     return { ...base, about: 'photo', photo: await photoFrom(file, name) }
@@ -89,12 +91,14 @@ export async function openFile(file: File, can: { photos: boolean; voiceSeconds:
       note: video ? `Drift can’t watch a whole video. It gets ${[photo && 'one picture from it', sound && 'the words spoken in the first minute'].filter(Boolean).join(' and ')}.` : sound?.cut ? 'Only the first minute of the recording is used.' : undefined }
   }
   if (file.size > MAX_DOCUMENT_BYTES) throw problem(new Unreadable('big'), name)
+  let scan = false
   try {
     const b = new Uint8Array(await file.arrayBuffer())
     const head = new TextDecoder('latin1').decode(b.subarray(0, 1024))
     if (head.includes('%PDF-')) {
       const got = await (await import('./pdf.ts')).pdf(b, name)
       if (!got.photo) return { ...base, about: got.about, text: got.text.slice(0, MAX_TEXT), cut: got.short || got.text.length > MAX_TEXT }
+      scan = true
       if (!can.photos) throw new Unreadable('empty')
       return { ...base, about: got.about, photo: got.photo, note: `“${name}” is a scan, so Drift will look at a picture of ${got.about === '1 page' ? 'it' : 'page 1 only'}.` }
     }
@@ -103,5 +107,5 @@ export async function openFile(file: File, can: { photos: boolean; voiceSeconds:
     if (got.photo && can.photos) return { ...base, about: got.about, photo: await photoFrom(new Blob([got.photo as BlobPart]), name), note: `Drift can only see a picture of the first page of “${name}”. For all of it, export it as a PDF.` }
     if (!got.text.trim()) throw new Unreadable('empty')
     return { ...base, about: got.about, text: got.text.slice(0, MAX_TEXT), cut: got.text.length > MAX_TEXT }
-  } catch (e) { throw problem(e, name) }
+  } catch (e) { throw can.wordsOnly && (scan || (e instanceof Unreadable && e.why === 'empty')) ? wordless() : problem(e, name) }
 }

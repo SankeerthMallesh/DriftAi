@@ -3,12 +3,12 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { useAuth } from '../auth.tsx'
 import BotAvatar from '../BotAvatar.tsx'
 import type { Bot, BotId } from '../types.ts'
-import { askBusinessChat, creditText, transcribeSpeech, type AiStatus, type ChatLine, type Credits } from '../intelligence/workersAi.ts'
+import { askBusinessChat, creditText, transcribeSpeech, type AiStatus, type ChatLine, type ChatResult, type Credits } from '../intelligence/workersAi.ts'
 import { recentLines, withFile, withProject, type Photo } from './attach.ts'
 import type { Opened } from './files/read.ts'
 import CallScreen from './CallScreen.tsx'
 import CameraDialog from './CameraDialog.tsx'
-import { keeping, readChat, saveChat, type Item, type Project } from './history.ts'
+import { keeping, readChat, readFiles, saveChat, type Item, type Project } from './history.ts'
 import { isDeleted, isOpen, linesOf, runningOf, setDraft as keepDraft, setLastOpen, setLines, setRunning, takeDraft, watchOpen } from './open.ts'
 import PluginDialog from './PluginDialog.tsx'
 import { canRecord, micProblem, record, type Recording } from './recorder.ts'
@@ -35,6 +35,8 @@ export interface DriftChatProps {
   scope: string
   id: string
   project: Project | null
+  /** False until the saved projects are known, so a message never goes out without its project. */
+  ready: boolean
   /** Words to start the box with, for example a question asked on the dashboard. */
   draft?: string
   onDraftUsed?: () => void
@@ -45,7 +47,7 @@ export interface DriftChatProps {
   onPluginsShown: () => void
 }
 
-export default function DriftChat({ status, bots, target, scope, id, project, draft = '', onDraftUsed, onTarget, showPlugins, onPluginsShown }: DriftChatProps) {
+export default function DriftChat({ status, bots, target, scope, id, project, ready, draft = '', onDraftUsed, onTarget, showPlugins, onPluginsShown }: DriftChatProps) {
   const name = useAuth().user?.name.trim().split(/\s+/)[0].slice(0, 24)
   const [items, setItems] = useState<Item[]>(() => linesOf(id))
   /** True while a refresh is bringing the last chat back. */
@@ -136,7 +138,7 @@ export default function DriftChat({ status, bots, target, scope, id, project, dr
   const spokenPrice = auto?.easy?.most ?? null
   const soundPrice = file?.sound && status.voice ? Math.max(1, Math.ceil(file.sound.seconds / status.voice.secondsPerCredit)) : 0
   const left = balance && !balance.expired ? balance.remaining : 0
-  const canSend = !busy && !loading && !opening && (text.trim() !== '' || !!photo || !!file) && most !== null && mic === 'off'
+  const canSend = !busy && !loading && ready && !opening && (text.trim() !== '' || !!photo || !!file) && most !== null && mic === 'off'
 
   const seen = (c?: Partial<Credits>) => {
     if (typeof c?.remaining !== 'number' || typeof c.grant !== 'number') return
@@ -148,13 +150,17 @@ export default function DriftChat({ status, bots, target, scope, id, project, dr
   /** One message and its answer. Returns the answer, or the reason there isn't one. */
   const ask = useCallback(async (item: Item, how: { photo?: string; deep?: boolean; spoken?: boolean; most: number }, signal: AbortSignal) => {
     const all = [...linesOf(id), item]
-    const history: ChatLine[] = recentLines(all.map(i => i.from === 'you' ? { role: 'user' as const, content: i === item ? withProject(i.sent ?? i.text, !!i.sent, project) : i.sent ?? i.text } : { role: 'assistant' as const, content: i.text, advisor: i.who }))
     setLines(id, all)
-    const r = await askBusinessChat(history, { approved: true, maxCredits: how.most, advisor: target, photo: how.photo, spoken: how.spoken, ...(how.deep ? { model: DEEP, difficulty: 'hard' as const } : how.spoken ? { difficulty: 'easy' as const } : {}) }, signal)
+    const files = project?.files?.length ? await readFiles(project.id).catch(() => null) : []
+    const before = all.filter(i => i.from === 'you' && i !== item).at(-1)?.text ?? ''
+    const newest = withProject(item.sent ?? item.text, !!item.sent, project, files ?? [], `${item.text}\n${before}`)
+    const history: ChatLine[] = recentLines(all.map(i => i.from === 'you' ? { role: 'user' as const, content: i === item ? newest.content : i.sent ?? i.text } : { role: 'assistant' as const, content: i.text, advisor: i.who }))
+    const r: ChatResult = !files ? { ok: false, error: 'files', message: 'This project’s files couldn’t be opened, so nothing was sent. Try again, or refresh the page.' }
+      : signal.aborted ? { ok: false, error: 'canceled', message: 'Stopped. Nothing was sent.' } : await askBusinessChat(history, { approved: true, maxCredits: how.most, advisor: target, photo: how.photo, spoken: how.spoken, ...(how.deep ? { model: DEEP, difficulty: 'hard' as const } : how.spoken ? { difficulty: 'easy' as const } : {}) }, signal)
     seen(r.credits)
     if (r.ok) {
       const reply = newId()
-      setLines(id, [...linesOf(id), { id: reply, from: 'drift', text: r.text, who: r.advisor, role: r.advisorRole, avatar: r.avatar, model: r.modelLabel, cut: r.finishReason === 'length' }])
+      setLines(id, [...linesOf(id), { id: reply, from: 'drift', text: r.text, who: r.advisor, role: r.advisorRole, avatar: r.avatar, model: r.modelLabel, cut: r.finishReason === 'length', ...(newest.used.length ? { used: newest.used } : {}) }])
       if (!keeping()) { unsaved.add(item.id); unsaved.add(reply) }
       else if (!isDeleted(id)) {
         if (alive.current) setLastOpen(scope, id)
@@ -300,7 +306,7 @@ export default function DriftChat({ status, bots, target, scope, id, project, dr
             <span className="dchat-face"><BotAvatar bot={face} size={96} /></span>
             <h2>{hello}</h2>
             <p>{bot ? `I’m your ${bot.role}. What’s going on today?` : 'So good to see you. What are we working on today?'}</p>
-            {project && <p className="dchat-small">In {project.name}</p>}
+            {project && <p className="dchat-small">In {project.name}{!!project.files?.length && ` · ${project.files.length} file${project.files.length === 1 ? '' : 's'}`}</p>}
           </div>
         )}
         {items.map(i => i.from === 'you' ? (
@@ -325,6 +331,7 @@ export default function DriftChat({ status, bots, target, scope, id, project, dr
               </> : <button type="button" aria-label="Read aloud" title="Read aloud" onClick={() => void voice.play(i.id, i.text)}><Volume2 size={18} aria-hidden /></button>)}
               {i.model && <span className="dchat-small">AI · {i.model}</span>}
             </div>
+            {!!i.used?.length && <p className="dchat-small dchat-used"><FileText size={13} aria-hidden /><span>Drift was given parts of {i.used.join(', ')}</span></p>}
           </div>
         ))}
         {busy && <div className="dchat-wait" role="status"><BotAvatar bot={face} size={42} state="thinking" /><span>{deep ? 'Thinking it through' : 'Thinking'}</span><i /><i /><i /></div>}

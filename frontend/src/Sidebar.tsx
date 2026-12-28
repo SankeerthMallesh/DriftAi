@@ -127,7 +127,7 @@ export default function Sidebar({ notes, openId, onOpen, onNew, onNavigate, ligh
                   <Menu label={`Options for project ${p.name}`} className="dside-more" button={<Ellipsis size={17} aria-hidden />}>
                     {close => <>
                       <button type="button" onClick={() => { close(); chat.onNew(p.id) }}><i><SquarePen size={16} aria-hidden /></i><span>New chat here</span></button>
-                      <button type="button" onClick={() => { close(); setEditing(p) }}><i><Pencil size={16} aria-hidden /></i><span>Edit project</span></button>
+                      <button type="button" onClick={() => { close(); setEditing(p) }}><i><Pencil size={16} aria-hidden /></i><span>Edit project and files</span></button>
                       <button type="button" className="dmenu-bad" onClick={() => { close(); if (window.confirm(`Delete the project “${p.name}”? Its chats are kept, outside the project.`)) void attempt(deleteProject(chat.scope, p.id)) }}><i><Trash2 size={16} aria-hidden /></i><span>Delete project</span></button>
                     </>}
                   </Menu>

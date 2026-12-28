@@ -18,12 +18,18 @@ export interface Item {
   avatar?: BotId
   model?: string
   cut?: boolean
+  /** Project files the answer had parts of. */
+  used?: string[]
 }
 export interface Chat { id: string; scope: string; target: BotId | 'auto'; title: string; items: Item[]; at: number; project?: string }
 /** One line in the list, with the words that search looks through. */
 export interface ChatLine { id: string; target: BotId | 'auto'; title: string; at: number; words: string; project?: string }
 /** A folder for chats, with background the advisors get in every chat inside it. */
-export interface Project { id: string; scope: string; name: string; about: string; at: number }
+export interface Project { id: string; scope: string; name: string; about: string; at: number; files?: ProjectFile[] }
+export interface ProjectFile { id: string; name: string; about: string; cut: boolean }
+/** A file's words. The file itself isn't kept. */
+export interface FileWords { id: string; text: string }
+export const MAX_FILES = 20
 export const MAX_ABOUT = 1500
 
 export const MAX_CHATS = 100
@@ -65,10 +71,11 @@ export const setKeeping = (on: boolean) => { try { if (on) localStorage.removeIt
 let opened: Promise<IDBDatabase> | null = null
 function db(): Promise<IDBDatabase> {
   opened ??= new Promise<IDBDatabase>((yes, no) => {
-    const r = indexedDB.open('drift-chats', 2)
+    const r = indexedDB.open('drift-chats', 3)
     r.onupgradeneeded = () => {
       const has = r.result.objectStoreNames
       if (!has.contains('chats')) r.result.createObjectStore('chats', { keyPath: 'id' }).createIndex('scope', ['scope', 'at'])
+      if (!has.contains('files')) r.result.createObjectStore('files', { keyPath: 'id' })
       if (!has.contains('projects')) r.result.createObjectStore('projects', { keyPath: 'id' }).createIndex('scope', ['scope', 'at'])
     }
     r.onsuccess = () => {
@@ -90,13 +97,13 @@ const changed = () => { tell(); tabs?.postMessage(1) }
 export const watchChats = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f) } }
 
 /** Runs one transaction. It is done only when the browser says everything is written. */
-async function run<T>(mode: IDBTransactionMode, work: (s: IDBObjectStore, done: (v: T) => void, projects: IDBObjectStore) => void): Promise<T> {
-  const tx = (await db()).transaction(['chats', 'projects'], mode)
+async function run<T>(mode: IDBTransactionMode, work: (s: IDBObjectStore, done: (v: T) => void, projects: IDBObjectStore, files: IDBObjectStore) => void): Promise<T> {
+  const tx = (await db()).transaction(['chats', 'projects', 'files'], mode)
   return new Promise<T>((yes, no) => {
     let out: T
     tx.oncomplete = () => { if (mode === 'readwrite') changed(); yes(out) }
     tx.onabort = tx.onerror = () => no(tx.error ?? new Error('Not saved'))
-    work(tx.objectStore('chats'), v => { out = v }, tx.objectStore('projects'))
+    work(tx.objectStore('chats'), v => { out = v }, tx.objectStore('projects'), tx.objectStore('files'))
   })
 }
 const mine = (scope: string) => IDBKeyRange.bound([scope, 0], [scope, Infinity])
@@ -140,10 +147,32 @@ export const deleteAllChats = (scope: string) => run<void>('readwrite', s => {
   const r = s.index('scope').openKeyCursor(mine(scope))
   r.onsuccess = () => { if (r.result) { s.delete(r.result.primaryKey); r.result.continue() } }
 })
-export const saveProject = (p: Project) => run<void>('readwrite', (_s, _d, projects) => { projects.put(p) })
-/** The chats inside stay, outside any project. */
-export const deleteProject = (scope: string, id: string) => run<void>('readwrite', (s, _d, projects) => {
-  projects.delete(id)
+/** Saves a project with the words of its new files, and drops files that were taken out. All or nothing. */
+export const saveProject = (p: Project, added: FileWords[] = []) => run<void>('readwrite', (_s, _d, projects, files) => {
+  const r = projects.get(p.id)
+  r.onsuccess = () => {
+    const keep = new Set(p.files?.map(f => f.id))
+    for (const f of (r.result as Project | undefined)?.files ?? []) if (!keep.has(f.id)) files.delete(f.id)
+    for (const f of added) if (keep.has(f.id)) files.put(f)
+    projects.put(p)
+  }
+})
+/** The words of a project's files, as they are now. */
+export const readFiles = (id: string) => run<{ name: string; text: string; cut: boolean }[]>('readonly', (_s, done, projects, files) => {
+  const out: { name: string; text: string; cut: boolean }[] = []
+  done(out)
+  const r = projects.get(id)
+  r.onsuccess = () => {
+    for (const f of (r.result as Project | undefined)?.files ?? []) {
+      const w = files.get(f.id)
+      w.onsuccess = () => { if (w.result) out.push({ name: f.name, text: (w.result as FileWords).text, cut: f.cut }) }
+    }
+  }
+})
+/** The chats inside stay, outside any project. Its files go. */
+export const deleteProject = (scope: string, id: string) => run<void>('readwrite', (s, _d, projects, files) => {
+  const p = projects.get(id)
+  p.onsuccess = () => { for (const f of (p.result as Project | undefined)?.files ?? []) files.delete(f.id); projects.delete(id) }
   const r = s.index('scope').openCursor(mine(scope))
   r.onsuccess = () => {
     if (!r.result) return

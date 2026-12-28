@@ -130,3 +130,10 @@
 @media (prefers-reduced-motion:reduce){.dchat *,.dcall,.dcall *,.dcam *,.dplug,.dplug::backdrop,.dplug *{animation:none!important;transition:none!important}}
 .dchat .dchat-cost button{text-decoration:underline;text-underline-offset:3px;min-height:36px;padding:0 8px;margin-left:4px}
 .dchat .dchat-file{max-width:min(240px,46cqw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dchat-drift>p.dchat-used{display:flex;align-items:baseline;gap:6px;margin-top:2px;overflow-wrap:anywhere}.dchat-used svg{flex:none;transform:translateY(2px)}
+.dproj-files{margin-top:14px}.dproj-files h3{font-size:13.5px;font-weight:400}
+.dproj-files li{display:flex;align-items:center;gap:9px;min-height:44px;margin-top:6px;padding-left:12px;border:1px solid var(--line);border-radius:12px;font-size:14px}
+.dproj-files li>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dproj-files li svg{flex:none}
+.dproj-files li button{display:grid;place-items:center;flex:none;width:44px;height:44px}
+.dplug .dproj-add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin:8px 0;border:1px dashed var(--rail);border-radius:12px;font-size:14px}
+.dplug button:disabled{opacity:.45;cursor:default}
