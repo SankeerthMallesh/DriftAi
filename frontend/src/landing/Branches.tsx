@@ -1,12 +1,35 @@
 import {useEffect,useRef} from 'react'
 
 import '../Transit.css'
-import {MARKS} from './logos'
+import {branchLogos} from './logos'
 
 
-interface Options {light:boolean;paused:boolean;reduced:boolean;access?:boolean}
+/** `from`: which logo comes first, so two networks on one page don't show the same ones. */
+interface Options {light:boolean;paused:boolean;reduced:boolean;access?:boolean;from?:number}
 export function Transit(props:Options){
   return <div className="transit" aria-hidden="true"><Network {...props}/></div>
+}
+
+interface Shape {color:string;chip?:string;art:HTMLCanvasElement}
+const painted=new Map<boolean,{shapes:Shape[];ready:Promise<unknown>}>()
+/** Each logo is painted once per theme onto a small canvas. Copying that every frame is far cheaper than drawing the artwork again. */
+function artwork(light:boolean){
+  const kept=painted.get(light)
+  if(kept)return kept
+  const waits:Promise<void>[]=[]
+  const shapes=branchLogos(light).map(({glow:color,chip,svg})=>{
+    const art=document.createElement('canvas'),image=new Image()
+    art.width=art.height=72
+    waits.push(new Promise(done=>{
+      image.onload=()=>{art.getContext('2d')?.drawImage(image,0,0,72,72);done()}
+      image.onerror=()=>done()
+    }))
+    image.src='data:image/svg+xml,'+encodeURIComponent(svg)
+    return {color,chip,art}
+  })
+  const made={shapes,ready:Promise.all(waits)}
+  painted.set(light,made)
+  return made
 }
 
 interface Point {x:number;y:number;phase:number;depth:number;mark?:number;lit:number}
@@ -20,15 +43,16 @@ const PALETTE={
  * Anything in the same section marked data-clear is kept free of logos, and the lines fade around it.
  * On wide screens the nearest logos also plug into the message box, and their light lands on its edge.
  */
-export function Network({light,paused,reduced,access}:Options){
+export function Network({light,paused,reduced,access,from=0}:Options){
   const ref=useRef<HTMLCanvasElement>(null)
   const phase=useRef(0)
   useEffect(()=>{
     const canvas=ref.current!,ctx=canvas.getContext('2d')
     if(!ctx)return
+    ctx.imageSmoothingQuality='high'
     const layer=canvas.parentElement!,scene=layer.parentElement!
     const tone=light?PALETTE.light:PALETTE.dark
-    const shapes=MARKS.map(([,dark,pale,path])=>({color:light?pale:dark,path:new Path2D(path)}))
+    const {shapes,ready}=artwork(light)
     const still=paused||reduced
     let frame=0,t=phase.current,last=-100,visible=true,w=0,h=0,scale=1,small=false
     let points:Point[]=[],links:number[][]=[],clear:number[][]=[]
@@ -73,7 +97,7 @@ export function Network({light,paused,reduced,access}:Options){
           const x=edge+rand()*(w-edge*2),y=(access?edge:92)+rand()*(h-edge-(access?edge:92))
           if(room(x,y)<(small?.6:.5))continue
           const gap=Math.min(1e6,...points.map(p=>Math.hypot(p.x-x,p.y-y)))
-          if(gap>score){score=gap;best={x,y,phase:rand()*6.28,depth:.35+rand()*.65,lit:0,mark:i%MARKS.length}}
+          if(gap>score){score=gap;best={x,y,phase:rand()*6.28,depth:.35+rand()*.65,lit:0,mark:(i+from)%shapes.length}}
         }
         if(best&&score>(small?42:66))points.push(best)
       }
@@ -169,13 +193,13 @@ export function Network({light,paused,reduced,access}:Options){
           ctx.beginPath();ctx.arc(x,y,.7+1.1*p.depth,0,6.29);ctx.fill()
           return
         }
-        const {color,path}=shapes[p.mark],near=clamp(1-Math.hypot(x-mouse.x,y-mouse.y)/120)
-        const on=Math.max(p.lit,near),r=(small?14:17+5*p.depth)*(1+near*.12),s=r*.98/24
+        const {color,chip,art}=shapes[p.mark],near=clamp(1-Math.hypot(x-mouse.x,y-mouse.y)/120)
+        const on=Math.max(p.lit,near),r=(small?14:17+5*p.depth)*(1+near*.12),s=r*1.04
         ctx.save();ctx.translate(x,y);ctx.globalAlpha=(.55+.45*Math.max(p.depth,on))*e
-        ctx.fillStyle=tone.chip;ctx.beginPath();ctx.arc(0,0,r,0,6.29);ctx.fill()
+        ctx.fillStyle=chip??tone.chip;ctx.beginPath();ctx.arc(0,0,r,0,6.29);ctx.fill()
         ctx.lineWidth=1;ctx.strokeStyle=tone.rim;ctx.stroke()
         if(on>.02){ctx.globalAlpha*=on;ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.stroke();ctx.globalAlpha/=on}
-        ctx.scale(s,s);ctx.translate(-12,-12);ctx.fillStyle=color;ctx.fill(path);ctx.restore()
+        ctx.drawImage(art,-s/2,-s/2,s,s);ctx.restore()
       })
       ctx.globalAlpha=1
     }
@@ -190,6 +214,7 @@ export function Network({light,paused,reduced,access}:Options){
     const visibility=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;refresh()})
     const resize=new ResizeObserver(rebuild)
     resize.observe(canvas);visibility.observe(layer)
+    void ready.then(()=>{if(canvas.isConnected)refresh()})
     document.fonts?.ready.then(()=>{if(canvas.isConnected)rebuild()})
     scene.querySelectorAll('[data-clear]').forEach(el=>resize.observe(el))
     if(!still){
@@ -198,6 +223,6 @@ export function Network({light,paused,reduced,access}:Options){
     }
     document.addEventListener('visibilitychange',refresh)
     return ()=>{window.removeEventListener('scroll',readScroll);window.removeEventListener('pointermove',move);resize.disconnect();visibility.disconnect();cancelAnimationFrame(frame);document.removeEventListener('visibilitychange',refresh)}
-  },[paused,reduced,light,access])
+  },[paused,reduced,light,access,from])
   return <canvas aria-hidden="true" ref={ref}/>
 }

@@ -169,7 +169,7 @@ export default function LandingPage({ bots, light, onToggleTheme, onStart, onNav
       </section>
 
       <section className="last">
-        <Transit light={light} paused={covered} reduced={reduced} />
+        <Transit light={light} paused={covered} reduced={reduced} from={31} />
         <div className="last-in" data-clear><h2>Start with one sentence.</h2><p>No account and no payment. Keep the file when you like it.</p><button type="button" className="btn" data-pull onClick={begin}>{member ? 'Open your workspace' : 'Start free'} <ArrowRight size={17} /></button></div>
       </section>
       <AdvisorChat bots={bots} scope={scope} onSignIn={member ? undefined : () => onNavigate('signin')} target={chatting} select={setChatting} onCustomize={setEditing} onWebsite={openBuilder} />
