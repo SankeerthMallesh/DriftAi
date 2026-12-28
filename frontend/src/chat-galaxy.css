@@ -1,0 +1,8 @@
+/* A muted violet/indigo atmosphere with a light architectural grid, not floating emojis. */
+.cg{position:absolute;inset:0 0 0 268px;pointer-events:none;overflow:hidden;contain:strict;background:radial-gradient(ellipse at 51% 0%,#35265c44,transparent 58%),radial-gradient(ellipse at 100% 100%,#172d5844,transparent 52%);opacity:.8}
+.cg::after{content:"";position:absolute;inset:0;background-image:linear-gradient(#b8b5ed0b 1px,transparent 1px),linear-gradient(90deg,#b8b5ed0b 1px,transparent 1px);background-size:72px 72px;mask-image:radial-gradient(ellipse at 50% 0%,#000,transparent 70%)}
+.cg[data-empty=false]{opacity:.35}
+:root[data-theme=light] .cg{background:radial-gradient(ellipse at 50% 0%,#c5b5eb66,transparent 55%),radial-gradient(ellipse at 100% 100%,#bbcbe84a,transparent 50%)}
+:root[data-theme=light] .cg::after{background-image:linear-gradient(#67579910 1px,transparent 1px),linear-gradient(90deg,#67579910 1px,transparent 1px)}
+@media(max-width:860px){.cg{left:0}}
+@media(forced-colors:active){.cg{display:none}}

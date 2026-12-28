@@ -20,9 +20,9 @@ let cloudAlias: string | null = null
 const listeners = new Set<() => void>()
 
 /** Whether this build shows the free cloud option AND the server says it's ready. Cached per tab. */
-export function cloudStatus(): Promise<CloudStatus> {
+export function cloudStatus(fresh = false): Promise<CloudStatus> {
   if (!FLAGS.freeCloudDisplay) return Promise.resolve({ ready: false, modelAlias: null })
-  status ??= fetchCloudStatus()
+  if (fresh || !status) status = fetchCloudStatus()
   return status
 }
 

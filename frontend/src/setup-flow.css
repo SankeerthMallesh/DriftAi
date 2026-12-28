@@ -1,0 +1,65 @@
+/* Setup after sign-in: one question, one advisor asking it, one clear next step. */
+#root .setup-flow{display:flex;flex-direction:column;min-height:100svh;max-width:680px;margin:auto;padding:18px 20px 0;color:var(--ink)}
+#root .setup-flow button{cursor:pointer;touch-action:manipulation}
+#root .setup-flow button:disabled{cursor:default}
+#root .setup-flow header{display:flex;align-items:center;gap:12px}
+#root .setup-flow header button{display:grid;place-items:center;min-width:44px;min-height:44px;border-radius:14px}
+#root .setup-flow header button:disabled{opacity:.28}
+#root .setup-flow header .setup-out{font-size:14px;color:var(--soft);padding:0 6px}
+#root .setup-bar{flex:1;height:14px;border-radius:14px;background:var(--raised);overflow:hidden}
+#root .setup-bar span{display:block;height:100%;border-radius:14px;background:var(--accent);transform-origin:0 50%}
+#root .setup-flow form{flex:1;display:flex;flex-direction:column}
+#root .setup-flow section{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:26px 0}
+#root .setup-ask{display:flex;align-items:center;gap:22px;margin-bottom:12px}
+#root .setup-bubble{position:relative;flex:1;min-width:0;padding:18px 22px;border:1px solid var(--line);border-radius:22px;background:var(--panel)}
+#root .setup-bubble::before{content:'';position:absolute;left:-8px;top:calc(50% - 7px);width:14px;height:14px;background:var(--panel);border:1px solid var(--line);border-top:0;border-right:0;transform:rotate(45deg)}
+#root .setup-bubble h1{margin:0;font-size:clamp(23px,4vw,30px);font-weight:640;line-height:1.16;letter-spacing:-.04em;text-wrap:balance;outline:0;overflow-wrap:anywhere}
+#root .setup-bubble p{margin:7px 0 0;font-size:16px;line-height:1.45;color:var(--soft)}
+#root .setup-choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#root .setup-choices.one{grid-template-columns:1fr}
+#root .setup-choice{display:flex;align-items:center;gap:14px;min-height:76px;padding:14px 18px;text-align:left;border:2px solid var(--line);border-bottom-width:4px;border-radius:20px;background:var(--panel);color:var(--ink)}
+#root .setup-choice svg{flex:none;color:var(--accent)}
+#root .setup-choice strong{display:block;font-size:17px;font-weight:600;letter-spacing:-.02em;line-height:1.25}
+#root .setup-choice small{display:block;margin-top:3px;font-size:14px;line-height:1.35;color:var(--soft)}
+#root .setup-choice[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+#root .setup-number{display:block;font-size:15px;font-weight:560}
+#root .setup-number small{display:block;margin-top:6px;font-size:14px;font-weight:450;color:var(--bad)}
+#root .setup-input{display:flex;align-items:center;gap:6px;margin-top:7px;padding:0 18px;border:2px solid var(--line);border-radius:18px;background:var(--panel)}
+#root .setup-input:focus-within{border-color:var(--accent)}
+#root .setup-input[data-wrong]{border-color:var(--bad)}
+#root .setup-input i{font-style:normal;font-size:21px;color:var(--soft)}
+#root .setup-input input{flex:1;min-width:0;height:60px;border:0;outline:0;background:none;color:var(--ink);font:600 23px/1 inherit;font-size:23px;font-weight:600;letter-spacing:-.02em;appearance:textfield}
+#root .setup-input input::placeholder{color:var(--soft);opacity:.6;font-weight:450}
+#root .setup-input input::-webkit-inner-spin-button{appearance:none}
+#root .setup-hint{margin:0;font-size:14px;line-height:1.5;color:var(--soft)}
+#root .setup-result{padding:26px;border:1px solid var(--line);border-radius:24px;background:var(--panel);text-align:center}
+#root .setup-result span{font-size:15px;color:var(--soft)}
+#root .setup-result strong{display:block;margin:4px 0 10px;font-size:clamp(42px,9vw,62px);font-weight:660;letter-spacing:-.055em;line-height:1.05;font-variant-numeric:tabular-nums}
+#root .setup-result p{margin:0 auto;max-width:440px;font-size:14px;line-height:1.5;color:var(--soft);text-wrap:pretty}
+#root .setup-flow footer{position:sticky;bottom:0;display:flex;gap:12px;padding:14px 0 max(18px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 22%)}
+#root .setup-flow footer button{min-height:56px;border-radius:18px;font-size:17px;font-weight:620}
+#root .setup-skip{padding:0 24px;color:var(--soft)}
+#root .setup-next{flex:1;background:var(--cta);color:var(--cta-ink);box-shadow:0 4px 0 color-mix(in srgb,var(--cta) 68%,#000)}
+#root .setup-next:disabled{background:var(--raised);color:var(--soft);box-shadow:none}
+#root .setup-lookup{display:flex;flex-direction:column;justify-content:center;gap:12px;min-height:100svh;max-width:520px;margin:auto;padding:20px;color:var(--ink)}
+#root .setup-lookup h1{margin:0;font-size:clamp(25px,5vw,32px);font-weight:640;line-height:1.16;letter-spacing:-.04em;text-wrap:balance}
+#root .setup-lookup p{margin:0;font-size:16px;line-height:1.5;color:var(--soft)}
+#root .setup-lookup div{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
+#root .setup-lookup button{min-height:56px;border-radius:18px;font-size:17px;font-weight:620;cursor:pointer}
+#root .setup-lookup .setup-next{padding:0 24px}
+@media (hover:hover) and (pointer:fine){#root .setup-choice:not([aria-pressed=true]):hover{background:var(--raised)}#root .setup-next:enabled:hover{background:color-mix(in srgb,var(--cta) 88%,#000)}}
+@media (max-width:560px){
+  #root .setup-flow{padding:10px 14px 0}
+  #root .setup-flow section{justify-content:flex-start;gap:12px;padding:20px 0}
+  #root .setup-ask{gap:15px;margin-bottom:6px}
+  #root .setup-ask .drift-avatar{width:78px!important;height:78px!important}
+  #root .setup-bubble{padding:14px 16px}
+  #root .setup-choices{grid-template-columns:1fr;gap:9px}
+  #root .setup-choice{min-height:64px;padding:11px 15px}
+}
+@media (prefers-reduced-motion:no-preference){
+  #root .setup-bar span{transition:transform .28s ease-out}
+  #root .setup-flow section{animation:setup-in .24s ease-out}
+  #root .setup-next:enabled:active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--cta) 68%,#000)}
+}
+@keyframes setup-in{from{opacity:0;transform:translateX(16px)}}

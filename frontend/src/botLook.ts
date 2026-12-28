@@ -18,7 +18,13 @@ export function lookAt(box: Box, x: number, y: number): [number, number] {
   return [round(dx / far * pull), round(dy / far * pull)]
 }
 
-const watched = new Set<HTMLElement>()
+/** Steps too small to see are dropped. Each write makes the browser restyle a whole character, so only real changes are written. */
+const step = (x: number) => Math.round(x * 16) / 16
+/** Every character on the page, with the last look written to it. Characters off the screen are left alone. */
+const watched = new Map<HTMLElement, { x: number; y: number; seen: boolean }>()
+const sight = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(found => {
+  for (const f of found) { const w = watched.get(f.target as HTMLElement); if (w) w.seen = f.isIntersecting }
+})
 let frame = 0
 let px = 0
 let py = 0
@@ -28,11 +34,12 @@ let stop: (() => void) | null = null
 function paint() {
   frame = 0
   // Measure everything first, then write, so the browser lays the page out once.
-  const items = [...watched]
-  const looks = items.map(el => away ? [0, 0] : lookAt(el.getBoundingClientRect(), px, py))
-  items.forEach((el, i) => {
-    el.style.setProperty('--lx', String(looks[i][0]))
-    el.style.setProperty('--ly', String(looks[i][1]))
+  const items = [...watched].filter(([, w]) => w.seen)
+  const looks = items.map(([el]) => away ? [0, 0] : lookAt(el.getBoundingClientRect(), px, py).map(step))
+  items.forEach(([el, w], i) => {
+    const [x, y] = looks[i]
+    if (x !== w.x) { w.x = x; el.style.setProperty('--lx', String(x)) }
+    if (y !== w.y) { w.y = y; el.style.setProperty('--ly', String(y)) }
   })
 }
 
@@ -67,10 +74,12 @@ function start() {
 /** Start following the pointer for one character. Returns the function that stops it. */
 export function follow(el: HTMLElement): () => void {
   if (typeof window === 'undefined') return () => {}
-  watched.add(el)
+  watched.set(el, { x: 0, y: 0, seen: !sight })
+  sight?.observe(el)
   stop ??= start()
   return () => {
     watched.delete(el)
+    sight?.unobserve(el)
     el.style.removeProperty('--lx')
     el.style.removeProperty('--ly')
     if (!watched.size && stop) { stop(); stop = null }

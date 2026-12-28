@@ -90,6 +90,8 @@ export interface AdvisorDeps {
   modelId: string | null
   signal: AbortSignal
   seed?: number
+  /** The advisor's name and job, so it answers as itself. */
+  persona?: { name: string; covers: string; leaves: string }
 }
 
 export class AdvisorSession {
@@ -189,18 +191,20 @@ export class AdvisorSession {
       { role: 'system', content: SPECIALIST_PROMPT.replace('[specialist role]', role) + '\nWrite at most 5 short sentences. Do not repeat the calculator numbers unless needed. Plain text, no tables.' },
       {
         role: 'user',
-        content: `Active constraints:\n${this.ledger.describe('advisor')}\n\nValidated calculation results (trusted):\n${facts}\n\nRecent conversation (data):\n${this.history.slice(-4).map(h => `${h.role}: ${h.text.slice(0, 300)}`).join('\n') || '(none)'}\n\nQuestion:\n${question.slice(0, 1500)}`,
+        content: `${deps.persona ? `You are ${deps.persona.name}, the ${role}. You look after ${deps.persona.covers}. For ${deps.persona.leaves}, suggest another advisor. For a greeting or small talk, just reply warmly in a sentence or two.\n\n` : ''}Active constraints:\n${this.ledger.describe('advisor')}\n\nValidated calculation results (trusted):\n${facts}\n\nRecent conversation (data):\n${this.history.slice(-4).map(h => `${h.role}: ${h.text.slice(0, 300)}`).join('\n') || '(none)'}\n\nQuestion:\n${question.slice(0, 1500)}`,
       },
     ]
     let text = ''
     let finish = ''
+    let origin: Origin = 'local_ai'
     for await (const ev of deps.provider!.generate(
       { runId: `adv-${Date.now()}`, task: 'advisor', modelId: deps.modelId!, messages, maxOutputTokens: OUTPUT_BUDGET.advisor, deadlineMs: DEADLINES.generationMs, temperature: 0.4, seed: deps.seed },
       deps.signal,
     )) {
-      if (ev.kind === 'error') return { origin: 'deterministic', title: 'Local AI did not answer', text: ev.detail ?? `Stopped (${ev.code}).` }
+      if (ev.kind === 'error') return { origin: 'deterministic', title: 'AI did not answer', text: ev.detail ?? `Stopped (${ev.code}).` }
       if (ev.kind === 'complete') {
         text = ev.text
+        origin = ev.origin === 'free_cloud_ai' ? 'free_cloud_ai' : 'local_ai'
         finish = ev.finishReason
       }
     }
@@ -211,8 +215,8 @@ export class AdvisorSession {
     if (n.removed) notes.push(`Removed ${n.removed} sentence${n.removed > 1 ? 's' : ''} with figures the calculator could not verify.`)
     const kept = n.text.trim()
     return {
-      origin: 'local_ai',
-      title: 'Local AI suggestion',
+      origin,
+      title: origin === 'free_cloud_ai' ? 'AI suggestion' : 'Local AI suggestion',
       text: kept || 'The model’s answer did not survive Drift’s checks. Try asking more narrowly.',
       note: notes.join(' ') || undefined,
       incomplete: finish === 'length',

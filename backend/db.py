@@ -20,6 +20,12 @@ from typing import Any
 log = logging.getLogger("uvicorn.error")
 
 _pool: Any = None
+
+
+class StorageUnavailable(RuntimeError):
+    """There is nowhere lasting to save. Saying so is better than losing entries at the next restart."""
+
+
 _sqlite_lock = threading.Lock()
 _sqlite_conn: sqlite3.Connection | None = None
 
@@ -30,6 +36,10 @@ def _default_sqlite_path() -> str:
 
 def _get_sqlite() -> sqlite3.Connection:
     global _sqlite_conn
+    # A hosted machine's own disk is wiped on every restart or release. Only a path the owner chose
+    # on purpose (a mounted volume) counts as storage there.
+    if (os.environ.get("FLY_APP_NAME") or os.environ.get("DRIFT_HOSTED")) and not os.environ.get("CALENDAR_DB_PATH"):
+        raise StorageUnavailable("no lasting storage is set up")
     if _sqlite_conn is None:
         path = _default_sqlite_path()
         if path != ":memory:":

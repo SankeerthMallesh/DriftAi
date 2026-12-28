@@ -688,11 +688,12 @@ async def chat(bot_id: str, message: str, inputs: Inputs, *, allow_llm: bool = T
                     "conversation_so_far": (history or [])[-8:]}
             answer = await llm.ask(conversation_prompt(bot),
                 json.dumps({**sent, "owner_question": message}), LlmReply)
-            if not answer.reply.strip() or len(answer.reply)>1400 or any(n<1 or n>len(actions) for n in answer.action_numbers):
-                raise llm.LlmProblem("invalid specialist reply or action", "validation")
+            if not answer.reply.strip() or len(answer.reply)>1400:
+                raise llm.LlmProblem("invalid specialist reply", "validation")
             if re.search(r"\bI(?: have|'ve)? (?:sent|scheduled|published|charged|emailed|changed your|placed an order|accessed your)\b", answer.reply, re.I):
                 raise llm.LlmProblem("unavailable action", "validation")
             verify(answer.reply, sent, message)
+            # A button number that does not exist is dropped. The checked words are still good.
             picked = [actions[n - 1] for n in dict.fromkeys(answer.action_numbers) if 1 <= n <= len(actions)]
             reply, chosen, source = answer.reply, picked[:3], llm.provider()
             if trace is not None:

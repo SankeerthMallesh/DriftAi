@@ -1,14 +1,22 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="dark" data-boot>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>DriftAI — Website templates and business planning</title>
-    <meta property="og:title" content="DriftAI — Website templates and business planning" />
-    <meta property="og:description" content="Try a fictional website template in chat, preview your changes and export HTML." />
+    <title>DriftAI: website studio and business planning</title>
+    <meta property="og:title" content="DriftAI: website studio and business planning" />
+    <meta property="og:description" content="Draft a website, preview your changes and export HTML. Ask the business team in a separate chat." />
     <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary" />
-    <meta name="description" content="Describe a site, edit a local template in chat and export a standalone HTML file. No account needed." />
+    <meta property="og:image" content="https://driftai.pages.dev/preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Drift: What will you build? Four Drift advisors float beside the question." />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#060a16" />
+    <link rel="canonical" href="https://driftai.pages.dev/" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Drift","url":"https://driftai.pages.dev/","image":"https://driftai.pages.dev/preview.png","sameAs":["https://x.com/driftaint","https://www.instagram.com/driftai.studio","https://www.tiktok.com/@driftai.studio"],"applicationCategory":"BusinessApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","description":"Draft a website, preview your changes and export one HTML file. Compare prices, costs and staffing for a business."}</script>
+    <meta name="description" content="Create a website with your own content, preview it locally and export a standalone HTML file." />
     <script>
       // Apply only an explicit choice before the app or stylesheet loads.
       try {
@@ -20,8 +28,29 @@
     <style>
       html { color-scheme: dark; }
       html[data-theme="light"] { color-scheme: light; }
+      /* Loading screen. It leaves when the app is ready, and gives up by itself if the app never comes. */
+      #boot { position: fixed; inset: 0; z-index: 1000; display: grid; place-content: center; justify-items: center; gap: 22px; background: #060a16; color: #f6f8ff; animation: boot-off 0s 9s forwards; }
+      html[data-theme="light"] #boot { background: #f6f8fe; color: #111c36; }
+      #boot svg { width: 84px; height: 84px; overflow: visible; }
+      #boot b { width: 120px; height: 3px; border-radius: 3px; overflow: hidden; background: #7d95c94d; }
+      #boot b::after { content: ''; display: block; width: 45%; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #5b8cf0, #a888f0); }
+      #boot[data-leaving] { pointer-events: none; visibility: hidden; }
+      @keyframes boot-off { to { visibility: hidden; } }
+      @media (prefers-reduced-motion: no-preference) {
+        #boot path { stroke-dasharray: 1; animation: boot-draw .62s cubic-bezier(.4, 0, .2, 1) backwards; }
+        #boot path + path { animation-delay: .1s; }
+        #boot circle { transform-origin: 77px 48px; animation: boot-dot .3s .52s cubic-bezier(.23, 1, .32, 1) backwards; }
+        #boot b::after { animation: boot-run 1.1s ease-in-out infinite; }
+        #boot[data-leaving] { visibility: visible; animation: boot-lift .3s cubic-bezier(.23, 1, .32, 1) forwards; }
+        #boot[data-leaving] > * { opacity: 0; transition: opacity .18s; }
+      }
+      @keyframes boot-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+      @keyframes boot-dot { from { transform: scale(.2); opacity: 0; } }
+      @keyframes boot-run { from { transform: translateX(-110%); } to { transform: translateX(240%); } }
+      @keyframes boot-lift { from { clip-path: ellipse(150% 130% at 50% 0); } to { clip-path: ellipse(150% 0% at 50% 0); } }
     </style>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
     <link rel="canonical" href="https://driftai.pages.dev/" />
     <meta property="og:url" content="https://driftai.pages.dev/" />
@@ -29,7 +58,12 @@
     <meta name="robots" content="index, follow" />
   </head>
   <body>
-    <div id="root"><main style="max-width:760px;margin:12vh auto;padding:24px;font-family:system-ui,sans-serif"><h1>DriftAI — Website templates and business planning</h1><p>Loading Drift…</p><noscript><p>Enable JavaScript to edit a website template and sign in.</p></noscript></main></div>
+    <div id="boot" aria-hidden="true">
+      <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M17 44 C 28 34, 41 44, 53 38 C 63 33, 62 19, 50 18 C 44 17.5, 40 22, 41 26"/><path pathLength="1" d="M17 57 C 28 47, 46 46, 56 54 C 66 62, 62 77, 50 77 C 41 77, 39 65, 29 66 C 25 66.5, 23 69, 23 71"/><circle cx="77" cy="48" r="7.5" fill="currentColor" stroke="none"/></svg>
+      <b></b>
+    </div>
+    <noscript><style>#boot { display: none; }</style></noscript>
+    <div id="root"><main style="max-width:760px;margin:12vh auto;padding:24px;font-family:system-ui,sans-serif"><h1>DriftAI: website studio and business planning</h1><p>Loading Drift…</p><noscript><p>Enable JavaScript to draft a website and sign in.</p></noscript></main></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

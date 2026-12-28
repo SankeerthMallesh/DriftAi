@@ -93,6 +93,12 @@ function question(message:string,p?:Page):Answer|undefined{
   if(/^(?:help|what can (?:i|you) (?:do|change|edit)|how (?:can|do) i (?:edit|change) (?:it|this))$/.test(s))return {reply:p?tips:examples}
   if(/^(?:how do i |how can i |can i )?(?:save|export|download|keep)\b/.test(s))return {reply:p?'Choose Export HTML to keep this version. Changes live only in this tab.':'Make a draft first, then use Export HTML to keep it.'}
   if(/^(?:is (?:it|this|my site|the site) (?:live|online|published|saved)|did you (?:save|publish)\b)/.test(s))return {reply:'Nothing is published or saved to an account. Export HTML to keep a copy.'}
+  if(/^(?:hi|hey|hello|yo|hiya|howdy|good (?:morning|afternoon|evening))(?: there| drift)?(?:,? how are you)?[!, ]*$/.test(s))return {reply:p?'Hi! '+p.copy.name+' is open in the preview. '+tips:'Hi! Tell me about the business and I’ll draft a page for it. '+examples}
+  if(/^how are you(?: doing)?(?: today)?$/.test(s))return {reply:'Ready to build. '+(p?tips:examples)}
+  if(/^(?:thanks?|thank you|thx|cheers|great|nice|perfect|cool|awesome|love it|looks (?:good|great|nice))(?: so much| a lot| drift)?[! ]*$/.test(s))return {reply:p?'Glad it helps. Want to change anything else? '+tips:'Any time. '+examples}
+  if(/^(?:who|what) are you$|^what(?:'s| is) (?:this|drift)$/.test(s))return {reply:'I’m Drift. I turn a short description into a website draft you can edit by chatting. Turn on Drift AI below for open conversation and original designs.'}
+  if(/^(?:bye|goodbye|see you|that's all|i'm done)$/.test(s))return {reply:p?'See you soon. Choose Export HTML first if you want to keep this page.':'See you soon.'}
+  if(/^(?:what (?:should|would) (?:i|you) (?:change|improve|add|do(?: next)?)|any (?:ideas|suggestions|tips|advice)|give me (?:some )?ideas)$/.test(s))return {reply:p?'Start with the headline: say what you do and who it’s for. Then replace the three sample offerings with your own, and put real hours and contact details in the visitor information.':'Start with what you sell, where you are and how people reach you. Those three make the first draft much better.'}
   if(/^(?:are you (?:an? )?ai|did you use ai|how did you (?:make|build|create)|is this (?:real|ai)|where (?:did|does) .* come from)/.test(s))
     return {reply:'I use local templates and your messages. The sample content is fictional. No AI or web search runs here.'}
   if(!p)return

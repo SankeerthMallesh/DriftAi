@@ -59,7 +59,7 @@ const GUIDANCE = {
     "external": "I cannot send messages, place orders or change external accounts. No action was taken. I can help you outline a manual review.",
     "records": "I have no connected transaction history. Supply the period, sales and costs to compare actual results with your plan.",
     "measure": "Divide first-time customers who return within 30 days by all first-time customers with a full 30 days of follow-up. Compare equivalent groups before and after the test. How many qualified and how many returned?",
-    "locked": "Keep prices fixed. Which constraint should we examine instead — staffing, unit costs or service quality? No changes have been made.",
+    "locked": "Keep prices fixed. Which constraint should we examine instead: staffing, unit costs or service quality? No changes have been made.",
     "prefix": "Keep prices fixed. ",
     "limit": " The plan has no repeat-visit data. This is a proposed test, with no measured lift."
 }

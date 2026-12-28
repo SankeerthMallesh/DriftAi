@@ -1,0 +1,128 @@
+/* All of the site's motion styles. Longer times are for things that happen once; feedback stays under 200ms. */
+@property --glow{syntax:'<percentage>';inherits:false;initial-value:0%}
+:root{--m-out:cubic-bezier(.23,1,.32,1)}
+
+/* Scroll progress */
+.m-progress{position:fixed;inset:0 0 auto;height:3px;z-index:60;pointer-events:none}
+.m-progress i{display:block;height:100%;scale:0 1;transform-origin:0 50%;background:linear-gradient(90deg,var(--accent),var(--orchid))}
+
+/* A ring that keeps the real pointer company. The computer draws the pointer itself, so a slow frame can never freeze it. */
+.m-cursor{display:none}
+html[data-cursor=on] .m-cursor{display:block;position:fixed;inset:0;z-index:2147483000;pointer-events:none;transition:opacity .12s}
+html[data-cursor=on] .m-cursor[data-over=native]{opacity:0}
+.m-cursor b{position:absolute;left:0;top:0;border-radius:50%}
+.m-cursor b{width:34px;height:34px;margin:-17px}
+.m-cursor b:before{content:'';position:absolute;inset:0;border-radius:50%;border:1.5px solid var(--accent);box-shadow:0 0 0 1px color-mix(in srgb,var(--bg) 55%,transparent);transition:scale .2s var(--m-out),background-color .2s}
+.m-cursor[data-over=link] b:before{scale:1.45;background:color-mix(in srgb,var(--accent) 22%,transparent)}
+.m-cursor[data-down] b:before{scale:.8}
+@media(forced-colors:active){html[data-cursor=on] .m-cursor{display:none}}
+
+/* Background */
+#root .drift-home{isolation:isolate;overflow-x:clip}
+.m-aurora{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;opacity:.36}
+.m-aurora i{position:absolute;width:75vmax;height:75vmax;border-radius:50%}
+.m-aurora i:nth-child(1){--c:var(--cta);left:-22vmax;top:8vmax}
+.m-aurora i:nth-child(2){--c:color-mix(in oklab,var(--orchid) 45%,var(--cta));right:-24vmax;top:-18vmax}
+.m-aurora i:nth-child(3){--c:color-mix(in oklab,var(--accent) 35%,var(--cta));right:4vmax;bottom:-42vmax}
+:root[data-theme=light] .m-aurora{opacity:.18}
+
+/* Older rules colour and stack every span in a heading. These words are only words. */
+#root :is(h1,h2) :is(.m-words,.m-word,.m-word>span){color:inherit;background:none;font:inherit;letter-spacing:inherit;-webkit-text-fill-color:currentColor}
+#root :is(h1,h2) .m-words{display:inline}
+#root :is(h1,h2) :is(.m-word,.m-word>span){display:inline-block}
+
+/* Floating buttons */
+.m-contact{position:fixed;z-index:31;right:calc(18px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+#root .m-contact button{display:flex;align-items:center;gap:9px;min-height:46px;padding:0 17px;border-radius:23px;background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:var(--lift);font-size:14px;font-weight:570}
+#root .m-contact .m-contact-main{display:grid;place-items:center;width:56px;height:56px;padding:0;border-radius:50%;background:var(--cta);color:var(--cta-ink);border-color:transparent}
+.m-contact-main svg{grid-area:1/1}
+.m-contact-main svg+svg,.m-contact[data-open=true] .m-contact-main svg:first-child{opacity:0}
+.m-contact[data-open=true] .m-contact-main svg+svg{opacity:1}
+.m-contact-list{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.m-contact[data-shown=false]{visibility:hidden;opacity:0}
+
+/* Keep the footer's own button clear of them */
+#root .drift-home footer.home-footer{padding-inline:var(--pad) calc(var(--pad) + 66px)}
+@media(max-width:720px){#root .drift-home footer.home-footer{padding-block:26px}}
+
+/* Navigation marker */
+#root .home-nav-links{position:relative}
+#root .home-nav-links:before{content:'';position:absolute;left:0;bottom:-9px;width:1px;height:2px;border-radius:2px;background:var(--accent);opacity:0;transform-origin:0 50%;translate:var(--x,0) 0;scale:var(--w,1) 1}
+#root .home-nav-links[data-marked]:before{opacity:1}
+
+/* Accordion mark: the plus turns into a cross instead of being replaced */
+#root .questions summary:after,#root .questions details[open] summary:after{content:'+';font-size:22px;line-height:1.1;font-weight:400}
+#root .questions details[open]:not([data-closing]) summary:after{rotate:135deg}
+
+@media(prefers-reduced-motion:no-preference){
+ html:has(.drift-home){scroll-behavior:smooth}
+
+ /* Arriving. Hidden only while the script that shows it again is running. */
+ html[data-motion=on] #root [data-reveal]:not([data-in]){opacity:0}
+ html[data-motion=on] #root [data-reveal][data-in]{animation:m-rise .62s calc(var(--i,0)*80ms) var(--m-out) backwards}
+ .m-word{display:inline-block;overflow:clip;padding:.06em .07em .16em;margin:-.06em -.07em -.16em;vertical-align:top}
+ .m-word>span{display:inline-block}
+ html[data-motion=on] .m-words:not([data-in]) .m-word>span{translate:0 115%}
+ html[data-motion=on] .m-words[data-in] .m-word>span{animation:m-word .72s calc(var(--i)*75ms) var(--m-out) backwards}
+ /* The first heading waits behind the loading screen. */
+ html[data-boot] .m-words[data-in] .m-word>span{animation-play-state:paused!important}
+
+ .m-aurora i{will-change:transform;animation:m-drift 38s ease-in-out infinite alternate}
+ .m-aurora i:nth-child(2){animation-duration:47s;animation-direction:alternate-reverse}
+ .m-aurora i:nth-child(3){animation-duration:56s}
+
+ #root .home-nav{transition:transform .28s var(--m-out),box-shadow .2s}
+ #root .home-nav[data-away]{transform:translateY(-102%)}
+ #root .home-nav[data-scrolled]{box-shadow:0 1px 0 var(--line),0 10px 30px rgb(var(--shadow-rgb)/.15)}
+ #root .home-nav-links:before{transition:translate .28s var(--m-out),scale .28s var(--m-out),opacity .18s}
+ #root .home-nav-inner>*{animation:m-drop .5s var(--m-out) backwards}
+ #root .home-nav-inner>:nth-child(2){animation-delay:70ms}
+ #root .home-nav-inner>:nth-child(3){animation-delay:140ms}
+
+ .m-contact{transition:opacity .2s,translate .28s var(--m-out),visibility .2s}
+ .m-contact[data-shown=false]{translate:0 24px}
+ .m-contact-main svg{transition:opacity .16s,rotate .2s var(--m-out)}
+ .m-contact-main svg+svg,.m-contact[data-open=true] .m-contact-main svg:first-child{rotate:90deg}
+ .m-contact[data-open=true] .m-contact-main svg+svg{rotate:0deg}
+ .m-contact-list button{animation:m-pop .22s var(--m-out) backwards}
+ .m-contact-list button:nth-child(2){animation-delay:35ms}
+ .m-contact-list button:nth-child(1){animation-delay:70ms}
+
+ #root .questions summary:after{transition:rotate .26s var(--m-out)}
+
+ /* Touch: a press gives way a little, the menu unfolds, and cards come in from both sides. */
+ #root :is(.drift-home,.guidebook) :is(button,a,summary):active{scale:.97}
+ #root :is(.drift-home,.guidebook) :is(button,a){transition-property:color,background-color,border-color,box-shadow,opacity,scale;transition-duration:.16s}
+ .home-mobile-nav{animation:m-unfold .24s var(--m-out)}
+ .home-mobile-nav>*{animation:m-side .3s var(--m-out) backwards}
+ .home-mobile-nav>:nth-child(2){animation-delay:40ms}
+ .home-mobile-nav>:nth-child(3){animation-delay:80ms}
+ .home-mobile-nav>:nth-child(4){animation-delay:120ms}
+ /* Page change */
+ html[data-travel=fade]::view-transition-old(root){animation:m-out .12s ease-out both}
+ html[data-travel=fade]::view-transition-new(root){animation:m-into .22s .04s var(--m-out) both}
+ html[data-travel=circle]::view-transition-old(root){animation:m-leave .46s both;mix-blend-mode:normal}
+ html[data-travel=circle]::view-transition-new(root){animation:m-iris .46s cubic-bezier(.5,.05,.2,1) both;mix-blend-mode:normal}
+}
+
+@media(prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine){
+ #root .questions summary{transition:color .16s}
+ #root .questions summary:hover{color:var(--accent)}
+ #root .questions summary:hover:after{rotate:90deg}
+ #root .home-footer button{background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;transition:background-size .24s var(--m-out)}
+ #root .home-footer button:hover{background-size:100% 1px}
+}
+@media print{html #root [data-reveal]{opacity:1!important}.m-word>span{translate:none!important}.m-contact,.m-progress{display:none}}
+
+@keyframes m-rise{from{opacity:0;translate:0 30px}}
+@keyframes m-side{from{opacity:0;translate:var(--from,-16px) 0}}
+@keyframes m-word{from{translate:0 115%}to{translate:0 0}}
+@keyframes m-drop{from{opacity:0;translate:0 -14px}}
+@keyframes m-pop{from{opacity:0;translate:0 12px;scale:.95}}
+@keyframes m-unfold{from{clip-path:inset(0 0 100%)}to{clip-path:inset(0)}}
+@keyframes m-turn{to{rotate:360deg}}
+@keyframes m-drift{from{transform:translate(-6%,-5%) scale(.94)}to{transform:translate(9%,8%) scale(1.12)}}
+@keyframes m-leave{to{opacity:.35}}
+@keyframes m-out{to{opacity:0}}
+@keyframes m-into{from{opacity:0;transform:translateY(6px)}}
+@keyframes m-iris{from{clip-path:circle(0 at var(--vx) var(--vy))}to{clip-path:circle(var(--vr) at var(--vx) var(--vy))}}

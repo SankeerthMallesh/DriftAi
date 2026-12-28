@@ -1,0 +1,92 @@
+/**
+ * The look of a site: a palette, an optional colour of the person's own, and an optional style
+ * preset (casual, professional, simple, bold). Everything here is fixed text or checked hex.
+ */
+import type { Theme } from './document.ts'
+
+export const STYLES = ['casual', 'professional', 'simple', 'bold'] as const
+export type SiteStyle = (typeof STYLES)[number]
+/** What each preset sets besides its own CSS. The palette is left alone. */
+export const STYLE_PRESETS: Record<SiteStyle, Pick<Theme, 'display' | 'density' | 'corners'>> = {
+  casual: { display: 'sans', density: 'airy', corners: 'soft' },
+  professional: { display: 'sans', density: 'compact', corners: 'square' },
+  simple: { display: 'sans', density: 'airy', corners: 'square' },
+  bold: { display: 'sans', density: 'compact', corners: 'square' },
+}
+export const STYLE_NAMES: Record<SiteStyle, string> = { casual: 'Casual', professional: 'Professional', simple: 'Simple', bold: 'High attention' }
+export const ACCENT_RE = /^#[0-9a-f]{6}$/i
+
+export type Colors = Record<'bg' | 'surface' | 'alt' | 'ink' | 'muted' | 'accent' | 'accentInk' | 'line' | 'art1' | 'art2' | 'art3' | 'band' | 'bandInk', string>
+
+/** Exported so tests can check every text pairing the CSS uses for contrast. */
+export const PALETTE: Record<Theme['palette'], Colors> = {
+  paper: { bg: '#f7f2e9', surface: '#fffcf6', alt: '#efe6d6', ink: '#221c16', muted: '#5f564b', accent: '#a84a26', accentInk: '#ffffff', line: '#e3d8c4', art1: '#e9a97f', art2: '#8fae96', art3: '#e8d3a6', band: '#221c16', bandInk: '#f7f2e9' },
+  midnight: { bg: '#0d1117', surface: '#161c26', alt: '#121821', ink: '#eef1f5', muted: '#a6b0be', accent: '#8ab4ff', accentInk: '#0d1117', line: '#273142', art1: '#5c7cfa', art2: '#9775fa', art3: '#3bc9db', band: '#8ab4ff', bandInk: '#0d1117' },
+  ocean: { bg: '#f1f7fa', surface: '#ffffff', alt: '#e3f0f5', ink: '#0f2a37', muted: '#48616e', accent: '#0e6e8c', accentInk: '#ffffff', line: '#cfe1e9', art1: '#7cc4d8', art2: '#2a8fb0', art3: '#c4e6d8', band: '#0f2a37', bandInk: '#e3f0f5' },
+  warm: { bg: '#fff6ec', surface: '#ffffff', alt: '#fde9d6', ink: '#2b1a12', muted: '#6b5043', accent: '#b23b0b', accentInk: '#ffffff', line: '#f0dac6', art1: '#f4a261', art2: '#e76f51', art3: '#f2cc6b', band: '#2b1a12', bandInk: '#fff6ec' },
+  forest: { bg: '#f2f5ef', surface: '#ffffff', alt: '#e3ebdc', ink: '#152519', muted: '#4b5e50', accent: '#2f6b3f', accentInk: '#ffffff', line: '#d4e0d2', art1: '#93c08f', art2: '#3f7f56', art3: '#dcca8f', band: '#2f6b3f', bandInk: '#f2f5ef' },
+  rose: { bg: '#fdf3f4', surface: '#ffffff', alt: '#f9e1e5', ink: '#2e1418', muted: '#6d4c52', accent: '#a3324a', accentInk: '#ffffff', line: '#efd3d9', art1: '#f2a7b8', art2: '#c96480', art3: '#f6d2a8', band: '#a3324a', bandInk: '#fdf3f4' },
+  ink: { bg: '#f5f5f1', surface: '#ffffff', alt: '#e9e9e3', ink: '#111111', muted: '#505050', accent: '#1f3a93', accentInk: '#ffffff', line: '#dcdcd6', art1: '#c3cbe6', art2: '#1f3a93', art3: '#e6c46a', band: '#111111', bandInk: '#f5f5f1' },
+  ember: { bg: '#17110e', surface: '#221915', alt: '#1d1511', ink: '#f6ede6', muted: '#c4af9f', accent: '#ff9a4d', accentInk: '#1a120d', line: '#3a2c24', art1: '#ff9a4d', art2: '#d9480f', art3: '#ffd8a8', band: '#ff9a4d', bandInk: '#17110e' },
+}
+
+const rgb = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))
+const hex = (c: number[]) => '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('')
+const mix = (a: string, part: number, b: string) => { const [x, y] = [rgb(a), rgb(b)]; return hex(x.map((v, i) => v * part + y[i] * (1 - part))) }
+const lum = (h: string) => {
+  const [r, g, b] = rgb(h).map(v => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+export const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05) }
+
+/** The site's colours. `fill` is the person's colour exactly as picked, for buttons and logos, with
+ *  black or white on top. `accent` is the same colour made darker or lighter until it can be read
+ *  as text on every background of the palette. */
+export function resolvePalette(t: Theme): Colors & { fill: string; fillInk: string } {
+  const base = PALETTE[t.palette]
+  if (!t.accent || !ACCENT_RE.test(t.accent)) return { ...base, fill: base.accent, fillInk: base.accentInk }
+  const fill = t.accent.toLowerCase()
+  const dark = lum(base.bg) < 0.2
+  const toward = dark ? '#ffffff' : '#000000'
+  const bandIsAccent = base.band === base.accent
+  let accent = fill
+  for (let k = 1; k <= 40; k++) {
+    const readable = [base.bg, base.surface, base.alt].every(b => contrast(accent, b) >= 4.6)
+    if (readable && (!bandIsAccent || contrast(mix(base.bg, 0.88, accent), accent) >= 4.6)) break
+    accent = mix(fill, 1 - k / 40, toward)
+  }
+  const fillInk = contrast('#ffffff', fill) >= 4.5 ? '#ffffff' : '#000000'
+  return {
+    ...base, accent, accentInk: dark ? base.bg : '#ffffff', fill, fillInk,
+    art1: mix(fill, 0.6, base.surface), art2: fill, art3: mix(fill, 0.28, base.surface),
+    ...(bandIsAccent ? { band: accent, bandInk: base.bg } : {}),
+  }
+}
+
+/** Extra CSS for each preset, added after the base styles. */
+const STYLE_CSS: Record<SiteStyle, string> = {
+  casual: `:root{--r:28px}.sec.alt{background:none}.hero{background:color-mix(in srgb,var(--a3) 62%,var(--bg));border-radius:0 0 48px 48px}.hero .lead{color:var(--ink)}.cta-box{background:var(--fill);color:var(--fill-ink)}.cta-box p{color:var(--fill-ink)}.cta-box .btn.light{background:var(--fill-ink);color:var(--fill)}.cta .i-ink{fill:var(--fill-ink)}.cta .i-line{stroke:var(--fill-ink)}h1,h2,h3{font-weight:800}h1{letter-spacing:-.03em}
+.btn{min-height:54px;padding:13px 26px 15px;font-weight:750;box-shadow:0 5px 0 color-mix(in srgb,var(--fill) 68%,#000)}.bar .btn{min-height:44px;box-shadow:0 4px 0 color-mix(in srgb,var(--fill) 68%,#000)}.btn.light{box-shadow:none}
+.card,.step,.contact-card{border:0}.card:not(.has-pic){border-top:0}.card{background:color-mix(in srgb,var(--a3) 34%,var(--surface))}.card:nth-child(even){background:color-mix(in srgb,var(--a1) 24%,var(--surface))}.card p,.card .price small{color:var(--ink)}
+.hero-art.is-photo{transform:rotate(1.6deg);border-radius:36px}.shot{transform:rotate(-2deg)}.flip .shot{transform:rotate(2deg)}.num{border-radius:16px;transform:rotate(-6deg)}.kicker::after,.l-centered .kicker::before{height:4px;border-radius:4px;width:28px}.qa details{border:0;background:var(--surface);border-radius:20px;padding:4px 20px;margin-bottom:10px}
+@media (prefers-reduced-motion:reduce){.hero-art.is-photo,.shot,.flip .shot,.num{transform:none}}`,
+  professional: `:root{--r:8px;--display:"Helvetica Neue",Helvetica,"Segoe UI",Arial,system-ui,sans-serif}h1{font-size:clamp(36px,4.7vw,60px);line-height:1.1}h2{font-size:clamp(27px,3vw,38px)}h1,h2,h3{font-weight:650}
+.ticker{display:none}.btn{border-radius:7px;font-weight:600}.eyebrow.pill{border:0;background:none;padding:0;color:var(--accent);font-weight:600}
+.sec{border-top:1px solid var(--line)}.hero{border-top:0}.sec.alt{background:var(--surface)}
+.shot,.flip .shot,.panel{transform:none;box-shadow:none}.hero-art.is-photo{border-radius:8px;box-shadow:none}.card:not(.has-pic){border-top:1px solid var(--line)}.card h3{font-size:19px}.card-ico,.panel-ico{border-radius:8px}
+.sec-head{display:grid;grid-template-columns:1fr;max-width:640px}.num{border-radius:7px;background:none;color:var(--accent);border:1.5px solid var(--accent)}.tag,.panel-chips span{border-radius:5px}.cta-box{border-radius:8px;justify-items:start;text-align:left}.cta-box p{margin-left:0}.cta-box::before,.cta-box::after{display:none}`,
+  simple: `:root{--r:6px;--pad:clamp(72px,9vw,132px)}h1,h2,h3{font-weight:500}h1{font-size:clamp(38px,5.6vw,68px);letter-spacing:-.03em}h2{font-size:clamp(27px,3.2vw,40px)}
+.ticker,.kicker,.cta-box::before,.cta-box::after{display:none}.sec.alt{background:none}header.top{border-bottom:0}.w{max-width:1040px}.eyebrow.pill{border:0;background:none;padding:0;color:var(--muted)}
+.btn{border-radius:6px;font-weight:550}.card,.step,.contact-card,.shot,.calc-panel,.calc-sum,.panel{background:none;border:0;box-shadow:none;border-radius:0}.card:not(.has-pic){border-top:1px solid var(--ink)}.card-b{padding:20px 0}.pic.is-photo{border-radius:6px}.card-ico{display:none}.cards{gap:36px}
+.shot,.flip .shot,.panel{transform:none;padding:0}.shot.is-photo,.hero-art.is-photo{border-radius:6px;box-shadow:none}.step{padding:18px 0;border-top:1px solid var(--line)}.num{background:none;color:var(--accent);justify-items:start}.contact-card{padding:0}
+.cta-box{background:none;color:var(--ink);padding:0;border-radius:0}.cta-box p{color:var(--muted)}.btn.light{background:var(--fill);color:var(--fill-ink)}.cta .i-ink{fill:var(--ink)}.cta .i-line{stroke:var(--ink)}
+footer.foot{background:none;color:var(--ink);border-top:1px solid var(--line)}.foot p,.foot h4,.foot small{color:var(--muted)}.foot a,.foot .brand{color:var(--ink)}
+@media (hover:hover) and (pointer:fine){.card:hover{transform:none}}`,
+  bold: `:root{--r:6px;--display:"Arial Black","Helvetica Neue",system-ui,Arial,sans-serif}h1,h2,h3{font-weight:900;letter-spacing:-.045em}h1{font-size:clamp(42px,7.4vw,96px);line-height:.98}h2{font-size:clamp(34px,5.2vw,64px);line-height:1}h3{font-size:23px;letter-spacing:-.03em}
+.hero{background:var(--fill);color:var(--fill-ink)}.hero .lead,.hero .textlink{color:var(--fill-ink)}.hero .textlink{text-decoration-color:var(--fill-ink)}.hero .btn{background:var(--fill-ink);color:var(--fill)}
+.btn{border-radius:6px;min-height:56px;padding:14px 28px;font-weight:800;font-size:18px}.bar .btn{min-height:44px;font-size:15px}header.top{border-bottom:3px solid var(--ink)}.eyebrow.pill{border:2.5px solid var(--ink);border-radius:6px;font-weight:800}
+.card,.step,.contact-card,.calc-panel,.calc-sum,.panel,.shot,.hero-art.is-photo{border:3px solid var(--ink);border-radius:6px;box-shadow:8px 8px 0 var(--ink)}.card:not(.has-pic){border-top:3px solid var(--ink)}.cards{gap:30px}.shot,.flip .shot{transform:none}.num{border-radius:6px}.pic.is-photo{border-bottom:3px solid var(--ink)}
+.ticker{border-bottom:3px solid var(--ink)}.ticker span{font:900 19px/1 var(--display)}.kicker{font-size:17px;font-weight:900}.kicker::after,.l-centered .kicker::before{height:4px}.cta-box{border-radius:6px}.cta-box h2{font-size:clamp(38px,6.4vw,82px)}.qa details{border-bottom:3px solid var(--ink)}.rows li{border-top:3px solid var(--ink)}
+@media (max-width:520px){.card,.step,.contact-card,.calc-panel,.calc-sum,.panel,.shot,.hero-art.is-photo{box-shadow:5px 5px 0 var(--ink)}}`,
+}
+export const styleCss = (style: SiteStyle | undefined): string => (style ? `\n${STYLE_CSS[style]}` : '')

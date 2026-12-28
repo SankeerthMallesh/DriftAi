@@ -5,8 +5,11 @@
  * every field, section-specific rules, ids, links and data constraints afterwards.
  */
 import { LIMITS } from '../contracts.ts'
+import { LOGO_MARKS, LOGO_SHAPES, LOGO_TONES } from './logo.ts'
+import { STYLES } from './theme.ts'
 import { CORNERS, DENSITIES, DISPLAYS, EXTRA_LIMITS, ILLUSTRATIONS, KIND_RULES, PALETTES, QUESTION_LIMITS, SECTION_KINDS } from './document.ts'
 
+const ACCENT = { type: 'string', pattern: '^#[0-9a-fA-F]{6}$' }
 const text = (max: number) => ({ type: 'string', minLength: 1, maxLength: max })
 const id = { type: 'string', pattern: '^[a-z][a-z0-9-]{0,31}$' }
 
@@ -17,8 +20,17 @@ const theme = {
     display: { enum: [...DISPLAYS] },
     density: { enum: [...DENSITIES] },
     corners: { enum: [...CORNERS] },
+    style: { enum: [...STYLES] },
+    accent: ACCENT,
   },
   required: ['palette', 'display', 'density', 'corners'],
+  additionalProperties: false,
+}
+
+const logo = {
+  type: 'object',
+  properties: { mark: { enum: [...LOGO_MARKS] }, shape: { enum: [...LOGO_SHAPES] }, tone: { enum: [...LOGO_TONES] } },
+  required: ['mark', 'shape', 'tone'],
   additionalProperties: false,
 }
 
@@ -88,6 +100,7 @@ const documentWith = (sectionSchema: unknown) => ({
     name: text(LIMITS.maxName),
     purpose: text(LIMITS.maxPurpose),
     theme,
+    logo,
     highlights: { type: 'array', maxItems: EXTRA_LIMITS.maxHighlights, items: text(EXTRA_LIMITS.highlight) },
     page: {
       type: 'object',
@@ -111,6 +124,7 @@ const editWith = (section: unknown) => ({
   anyOf: [
     { type: 'object', properties: { op: { const: 'replaceText' }, targetId: id, field: { enum: ['heading', 'body'] }, value: text(LIMITS.maxBody) }, required: ['op', 'targetId', 'field', 'value'], additionalProperties: false },
     { type: 'object', properties: { op: { const: 'setTheme' }, theme }, required: ['op', 'theme'], additionalProperties: false },
+    { type: 'object', properties: { op: { const: 'setLogo' }, logo }, required: ['op', 'logo'], additionalProperties: false },
     { type: 'object', properties: { op: { const: 'insertSection' }, afterId: { anyOf: [id, { type: 'null' }] }, section }, required: ['op', 'afterId', 'section'], additionalProperties: false },
     { type: 'object', properties: { op: { const: 'moveSection' }, targetId: id, afterId: { anyOf: [id, { type: 'null' }] } }, required: ['op', 'targetId', 'afterId'], additionalProperties: false },
     { type: 'object', properties: { op: { const: 'removeSection' }, targetId: id }, required: ['op', 'targetId'], additionalProperties: false },
@@ -128,11 +142,42 @@ const turnKinds = (sectionSchema: unknown) => ({
 
 /**
  * Schema for the turns that make sense right now: with no site yet the model may only create,
- * clarify or decline; with a site it may edit, answer, clarify, decline, or (start over) create.
+ * clarify, chat or decline; with a site it may edit, answer, clarify, decline, or (start over) create.
  */
 export function builderTurnSchema(hasSite: boolean): string {
   // New site: the strict per-kind grammar. Existing site: the flat section shape (see anySection).
   const k = turnKinds(hasSite ? anySection : section)
-  const kinds = hasSite ? [k.edit, k.answer, k.clarify, k.unsupported, k.create] : [k.create, k.clarify, k.unsupported]
+  const kinds = hasSite ? [k.edit, k.answer, k.clarify, k.unsupported, k.create] : [k.create, k.clarify, k.answer, k.unsupported]
   return JSON.stringify({ anyOf: kinds })
+}
+
+/** What a turn may do. 'edit': change the site or talk about it. 'restart': also start over. 'headline': only the main headline. */
+export type TurnShape = 'new' | 'edit' | 'restart' | 'headline'
+
+const shapes = new Map<string, boolean>()
+/**
+ * The smallest format that covers this turn. With a site open the full format repeats every section
+ * twice, and on a real GPU that made the device model's format engine give up, after which replies
+ * came back with stray brackets. A follow-up that isn't "start over" can't create a site anyway
+ * (builder.ts refuses it), and a headline change needs one operation on one section.
+ */
+export function turnSchemaFor(shape: TurnShape, heroId = 'hero'): string {
+  let schema: string
+  if (shape === 'new' || shape === 'restart') schema = builderTurnSchema(shape === 'restart')
+  else if (shape === 'headline') {
+    const op = { type: 'object', properties: { op: { const: 'replaceText' }, targetId: { const: heroId }, field: { const: 'heading' }, value: text(LIMITS.maxHeading) }, required: ['op', 'targetId', 'field', 'value'], additionalProperties: false }
+    schema = JSON.stringify({ type: 'object', properties: { kind: { const: 'edit' }, operations: { type: 'array', minItems: 1, maxItems: 1, items: op }, assumptions }, required: ['kind', 'operations', 'assumptions'], additionalProperties: false })
+  } else {
+    const k = turnKinds(anySection)
+    schema = JSON.stringify({ anyOf: [k.edit, k.answer, k.clarify, k.unsupported] })
+  }
+  if (shapes.size > 32) shapes.clear()
+  shapes.set(schema, shape !== 'new')
+  return schema
+}
+
+/** Whether a site was open for the turn this format was made for. undefined: not a site format. */
+export function schemaHasSite(schema: string | undefined): boolean | undefined {
+  if (!schema) return undefined
+  return shapes.get(schema) ?? (schema === builderTurnSchema(true) ? true : schema === builderTurnSchema(false) ? false : undefined)
 }

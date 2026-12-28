@@ -32,7 +32,7 @@ export function KpiStrip({ m, flash }: { m: Metrics; flash: Flash }) {
           m.net_daily_profit < 0 ? 'text-bad' : 'text-good', 'col-span-2 @min-[680px]:col-span-1')}
         {card('volume', 'Daily sales', m.demand.toLocaleString(), <>
           <span>{m.workers_needed} {m.workers_needed === 1 ? 'worker' : 'workers'}</span>
-          <Pill tone={m.strain_warning ? 'alert' : m.worker_utilization > 0.8 ? 'watch' : 'good'}>{Math.round(m.worker_utilization * 100)}% busy</Pill>
+          <Pill tone={m.strain_warning ? 'alert' : m.worker_utilization > 0.8 ? 'watch' : 'good'}>{Math.round(m.worker_utilization * 100)}% busy{m.strain_warning ? ', too high' : ''}</Pill>
         </>)}
         {card('margin', 'Gross margin', `${m.gross_margin_pct.toFixed(1)}%`, 'before rent and wages', belowCost ? 'text-bad' : '')}
         {card(
@@ -62,7 +62,7 @@ export function Alerts({ m }: { m: Metrics }) {
     <div aria-live="polite" className="contents">
       {items.map(([tone, Icon, text]) => (
         <p key={text} className={`flex items-start gap-2.5 rounded-2xl px-4 py-2.5 text-[13px] font-medium ${tone === 'alert' ? 'bg-bad-bg text-bad' : 'bg-warn-bg text-warn'}`}>
-          <Icon size={16} aria-hidden className="mt-0.5 shrink-0" /> {text}
+          <Icon size={16} aria-hidden className="mt-0.5 shrink-0" /> <span><strong className="font-bold">{tone === 'alert' ? 'Fix now:' : 'Watch:'}</strong> {text}</span>
         </p>
       ))}
     </div>

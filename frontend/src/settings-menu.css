@@ -1,0 +1,31 @@
+/* The gear and what it opens. Colours come from the theme. */
+.settings-menu{position:relative}
+#root .settings-trigger{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%}
+#root .settings-trigger[aria-expanded=true]{background:var(--raised)}
+#root .settings-panel{position:absolute;z-index:40;right:0;top:calc(100% + 10px);width:304px;max-height:calc(100dvh - 90px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--ink);box-shadow:0 18px 44px rgb(var(--shadow-rgb)/.28);font-size:14px;font-weight:500;letter-spacing:0;text-align:left}
+.settings-panel fieldset{min-width:0;margin:0;padding:0;border:0}
+.settings-panel legend{margin-bottom:8px;padding:0;color:var(--soft);font-size:13px}
+.settings-choice{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:13px;background:var(--raised)}
+.settings-choice label{position:relative;cursor:pointer}
+.settings-choice input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.settings-choice span{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:10px;color:var(--soft)}
+.settings-choice input:checked+span{background:var(--panel);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.settings-choice input:focus-visible+span{outline:0;box-shadow:var(--focus-glow)}
+#root .settings-panel .settings-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;margin-top:10px;padding:0 10px;border-radius:10px;color:var(--ink);font:inherit;text-align:left;white-space:nowrap;cursor:pointer}
+#root .settings-panel .settings-row input{width:20px;height:20px;margin:0;accent-color:var(--accent)}
+@media(hover:hover){#root .settings-panel .settings-row:hover{background:var(--raised)}.settings-choice label:hover span{color:var(--ink)}}
+@media(max-width:560px){
+ .home-nav .settings-menu{position:static}
+ #root .home-nav .settings-panel{left:16px;right:16px;top:calc(100% + 8px);width:auto}
+}
+/* The characters */
+#root .settings-crew{margin-top:16px}
+.settings-faces{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+#root .settings-faces button{display:grid;place-items:center;min-height:60px;border-radius:14px;cursor:pointer;transition:background-color .16s ease,transform .16s cubic-bezier(.23,1,.32,1)}
+.settings-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+#root .settings-pair button{min-height:42px;border:1px solid var(--line);border-radius:21px;color:var(--ink);font-size:14px;font-weight:550;cursor:pointer;transition:background-color .16s ease,transform .16s cubic-bezier(.23,1,.32,1)}
+#root .settings-crew :is(.settings-faces,.settings-pair) button:active{transform:scale(.97)}
+#root .settings-crew p{margin:9px 2px 0;font-size:13px;line-height:1.45;color:var(--soft)}
+#root .settings-crew p button{margin-left:8px;color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+@media(hover:hover) and (pointer:fine){#root .settings-crew :is(.settings-faces,.settings-pair) button:hover{background:var(--raised)}}
+@media(prefers-reduced-motion:reduce){#root .settings-crew button{transition:none}#root .settings-crew button:active{transform:none}}

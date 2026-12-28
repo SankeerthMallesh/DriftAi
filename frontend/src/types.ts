@@ -80,7 +80,10 @@ export interface Memo {
 export type PlanKey = 'A' | 'B'
 export interface Plans { A: Inputs; B: Inputs }
 
-export type CalendarCategory = 'revenue' | 'payroll' | 'rent' | 'supplier' | 'marketing' | 'decision'
+/** The server saves only these, and reads them from here (server/saved/handler.js). */
+export const CALENDAR_CATEGORIES = ['revenue', 'payroll', 'rent', 'supplier', 'marketing', 'decision'] as const
+export const CALENDAR_SOURCES = ['manual', 'simulator', 'brief'] as const
+export type CalendarCategory = (typeof CALENDAR_CATEGORIES)[number]
 export interface CalendarEvent {
   id: string
   date: string // YYYY-MM-DD
@@ -89,9 +92,17 @@ export interface CalendarEvent {
   /** Positive for cash inflows, negative for outflows, 0 for planning milestones. */
   amount: number
   notes?: string
-  source?: 'manual' | 'simulator' | 'brief'
+  source?: (typeof CALENDAR_SOURCES)[number]
   syncState?: 'device' | 'confirmed' | 'unconfirmed'
+  /** Changed here before the account confirmed having it. */
+  edited?: boolean
+  /** A deletion got no clear answer, so the account may not have it any more. Nothing was typed: the account decides. */
+  unsure?: boolean
+  /** When it was last typed in this browser. Two tabs compare this to agree on the newest words. */
+  at?: number
+  /** The id it had in the browser that added it, before the account gave it one. */
+  client_id?: string
 }
-export type CalendarEventInput = Omit<CalendarEvent, 'id' | 'syncState'>
+export type CalendarEventInput = Pick<CalendarEvent, 'date' | 'title' | 'category' | 'amount' | 'notes' | 'source'>
 
-export type AppView = 'landing' | 'simulator' | 'calendar' | 'questions' | 'how-it-works' | 'signin' | 'intelligence'
+export type AppView = 'landing' | 'simulator' | 'calendar' | 'questions' | 'how-it-works' | 'signin' | 'intelligence' | 'dashboard' | 'skills' | 'connections'

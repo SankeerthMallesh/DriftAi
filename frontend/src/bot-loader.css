@@ -1,0 +1,50 @@
+/* Waiting, with the visitor's own characters. Only transform and opacity move. */
+.bl { display:grid; justify-items:center; gap:14px; color:var(--soft) }
+.bl-line { display:flex; flex-wrap:wrap; justify-content:center; align-items:baseline; gap:4px 9px; font-size:14px; line-height:1.45 }
+.bl-line time { font-size:12px; font-variant-numeric:tabular-nums }
+.bl-line small { flex-basis:100%; text-align:center; font-size:13px }
+.bl-track { position:relative; display:block; width:196px; height:50px; border-bottom:1.5px dashed color-mix(in srgb,currentColor 38%,transparent) }
+.bl-lane { position:absolute; bottom:2px; left:0; transform:translateX(var(--rest)) }
+.bl-lane[data-place="0"] { --rest:138px; z-index:3 } .bl-lane[data-place="1"] { --rest:78px; z-index:2 } .bl-lane[data-place="2"] { --rest:18px; z-index:1 }
+.bl-step { display:block; transform-origin:50% 100% }
+.bl-race[data-small] { grid-template-columns:auto minmax(0,1fr); justify-items:start; align-items:center; gap:14px }
+.bl-race[data-small] .bl-track { width:112px; height:32px }
+.bl-race[data-small] .bl-line { justify-content:flex-start } .bl-race[data-small] .bl-line small { text-align:left }
+.bl-race[data-small] .bl-lane[data-place="0"] { --rest:80px } .bl-race[data-small] .bl-lane[data-place="1"] { --rest:42px } .bl-race[data-small] .bl-lane[data-place="2"] { --rest:4px }
+.bl-site { position:relative; display:block; width:248px; height:138px }
+.bl-page { position:absolute; left:62px; top:0; width:136px; height:120px; border-radius:12px; border:1.5px solid color-mix(in srgb,currentColor 45%,transparent); background:color-mix(in srgb,var(--panel) 90%,transparent) }
+.bl-page i { position:absolute; border-radius:5px; background:color-mix(in srgb,currentColor 30%,transparent) }
+.bl-page [data-b=bar] { inset:9px 9px auto; height:8px; --n:0 }
+.bl-page [data-b=head] { left:9px; top:28px; width:74px; height:14px; background:var(--accent); --n:1 }
+.bl-page [data-b=text] { left:9px; top:49px; width:96px; height:7px; --n:2 }
+.bl-page [data-b=one] { left:9px; top:70px; width:33px; height:36px; --n:3 }
+.bl-page [data-b=two] { left:50px; top:70px; width:33px; height:36px; --n:4 }
+.bl-page [data-b=three] { left:91px; top:70px; width:33px; height:36px; --n:5 }
+.bl-carry { position:absolute; left:4px; bottom:0; display:grid; justify-items:center }
+.bl-carry>i { width:22px; height:13px; margin-bottom:-3px; border-radius:4px; background:var(--accent) }
+.bl-fix { position:absolute; left:116px; top:-25px; transform-origin:50% 90% }
+.bl-watch { position:absolute; right:2px; bottom:0 }
+@media (prefers-reduced-motion:no-preference) {
+  .bl-lane { animation:bl-lead 3.8s cubic-bezier(.77,0,.175,1) infinite }
+  .bl-lane[data-place="1"] { animation-name:bl-mid } .bl-lane[data-place="2"] { animation-name:bl-last }
+  .bl-race .bl-step { animation:bl-hop .44s cubic-bezier(.45,0,.55,1) infinite alternate }
+  .bl-lane[data-place="1"] .bl-step { animation-delay:-.13s } .bl-lane[data-place="2"] .bl-step { animation-delay:-.29s }
+  .bl-lane[data-place="0"] .drift-avatar { animation:bl-glance 3.8s step-end infinite }
+  .bl-page i { animation:bl-lay 5.4s cubic-bezier(.23,1,.32,1) calc(var(--n)*.52s) infinite both }
+  .bl-carry { animation:bl-haul 2.7s cubic-bezier(.77,0,.175,1) infinite }
+  .bl-carry>i { animation:bl-drop 2.7s linear infinite }
+  .bl-carry .bl-step { animation:bl-hop .38s cubic-bezier(.45,0,.55,1) infinite alternate }
+  .bl-fix { animation:bl-tap .68s cubic-bezier(.45,0,.55,1) infinite alternate }
+  .bl-watch .drift-avatar { animation:bl-watch 5.4s step-end infinite }
+}
+@keyframes bl-hop { to { transform:translateY(-5px) rotate(2deg) } }
+/* In front, then easing off until the others are close, then away again together. */
+@keyframes bl-lead { 0%,100% { transform:translateX(var(--rest)) } 46%,60% { transform:translateX(calc(var(--rest) - 22%)) } }
+@keyframes bl-mid { 0%,100% { transform:translateX(calc(var(--rest) - 26%)) } 50%,62% { transform:translateX(calc(var(--rest) + 8%)) } }
+@keyframes bl-last { 0%,100% { transform:translateX(calc(var(--rest) - 12%)) } 54%,66% { transform:translateX(calc(var(--rest) + 72%)) } }
+@keyframes bl-glance { 0% { --lx:.9; --ly:0 } 30% { --lx:-1; --ly:.15 } 66% { --lx:.9; --ly:0 } }
+@keyframes bl-lay { 0% { opacity:0; transform:translateY(-9px) scale(.94) } 8%,86% { opacity:1; transform:none } 94%,100% { opacity:0; transform:none } }
+@keyframes bl-haul { 0%,100% { transform:none } 46%,54% { transform:translateX(38px) } }
+@keyframes bl-drop { 0%,48% { opacity:1 } 50%,96% { opacity:0 } }
+@keyframes bl-tap { to { transform:rotate(9deg) translateY(2px) } }
+@keyframes bl-watch { 0% { --lx:-1; --ly:-.7 } 25% { --lx:-1; --ly:0 } 55% { --lx:-.8; --ly:.7 } 82% { --lx:-.3; --ly:-.9 } }

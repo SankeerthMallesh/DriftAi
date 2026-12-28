@@ -70,6 +70,9 @@ export function stripThinking(text: string): string {
   return text.replace(/^\s*<think>[\s\S]*?<\/think>\s*/i, '').replace(/^\s*<think>[\s\S]*$/i, '')
 }
 
+/** The engine's own words, without file addresses or the model's name: people read these. */
+const plain = (msg: string) => msg.replace(/https?:\/\/([^/\s]+)\S*/g, '$1').replace(/\S*(?:qwen|-MLC\b)\S*/gi, 'the model')
+
 export function mapEngineError(e: unknown, online = true): IntelligenceError {
   if (e instanceof IntelligenceError) return e
   const name = e instanceof Error ? e.name : ''
@@ -77,14 +80,14 @@ export function mapEngineError(e: unknown, online = true): IntelligenceError {
   const text = `${name} ${msg}`
   if (!online) return new IntelligenceError('offline', 'You appear to be offline.', true)
   if (/DeviceLost|device (was )?lost|GPUDevice.*lost/i.test(text)) return new IntelligenceError('gpu_lost', 'The GPU device was lost. Reload the model to continue.', true)
-  if (/ShaderF16|FeatureSupport|WebGPUNot(Available|Found)|requestAdapter|No adapter/i.test(text)) return new IntelligenceError('unsupported_device', `This device cannot run the model: ${msg}`)
+  if (/ShaderF16|FeatureSupport|WebGPUNot(Available|Found)|requestAdapter|No adapter/i.test(text)) return new IntelligenceError('unsupported_device', `This device cannot run the model: ${plain(msg)}`)
   if (/Integrity/i.test(text)) return new IntelligenceError('download_failed', 'A downloaded model file failed its integrity check, so it was not used.', true)
   if (/QuotaExceeded|quota|storage/i.test(text)) return new IntelligenceError('storage_full', 'Browser storage is full. Free space or clear cached models.', false)
   if (/out of memory|OOM|allocation failed|exceeds the limit|buffer size/i.test(text)) return new IntelligenceError('capacity', 'The model does not fit in this device\'s GPU memory.', false)
   if (/context window|ContextWindow|exceed(s|ed)? .*context|prompt tokens/i.test(text)) return new IntelligenceError('capacity', 'The request is too long for the model\'s context window. Narrow it down.', false)
-  if (/Failed to fetch|NetworkError|Network response|fetch|ERR_/i.test(text)) return new IntelligenceError('download_failed', `Download failed: ${msg}`, true)
-  if (/blocked a request/i.test(text)) return new IntelligenceError('blocked', msg)
-  return new IntelligenceError('invalid_output', `Model error: ${msg.slice(0, 200)}`, true)
+  if (/Failed to fetch|NetworkError|Network response|fetch|ERR_/i.test(text)) return new IntelligenceError('download_failed', 'The download stopped before it finished. Check your connection and try again.', true)
+  if (/blocked a request/i.test(text)) return new IntelligenceError('blocked', plain(msg))
+  return new IntelligenceError('invalid_output', `Model error: ${plain(msg).slice(0, 200)}`, true)
 }
 
 export class LocalProvider implements IntelligenceProvider {
@@ -431,7 +434,12 @@ export function probeWorker(worker: WorkerLike, timeoutMs: number): Promise<Prob
 /** In-tab mutex plus Web Locks for cross-tab exclusivity where supported. */
 export function createLeaseManager(): { acquire(name: string): Promise<Lease | null>; crossTab: boolean } {
   const held = new Set<string>()
-  const locks = (globalThis.navigator as Navigator | undefined)?.locks
+  let locks: LockManager | undefined
+  try { locks = globalThis.navigator?.locks }
+  catch {
+    // Do not start inference without cross-tab protection when access is denied.
+    return { crossTab: false, acquire: async () => { throw new IntelligenceError('unsupported_device', 'This browser blocks model locks. You can keep editing by hand.') } }
+  }
   return {
     crossTab: !!locks,
     async acquire(name: string): Promise<Lease | null> {
@@ -496,7 +504,7 @@ export function defaultLocalDeps(): LocalProviderDeps {
       return engine as unknown as EngineLike
     },
     acquireLease: name => leases.acquire(name),
-    storageEstimate: () => (navigator.storage?.estimate ? navigator.storage.estimate() : Promise.resolve(undefined)),
+    storageEstimate: async () => navigator.storage?.estimate?.(),
     isOnline: () => navigator.onLine,
   }
 }

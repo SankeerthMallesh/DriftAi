@@ -1,0 +1,17 @@
+#root .blank-site{display:grid;gap:16px;min-width:0;text-align:left;font-size:14px;line-height:1.45;letter-spacing:normal}
+#root .blank-site p{color:var(--soft);text-wrap:pretty}
+#root .blank-site fieldset{min-width:0;padding:14px;border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--raised) 52%,transparent)}
+#root .blank-site legend{font-weight:600;font-size:15px;color:var(--ink);padding-inline:6px}
+#root .blank-site label{display:block;margin-top:10px;color:var(--soft);min-width:0;flex:1}
+#root .blank-site :is(input,select,textarea){display:block;width:100%;min-height:44px;margin-top:5px;padding:10px;border:1px solid var(--rail);border-radius:11px;font-size:16px;background:var(--panel);color:var(--ink);resize:vertical}
+#root .blank-site .blank-pair,#root .section-actions{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+#root .blank-site .blank-pair label{min-width:104px}
+#root .blank-site button,#root .website-methods button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--rail);border-radius:13px;color:var(--ink);min-height:44px;font-size:14px;font-weight:550;line-height:1.3;padding:8px 12px;cursor:pointer}
+#root .blank-site button:enabled:hover,#root .website-methods button:hover{background:var(--raised)}
+#root .blank-site button:disabled{opacity:.4;cursor:default}
+#root .blank-site button[type=submit],#root .website-methods .primary-method{background:var(--ink);color:var(--bg);border-color:transparent}
+#root .blank-site button[type=submit]:hover,#root .website-methods .primary-method:hover{opacity:.89}
+#root .blank-site .use-brief{border:0;padding-inline:0;text-align:left;text-decoration:underline;text-underline-offset:3px}
+#root .blank-site p[role=alert]{color:var(--bad)}
+#root .blank-site .section-actions{gap:4px}
+#root .blank-site .section-actions button{min-width:44px}

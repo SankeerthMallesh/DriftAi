@@ -1,0 +1,55 @@
+/*
+ * Finishing touches for the public pages. Colours, sizes and shadows come from the tokens in horizon.css.
+ * The long gradients are the same fade in small eased steps: a plain one stops with a visible edge.
+ */
+
+/* One left edge for every section, the navigation, the footer and the guide */
+@media(max-width:720px){
+ #root :is(.drift-home,.guidebook,.signin){--pad:16px}
+ #root .drift-home .free-launch .home-intro,#root .signin .access{padding-inline:var(--pad)}
+}
+#root .drift-home .home-nav .home-nav-inner{padding-inline:var(--pad)}
+#root .guidebook{padding-inline:var(--pad)}
+#root .guidebook :is(header,main){max-width:1160px}
+#root .signin .access :is(header,.back-home){width:min(384px,100%);justify-self:center}
+
+/* Highlights stick out, so the words keep that edge */
+#root .guidebook nav :is(button,small){margin-inline:-14px}
+#root .guidebook nav small{padding-inline:14px}
+#root .guidebook nav .guide-swap{border-radius:11px;border-top:0;padding-top:0;margin-top:14px}
+#root :is(.questions,.guidebook) summary{position:relative;z-index:0}
+#root :is(.questions,.guidebook) summary:before{content:'';position:absolute;z-index:-1;inset:4px -14px;border-radius:12px;background:var(--raised);opacity:0}
+@media(prefers-reduced-motion:no-preference){#root :is(.questions,.guidebook) summary:before{transition:opacity .16s}}
+@media(hover:hover) and (pointer:fine){#root :is(.questions,.guidebook) summary:hover:before{opacity:.72}}
+
+/* Small words are never thin, and never smaller than 12px */
+#root :is(.talk-note,.crew-role,.signin small,.signin-divider,.guidebook label,.home-section-heading p){font-weight:500}
+#root .home-section-heading p{text-wrap:balance}
+
+/* A button is one line */
+#root :is(.drift-home,.guidebook,.signin) :is(.home-primary,.home-text-button,.team-link,.open-team,.guide-go,.crew-chat,.demo-door,.back-home,.orbit-path a,.orbit-path button,.home-nav a,.home-nav button),#root .m-contact button{white-space:nowrap}
+
+/* Zeros in formulas and figures can't be read as the letter O */
+:is(pre,code,kbd,samp),#root .num{font-variant-numeric:tabular-nums slashed-zero}
+
+/* Quote marks hang outside the text they belong to */
+:is(h1,h2,h3,p,blockquote,li){hanging-punctuation:first last}
+.fd-panel blockquote{position:relative;padding-inline:14px 0}
+.fd-panel blockquote:before{content:'\201c';content:'\201c' / '';position:absolute;left:0;color:var(--accent);font-weight:600}
+
+/* Full screens use the small viewport height, so nothing jumps when a phone hides its address bar */
+#root :is(.drift-home,.guidebook,.signin,.tour-login){min-height:100svh}
+
+/* Eased fades */
+.m-aurora i{background:radial-gradient(closest-side,var(--c) 0%,color-mix(in srgb,var(--c) 74%,transparent) 19%,color-mix(in srgb,var(--c) 54%,transparent) 34%,color-mix(in srgb,var(--c) 38%,transparent) 47%,color-mix(in srgb,var(--c) 28%,transparent) 56.5%,color-mix(in srgb,var(--c) 19%,transparent) 65%,color-mix(in srgb,var(--c) 13%,transparent) 73%,color-mix(in srgb,var(--c) 7.5%,transparent) 80%,color-mix(in srgb,var(--c) 4%,transparent) 86%,color-mix(in srgb,var(--c) 2%,transparent) 91%,color-mix(in srgb,var(--c) 0.8%,transparent) 95%,transparent 100%)}
+.cosmos:after{background:var(--dot-sheet),linear-gradient(transparent 60%,color-mix(in srgb,var(--bg) 0.8%,transparent) 62%,color-mix(in srgb,var(--bg) 2%,transparent) 63.6%,color-mix(in srgb,var(--bg) 4%,transparent) 65.6%,color-mix(in srgb,var(--bg) 7.5%,transparent) 68%,color-mix(in srgb,var(--bg) 13%,transparent) 70.8%,color-mix(in srgb,var(--bg) 19%,transparent) 74%,color-mix(in srgb,var(--bg) 28%,transparent) 77.4%,color-mix(in srgb,var(--bg) 38%,transparent) 81.2%,color-mix(in srgb,var(--bg) 54%,transparent) 86.4%,color-mix(in srgb,var(--bg) 74%,transparent) 92.4%,var(--bg) 100%)}
+
+/* Each part has its own colour, on the same navy base */
+
+/* Depth: a soft light behind each character and card, a lit top edge, a shadow in the page's own navy */
+
+/* The moving grid goes on behind the characters, then fades before the cards */
+
+/* Dark: the section melts into the page. Light: it is a rounded panel lying on it. */
+
+/* The moving light stays behind the characters and words */

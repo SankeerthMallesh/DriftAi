@@ -7,7 +7,7 @@ import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
-const scanDirs = ['src/intelligence', 'server/intelligence', 'server/auth', 'functions/api']
+const scanDirs = ['src/intelligence', 'server/intelligence', 'server/auth', 'server/connect', 'server/saved', 'functions/api']
 const FORBIDDEN = [
   [/\bopenai\b/i, 'OpenAI'],
   [/anthropic/i, 'Anthropic'],
@@ -29,6 +29,8 @@ const FORBIDDEN = [
 const FREE_PLAN_ADAPTERS = {
   'server/intelligence/groqFree.js': { allowed: ['OpenAI', 'hosted inference provider', 'API key or token use'], must: [/DRIFT_GROQ_NO_CARD_CONFIRMED/, /status === 429/, /GROQ_FREE_KEY/], hosts: ['https://api.groq.com', 'https://drift-cloud-limit.invalid'] },
   'server/intelligence/geminiFree.js': { allowed: ['Gemini', 'API key or token use'], must: [/DRIFT_GEMINI_NO_BILLING_CONFIRMED/, /status === 429/, /GEMINI_FREE_KEY/], hosts: ['https://generativelanguage.googleapis.com'] },
+  // Not a model: the person's own Notion or Google Calendar, read with the key they granted. No other host.
+  'server/connect/providers.js': { allowed: ['API key or token use'], must: [/DRIFT_NOTION_CLIENT_SECRET/, /DRIFT_GOOGLE_CALENDAR_CLIENT_SECRET/], hosts: ['https://api.notion.com', 'https://accounts.google.com', 'https://oauth2.googleapis.com', 'https://www.googleapis.com'] },
 }
 const PAID_PACKAGES = /^(openai|@anthropic-ai\/.*|@google\/generative-ai|@google\/genai|ai|@ai-sdk\/.*|groq-sdk|cohere-ai|@mistralai\/.*|replicate|together-ai)$/
 
@@ -44,8 +46,8 @@ function walk(dir) {
     const p = join(dir, name)
     if (statSync(p).isDirectory()) walk(p)
     else if (/\.(ts|tsx|js|mjs)$/.test(name)) {
-      // Two reviewed Workers AI models carry their maker's name in the id. Only these exact ids pass.
-      const text = readFileSync(p, 'utf8').replace(/@cf\/openai\/gpt-oss-(?:20b|120b)(?![\w-])/g, '@cf/reviewed-free-model')
+      // Three reviewed free Workers AI models carry their maker's name in the id. Only these exact ids pass.
+      const text = readFileSync(p, 'utf8').replace(/@cf\/openai\/(?:gpt-oss-(?:20b|120b)|whisper-large-v3-turbo)(?![\w-])/g, '@cf/reviewed-free-model')
       const rel = relative(root, p).split('\\').join('/')
       const adapter = FREE_PLAN_ADAPTERS[rel]
       for (const [re, label] of FORBIDDEN) if (re.test(text) && !(adapter && adapter.allowed.includes(label))) problems.push(`${rel}: ${label}`)

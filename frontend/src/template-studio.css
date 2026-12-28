@@ -6,7 +6,7 @@
 #root .free-launch .team-link{display:inline-flex;gap:7px;align-items:center;min-height:44px;color:var(--ink);font-size:14px;font-weight:550}
 #root .free-launch .team-link:hover{text-decoration:underline;text-underline-offset:4px}
 #root .home-hero .free-launch .tpl-picker{width:min(100%,700px);margin:clamp(22px,3.8vh,40px) auto 0;scroll-margin-top:94px;color:var(--ink);--petal:color-mix(in srgb,var(--orchid) 60%,var(--accent));--tint:color-mix(in srgb,var(--petal) 12%,var(--panel))}
-#root .tpl-picker :focus-visible,#root .tpl-picker:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#root .tpl-picker :focus-visible,#root .tpl-picker:focus-visible{outline:0;box-shadow:var(--focus-glow)}
 #root .tpl-picker :is(button,a,select){cursor:pointer;touch-action:manipulation}
 #root .tpl-picker button:disabled{opacity:.46;cursor:default}
 #root .talk-box{padding:14px 15px 13px 22px;background:linear-gradient(134deg,color-mix(in srgb,var(--raised) 80%,transparent),var(--glass));backdrop-filter:blur(24px);border-radius:26px;box-shadow:0 15px 52px #09072921,0 2px 7px #09072910,inset 0 1px #ffffff10;border:1px solid color-mix(in srgb,var(--petal) 32%,var(--rim));text-align:left}
@@ -46,6 +46,8 @@ body:has(dialog.talk[open]){overflow:hidden}
 #root .talk-tools a.talk-open{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line,currentColor)}
 #root .talk-tools a.talk-open:hover{background:var(--raised)}
 #root .talk-tools button:enabled:hover{background:var(--raised)}
+#root .talk-tools .talk-design{padding:0 12px;box-shadow:inset 0 0 0 1px var(--line);margin-right:4px}
+#root .talk-tools .talk-design[aria-expanded=true]{background:var(--tint)}
 #root .talk-switch,#root .talk-latest{display:none}
 #root .talk-feed{grid-area:log;padding:22px clamp(16px,1.6vw,30px) 10px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 #root .talk-feed:focus-visible{outline-offset:-3px}
@@ -78,7 +80,7 @@ body:has(dialog.talk[open]){overflow:hidden}
 #root .talk .talk-box{background:var(--raised);border-radius:20px;padding:9px 11px 8px 15px;box-shadow:none;border-color:var(--line)}
 #root .talk .talk-box:focus-within{border-color:var(--petal)}
 #root .talk-fields{position:relative;min-height:44px;color:var(--soft);gap:6px}
-#root .talk-fields:focus-within{outline:2px solid var(--accent)}
+#root .talk-fields:focus-within{outline:0;box-shadow:var(--focus-glow)}
 #root .talk-fields select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px}
 #root .talk-target{font-size:14px;color:var(--accent);padding:6px 3px;min-height:38px}
 #root .talk-hints{margin-bottom:10px;flex-wrap:wrap}
@@ -152,28 +154,14 @@ body:has(dialog.talk[open]){overflow:hidden}
 
 /* Drift Intelligence (on-device AI) controls — only rendered in builds with the feature on. */
 #root .drift-ai-link{display:inline;min-height:0;padding:0;font:inherit;color:var(--accent);text-decoration:underline;text-underline-offset:3px;background:none;border:0;cursor:pointer}
-#root .drift-ai-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
-#root .talk .drift-ai-panel{max-height:max(140px,min(62dvh,600px,calc(94dvh - 370px)));overflow:auto;margin:0 0 10px;text-align:left}
-@media(max-height:560px){#root .talk .drift-ai-panel{max-height:max(110px,calc(100dvh - 210px))}}
+#root .drift-ai-link:focus-visible{outline:0;box-shadow:var(--focus-glow);border-radius:4px}
+#root .talk .drift-ai-panel{max-height:min(46vh,420px);overflow:auto;margin:0 0 10px;text-align:left}
 #root .drift-ai-ready{font-size:13px;color:var(--soft);margin:8px 2px 0}
 #root .drift-ai-cloud{border:1px solid var(--line,#d9d9d9);border-radius:12px;padding:12px 14px;margin:0 0 10px}
 #root .drift-ai-cloud p{margin:0 0 8px;font-size:14px}
 #root .drift-ai-cloud .drift-ai-note{font-size:13px;color:var(--soft)}
-#root .drift-ai-cloud-on{min-height:44px;padding:0 18px;border-radius:999px;font-weight:600;cursor:pointer;background:var(--ink);color:var(--bg)}
+#root .drift-ai-cloud-on{min-height:44px;padding:0 16px;border-radius:999px;font-weight:600;cursor:pointer}
 #root .drift-ai-or{font-size:13px;color:var(--soft);margin:10px 0 0}
-#root .drift-ai-models .drift-ai-or{margin:12px 0 0}
-#root .tpl-picker .drift-ai-cloud-on:disabled{opacity:.5;cursor:not-allowed}
-#root .drift-ai-link[aria-disabled="true"]{opacity:.6;cursor:default;text-decoration:none}
-#root .drift-ai-now{font-size:13px;color:var(--soft);margin:0 0 8px;text-align:left}
-#root .talk-left{display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
-#root .drift-ai-list{display:grid;gap:6px;min-width:0;margin:0 0 10px;padding:0;border:0}
-#root .drift-ai-list label{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;padding:7px 10px;border:1px solid var(--line,#d9d9d9);border-radius:10px;font-size:13px;line-height:1.45;color:var(--soft);cursor:pointer}
-#root .drift-ai-list label:has(input:checked){border-color:var(--accent)}
-#root .drift-ai-list label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
-#root .drift-ai-list label[data-off]{opacity:.6;cursor:not-allowed}
-#root .drift-ai-list input{width:16px;height:16px;margin:2px 0 0;accent-color:var(--accent)}
-#root .drift-ai-list strong{font-size:14px;color:var(--ink)}
-#root .drift-ai-list em{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* Drift's questions before the first draft */
 #root .talk-questions{display:grid;gap:14px;margin-top:12px}
@@ -184,10 +172,217 @@ body:has(dialog.talk[open]){overflow:hidden}
 #root .talk-chips button{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:13px;padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:transparent;color:inherit;cursor:pointer;transition:background-color .15s ease,border-color .15s ease}
 #root .talk-chips button:hover{border-color:rgba(255,255,255,.4)}
 #root .talk-chips button[aria-pressed=true]{background:#e9e6ff;color:#1b1840;border-color:#e9e6ff}
-#root .talk-chips button:focus-visible,#root .talk-questions input:focus-visible,#root .talk-q-actions button:focus-visible{outline:2px solid #a8a0ff;outline-offset:2px}
+#root .talk-chips button:focus-visible,#root .talk-questions input:focus-visible,#root .talk-q-actions button:focus-visible{outline:0;box-shadow:var(--focus-glow)}
 #root .talk-questions input{font:inherit;font-size:13px;padding:8px 11px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.18);color:inherit;min-width:0}
 #root .talk-q-actions{display:flex;flex-wrap:wrap;gap:8px}
 #root .talk-q-build,#root .talk-q-skip{font:inherit;font-size:14px;font-weight:600;padding:9px 16px;border-radius:999px;cursor:pointer;border:1px solid transparent}
 #root .talk-q-build{background:#fff;color:#14122b}
 #root .talk-q-skip{background:transparent;color:inherit;border-color:rgba(255,255,255,.22)}
 @media (prefers-reduced-motion:reduce){#root .talk-chips button{transition:none}}
+/* Gallery of real, clickable local examples */
+#root .free-launch .talk-prompts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px auto 0}
+#root .free-launch .talk-prompts button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 6px;align-items:center;text-align:left;min-width:0;padding:6px 6px 12px;border-radius:16px;overflow:hidden;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+#root .free-launch .talk-prompts img{grid-column:1/-1;width:100%;height:100px;border-radius:10px;object-fit:cover}
+#root .free-launch .talk-prompts svg{margin-right:7px}
+#root .free-launch .talk-prompts button:hover{transform:translateY(-3px);box-shadow:0 12px 30px #050a1c4d}
+@media(max-width:520px){#root .free-launch .talk-prompts{gap:7px}#root .free-launch .talk-prompts button{font-size:12px;padding:5px 5px 10px;gap:7px 3px;border-radius:12px}#root .free-launch .talk-prompts img{height:64px;border-radius:8px}#root .free-launch .talk-prompts svg{margin-right:3px}}
+@media(prefers-reduced-motion:reduce){#root .free-launch .talk-prompts button{transition:none}}
+/* Keep focus visible on the composer rather than inside the text area. */
+#root .tpl-picker .talk-box textarea:focus-visible{outline:none}
+#root .tpl-picker .talk-box{transition:transform 220ms cubic-bezier(.2,.8,.2,1),border-color 220ms ease,box-shadow 260ms ease}
+#root .tpl-picker .talk-box:has(textarea:focus-visible){outline:none;border-color:color-mix(in srgb,var(--accent) 68%,var(--line));box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 38%,transparent),0 12px 32px -14px color-mix(in srgb,var(--accent) 55%,transparent),0 5px 14px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.12);transform:translateY(-2px)}
+#root .tpl-picker .talk-box:active,#root .tpl-picker .talk-box:has(textarea:focus-visible):active{transform:translateY(0) scale(.994)}
+@media (prefers-reduced-motion:reduce){#root .tpl-picker .talk-box{transition:none}#root .tpl-picker .talk-box:has(textarea:focus-visible),#root .tpl-picker .talk-box:active,#root .tpl-picker .talk-box:has(textarea:focus-visible):active{transform:none}}
+@media (forced-colors:active){#root .tpl-picker .talk-box:has(textarea:focus-visible){outline:2px solid Highlight;outline-offset:2px}}
+/* A quiet constellation in place of example cards. */
+#root .free-launch .site-constellation{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,620px);margin:28px auto 14px;padding:0;list-style:none;text-align:center;isolation:isolate}
+#root .free-launch .site-constellation::before{content:"";position:absolute;z-index:-1;top:23px;left:16.67%;right:16.67%;height:1px;background:linear-gradient(90deg,transparent,#8edaffaa,#c895ffdd,#8edaffaa,transparent);box-shadow:0 0 14px #bb8bff}
+#root .free-launch .site-constellation li{display:flex;flex-direction:column;align-items:center;min-width:0;gap:4px}
+#root .free-launch .site-constellation li span{display:grid;place-items:center;width:46px;height:46px;margin-bottom:5px;border:1px solid #d7c1ff99;border-radius:50%;color:#fff;font-size:21px;line-height:1;background:radial-gradient(circle at 32% 28%,#a991f5,#352477 70%,#151943);box-shadow:0 0 0 5px #b8a3ff12,0 0 24px #a46fff77,inset 0 0 12px #ffffff30}
+#root .free-launch .site-constellation strong{color:#f7f5ff;font-size:14px;letter-spacing:.02em}
+#root .free-launch .site-constellation small{color:#c9cbe9;font-size:12px;line-height:1.35}
+@media(max-width:480px){#root .free-launch .site-constellation{margin:22px auto 12px}#root .free-launch .site-constellation small{font-size:11px}#root .free-launch .site-constellation strong{font-size:13px}}
+@media(forced-colors:active){#root .free-launch .site-constellation li span{border:2px solid CanvasText;color:CanvasText}#root .free-launch .site-constellation strong,#root .free-launch .site-constellation small{color:CanvasText}}
+
+/* The host opens the shared conversation. Its identity never selects a recipient. */
+#root .home-nav .team-link {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px;
+  background:var(--ink); color:var(--bg); font-size:14px; line-height:1.2;
+  font-weight:600; border-radius:24px; padding:0 18px; white-space:nowrap;
+}
+#root .home-nav .team-link:hover{box-shadow:0 0 0 4px var(--haze)}
+#root .home-nav .mobile-account{display:none}
+#root .drift-home .free-launch .home-intro{min-height:min(82svh,920px);padding:clamp(46px,7vh,100px) 20px clamp(64px,11vh,128px)}
+#root .drift-home .free-launch .welcome{min-width:0}
+#root .free-launch .hero-guide{
+  position:relative; isolation:isolate; display:grid; place-items:center;
+  width:clamp(110px,16vh,148px); aspect-ratio:1; margin:0 auto 16px; border-radius:50%; cursor:pointer;
+}
+#root .hero-guide::before{
+  content:""; position:absolute; inset:-30%; pointer-events:none; z-index:-1;
+  background:radial-gradient(closest-side,rgba(163,146,255,.26),transparent);
+}
+#root .hero-guide>.drift-avatar{width:100%!important;height:100%!important;pointer-events:none}
+#root .hero-guide .guide-label{
+  pointer-events:none; position:absolute; top:24%; left:calc(100% + 14px); opacity:0;
+  color:var(--ink); font-size:13px; line-height:1.35; white-space:nowrap; background:var(--panel);
+  border:1px solid var(--rim); padding:8px 14px; border-radius:24px 24px 24px 5px;
+}
+@media(min-width:740px){#root .hero-guide:is(:hover,:focus-visible) .guide-label{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+  #root [data-still=false] .hero-guide :is(.drift-avatar,.guide-label){transition:transform .28s ease,opacity .18s ease}
+  #root [data-still=false] .hero-guide:is(:hover,:focus-visible) .drift-avatar{transform:translateY(-4px) rotate(-4deg)}
+}
+#root .drift-home .free-launch .home-lead{margin:14px auto 0}
+#root .drift-home .free-launch .tpl-picker{width:min(100%,696px);margin-top:clamp(22px,3.8vh,34px)}
+#root .tpl-picker .website-prompt{
+  position:relative; padding:14px 14px 12px 18px;
+  background:linear-gradient(130deg,color-mix(in srgb,var(--raised) 82%,transparent),color-mix(in srgb,var(--panel) 84%,transparent));
+  box-shadow:0 14px 48px #04061924,inset 0 1px 0 #ffffff15; border-radius:26px;
+}
+#root .website-prompt .talk-count{display:block;text-align:right;padding:0 4px 4px}
+#root .website-prompt .talk-sendrow{gap:4px}
+#root .website-prompt textarea{padding:6px 6px 10px;min-height:70px}
+#root .prompt-tools{display:flex;align-items:center;gap:4px;min-width:0}
+#root .prompt-tools button{
+  display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:0 10px;
+  min-height:44px; font-weight:500; color:var(--soft); border-radius:14px; font-size:14px; white-space:nowrap;
+}
+#root .prompt-tools button>svg{color:var(--petal);flex:none}
+#root .prompt-tools button:is(:hover,[aria-expanded=true],[aria-pressed=true]){background:var(--raised);color:var(--ink)}
+#root .prompt-tools .color-picker{
+  position:absolute; left:14px; bottom:66px; z-index:5; display:grid; gap:3px; grid-template-columns:1fr 1fr;
+  min-width:min(242px,calc(100% - 28px)); padding:7px; background:var(--panel); border:1px solid var(--rail);
+  box-shadow:0 12px 38px #04021c44; border-radius:19px;
+}
+#root .prompt-tools .color-picker button{justify-content:flex-start;font-size:14px;min-width:100px}
+#root .prompt-tools .color-picker button[aria-pressed=true]{background:var(--tint)}
+#root .color-swatch{width:15px;height:15px;border:1px solid #ffffff77;border-radius:50%;background:linear-gradient(130deg,#b3cafb 50%,#344075 50%)}
+#root .color-swatch.violet{background:linear-gradient(130deg,#d7b9ff 50%,#8b5ddd 50%)}
+#root .color-swatch.blue{background:linear-gradient(130deg,#98d8ff 50%,#2666e5 50%)}
+#root .color-swatch.light{background:linear-gradient(130deg,#fff 50%,#cbd2e6 50%);border-color:#9caccc}
+#root .prompt-tools .idea-short{display:none}
+#root .studio-caption{display:flex;align-items:center;justify-content:center;gap:7px 14px;flex-wrap:wrap;margin:14px auto 0}
+#root .studio-caption :is(.talk-note,.talk-return){margin:0;font-size:13px;min-height:0}
+#root .studio-caption .talk-return{min-height:36px;color:var(--ink)}
+#root .free-launch .preview-offline{margin:3px auto 0;font-size:12px;line-height:1.5;color:var(--soft)}
+#root .preview-offline button{min-height:34px;text-decoration:underline;text-underline-offset:3px;margin-left:4px}
+#root .talk-feed{position:relative}
+#root .method-options{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+#root .website-methods button[aria-pressed=true]{background:var(--tint);border-color:var(--petal)}
+#root .website-methods{margin-bottom:20px}
+#root .talk .talk-target{max-width:100%;overflow-wrap:anywhere}
+@media(max-width:720px){
+  #root .drift-home .home-nav .team-link{font-size:13px;min-height:42px;padding:0 13px;gap:6px}
+  #root .drift-home .home-nav-actions .home-signin{display:none}
+  #root .home-nav .mobile-account{display:flex}
+  #root .drift-home .free-launch .home-intro{padding:68px 15px 82px;min-height:84svh}
+  #root .free-launch .hero-guide{width:clamp(100px,15vh,124px);margin-bottom:18px}
+  #root .drift-home .free-launch .home-lead{font-size:16px;margin:13px auto 0}
+  #root .tpl-picker .website-prompt{padding:12px 10px 9px;border-radius:23px}
+  #root .website-prompt textarea{padding:5px 7px}
+  #root .prompt-tools .idea-wide{display:none}
+  #root .prompt-tools .idea-short{display:inline}
+  #root .prompt-tools button{font-size:13px;gap:5px;padding-inline:7px}
+  #root .prompt-tools{gap:1px}
+}
+@media(max-width:375px){
+  #root .drift-home .home-nav .team-link svg{display:none}
+  #root .prompt-tools button{padding-inline:5px;gap:4px;font-size:12px}
+  #root .prompt-tools button>svg{width:15px}
+  #root .drift-home .free-launch .welcome h1{font-size:clamp(28px,9vw,34px)}
+}
+@media(max-width:350px){
+  #root .drift-home .home-nav .team-link{padding-inline:9px}
+  #root .prompt-tools>button:first-child>span{display:none}
+  #root .prompt-tools>button:first-child{min-width:40px}
+}
+#root .talk[open][data-preview=false] .talk-title>span+span{display:inline}
+#root .talk[open][data-preview=false] header .talk-tools button:not(.talk-close){display:none}
+#root .talk .talk-size{min-width:0}
+#root .talk .talk-bar{min-width:0}
+#root .talk .talk-bar .talk-tools{gap:4px}
+#root .talk .talk-bar .talk-tools :is(a,button){margin:0}
+@media(max-width:625px),(min-width:861px) and (max-width:1050px){
+  #root .talk .talk-tools .talk-design span,#root .talk .talk-bar .talk-tools a span{display:none}
+  #root .talk .talk-bar .talk-tools :is(a,button){width:44px;padding:0}
+}
+@media(max-width:380px){
+  #root .talk .talk-bar select{font-size:14px;padding-left:0;text-overflow:ellipsis}
+  #root .talk .talk-bar .talk-size svg:first-child{display:none}
+}
+
+
+/* Model choices share the conversation's scrolling area, including on small screens. */
+#root .website-picker{margin:12px 0 18px;min-width:0;overflow-wrap:anywhere;text-align:left}
+#root .website-picker:focus-visible{outline:0;box-shadow:var(--focus-glow);border-radius:14px}
+#root .website-picker .picker-top,#root .website-status{display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+#root .picker-top{margin-bottom:10px}
+#root .picker-current{font-size:13px;color:var(--soft);margin:0 0 12px}
+#root .website-picker :is(.picker-top,.picker-current) button,#root .website-status .model-trigger{background:transparent;color:var(--ink);font-size:13px;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+#root .website-status{justify-content:center;line-height:1.3;padding-top:4px}
+#root .website-status #talk-disclosure{margin:0;display:block;min-width:0;flex:1 1 160px;overflow-wrap:anywhere}
+#root .website-status .model-trigger{flex:none}
+#root .website-picker .drift-ai-cloud-on{background:var(--ink);color:var(--panel);padding:9px 16px;white-space:normal;max-width:100%}
+#root .website-picker .drift-ai-cloud-on:disabled{opacity:.55;cursor:not-allowed}
+#root .website-picker .drift-ai-list{display:grid;gap:7px;min-width:0;margin:0 0 10px;padding:0;border:0}
+#root .website-picker .drift-ai-list label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;min-height:44px;padding:10px;border:1px solid var(--line);border-radius:12px;font-size:13px;cursor:pointer}
+#root .website-picker .drift-ai-list label:has(input:checked){border-color:var(--petal);background:var(--tint)}
+#root .website-picker .drift-ai-list label:has(input:focus-visible){outline:0;box-shadow:var(--focus-glow)}
+#root .website-picker .drift-ai-list label[data-off]{color:var(--soft);cursor:not-allowed}
+#root .website-picker .drift-ai-list input{width:16px;height:16px;margin:2px 0 0;accent-color:var(--petal)}
+#root .website-picker .drift-ai-list em{font-style:normal;font-variant-numeric:tabular-nums}
+#root .website-picker .drift-ai-list strong{font-size:14px}
+#root .website-picker .drift-ai-panel{max-height:none;overflow:visible}
+
+/* The save affordance stays in the composer on narrow screens and never
+   occupies the preview toolbar. Keep the conversation scrollable at zoom. */
+#root .browser-project {
+  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 12px;
+  font-size:13px;line-height:1.4;letter-spacing:normal;color:var(--soft);
+  min-width:0;max-width:100%;overflow-wrap:anywhere;text-align:center
+}
+#root .studio-caption .browser-project {
+  flex:0 1 100%;background:var(--glass);border:1px solid var(--rim);padding:8px 14px;border-radius:18px
+}
+#root .talk footer {max-height:52dvh;overflow-y:auto;overscroll-behavior:contain}
+#root .talk .browser-project {border-top:1px solid var(--line);margin-top:6px;padding:4px}
+#root .browser-project p {margin:0;font:inherit;color:var(--ink);min-width:0}
+#root .browser-project p svg {display:inline;vertical-align:-3px;margin-right:6px;color:var(--petal)}
+#root .browser-project button,#root .browser-project summary {
+  font:inherit;display:inline-flex;align-items:center;justify-content:center;
+  min-height:44px;gap:6px;color:var(--ink);cursor:pointer;border-radius:12px;text-underline-offset:4px
+}
+#root .browser-project button:hover,#root .browser-project summary:hover {text-decoration:underline}
+#root .browser-project .project-action {background:var(--tint);padding:6px 13px;font-weight:600;border:1px solid var(--rim)}
+#root .browser-project .project-clear {text-decoration:underline}
+#root .browser-project summary {color:var(--soft);text-decoration:underline}
+#root .browser-project details span {display:block;margin:0 4px 6px}
+#root .browser-project :focus-visible {outline:0;box-shadow:var(--focus-glow)}
+@media(max-height:520px) {
+  #root .talk footer:has(.browser-project) {max-height:43dvh}
+}
+
+/* The first-draft choice and tier stay next to the composer, not in a blocking screen. */
+#root .talk-tier{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:5px 0;font-size:12px;color:var(--soft)}
+#root .talk-tier label{display:flex;align-items:center;gap:7px}
+#root .talk-tier select,#root .talk-tier button{max-width:100%;min-height:44px;color:var(--ink);border:1px solid var(--line);border-radius:10px;background:var(--raised);padding:5px 10px}
+#root .talk-q-step{font-size:12px;color:var(--soft);margin:0}
+#root .talk-questions fieldset{background:var(--raised);border:1px solid var(--line);padding:13px;border-radius:14px}
+#root .talk-chips button{min-height:44px;border:1px solid var(--line);border-radius:10px}
+#root .talk-chips button[aria-pressed=true]{background:var(--tint);border-color:var(--petal);color:var(--ink)}
+#root .talk-questions input{min-height:44px;background:var(--bg);border-color:var(--line)}
+#root .talk-q-actions button{min-height:44px}
+#root .talk-loading .wa-stage,#root .talk-loading .wa-stage div{height:auto;width:auto;max-width:100%;display:grid;overflow:visible;background:initial;border-radius:initial}
+#root .talk-loading .wa-stage div::before{display:none}
+#root .talk-loading .wa-stage .wa-page{background:var(--raised);border-radius:18px;overflow:hidden}
+#root .talk-loading .wa-stage .wa-top{display:flex}
+#root .talk-loading .wa-stage .wa-letters{display:flex;overflow:hidden}
+#root .talk-loading .wa-stage .wa-pieces{display:grid}
+#root .talk-loading .wa-stage svg{display:block;color:inherit}
+#root .talk-loading .wa-stage{margin:auto}
+
+#root .website-picker .setup-recovery { padding:14px; border:1px solid var(--line); border-radius:12px; overflow-wrap:anywhere }
+#root .website-picker .setup-recovery p { margin:0 0 8px; line-height:1.5 }
+#root .website-picker .setup-recovery button { min-height:44px; padding:8px 14px; border-radius:10px; background:var(--ink); color:var(--panel) }
+#root .website-picker .setup-recovery button:focus-visible { outline:2px solid currentColor; outline-offset:-5px }

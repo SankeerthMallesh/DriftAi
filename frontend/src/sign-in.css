@@ -15,7 +15,7 @@
 .google-slot{min-height:61px}
 /* Clip the GIS medium iframe padding while retaining the button. */
 .google-slot>div{transform:scale(1.375);transform-origin:top left}.google-slot iframe{clip-path:inset(6px 10px round 8px)}
-.google-slot:focus-within{outline:2px solid #8faaff;outline-offset:3px;border-radius:8px}
+.google-slot:focus-within{outline:0;box-shadow:var(--focus-glow);border-radius:8px}
 .signin-locked,.demo-door{display:flex;align-items:center;justify-content:center;gap:12px;border-radius:14px;width:100%;padding:14px 15px;font-weight:540;line-height:1.4}
 .signin-locked{background:var(--raised);border:1px solid var(--line);font-size:14px}
 .signin-locked svg{flex:none}

@@ -1,7 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useSyncExternalStore } from 'react'
 import { useAuth } from './auth'
 import type { Bot, BotId } from './types'
-import { botSvg } from './botArt.ts'
+import { botSvg, EYES, EYEWEAR, HATS, NECKWEAR, SHAPES, TEXTURES } from './botArt.ts'
+import type { Parts } from './botArt.ts'
+import { ADVISORS, cleanName } from './advisors.ts'
 import { follow } from './botLook.ts'
 import './bot-avatar.css'
 
@@ -9,7 +11,8 @@ import './bot-avatar.css'
 const team = ['finance_bot','analyst_bot','marketing_bot','ops_bot','risk_bot','supply_chain_bot','cx_bot','cfo_bot'] as const satisfies readonly BotId[]
 export const ornaments = ['none','star','bow','crown'] as const
 export type Ornament = typeof ornaments[number]
-export interface AvatarSettings { hue:number | null; accessory:Ornament }
+/** A saved look. Anything left out stays as the advisor was drawn. */
+export interface AvatarSettings extends Partial<Parts> { hue:number | null; accessory:Ornament; name?:string }
 export type TeamLooks = Partial<Record<BotId,AvatarSettings>>
 export const original: AvatarSettings = { hue:null, accessory:'none' }
 const CHANGE = 'drift-team-looks-change'
@@ -21,6 +24,17 @@ function subscribe(update:()=>void) {
     window.removeEventListener('storage',update)
   }
 }
+const isHue=(v:unknown):v is number => Number.isInteger(v) && (v as number)>=0 && (v as number)<=359
+const LISTS={shape:SHAPES,texture:TEXTURES,eyes:EYES,eyewear:EYEWEAR,hat:HATS,neck:NECKWEAR} as const
+/** Only values from Drift's own lists get through, so a saved look can never carry markup. */
+function readLook(item:Record<string,unknown>):AvatarSettings {
+  const look:Record<string,unknown>={hue:isHue(item.hue)?item.hue:null,accessory:ornaments.includes(item.accessory as Ornament)?item.accessory:'none'}
+  for(const [key,list] of Object.entries(LISTS))if((list as readonly unknown[]).includes(item[key]))look[key]=item[key]
+  if(isHue(item.trim))look.trim=item.trim
+  const name=cleanName(item.name)
+  if(name)look.name=name
+  return look as unknown as AvatarSettings
+}
 function decode(data:string|null):TeamLooks {
   const looks:TeamLooks = {}
   if (!data) return looks
@@ -29,10 +43,7 @@ function decode(data:string|null):TeamLooks {
     for (const id of team) {
       const item = values?.[id]
       if (!item) continue
-      looks[id] = {
-        hue:Number.isInteger(item.hue) && item.hue>=0 && item.hue<=359 ? item.hue : null,
-        accessory:ornaments.includes(item.accessory) ? item.accessory : 'none'
-      }
+      looks[id] = readLook(item)
     }
   } catch { /* Malformed style data must never prevent a conversation. */ }
   return looks
@@ -54,7 +65,8 @@ export function useTeamLooks() {
     localStorage.setItem(key,JSON.stringify(merged))
     window.dispatchEvent(new Event(CHANGE))
   }
-  return {looks,apply,sample:!account}
+  const nameOf=(id:BotId)=>looks[id]?.name ?? ADVISORS[id].name
+  return {looks,apply,nameOf,sample:!account}
 }
 
 export function Pin({kind}:{kind:Ornament}) {
@@ -82,9 +94,10 @@ export function Pin({kind}:{kind:Ornament}) {
 /** One advisor. `state="thinking"` makes it look up and sway while an answer is on its way. */
 export default function BotAvatar({bot,size=16,settings,state}:{bot:Bot;size?:number;settings?:AvatarSettings;state?:'thinking'}) {
   const {looks}=useTeamLooks()
-  const {hue,accessory}=settings ?? looks[bot.bot_id] ?? original
+  const {hue,accessory,name:_name,...parts}=settings ?? looks[bot.bot_id] ?? original
+  const partsKey=JSON.stringify(parts)
   const uid=useId()
-  const art=useMemo(()=>({__html:botSvg(bot.bot_id,uid,hue)}),[bot.bot_id,uid,hue])
+  const art=useMemo(()=>({__html:botSvg(bot.bot_id,uid,hue,JSON.parse(partsKey))}),[bot.bot_id,uid,hue,partsKey])
   const frame=useRef<HTMLSpanElement>(null)
   useEffect(()=>frame.current ? follow(frame.current) : undefined,[])
   return <span ref={frame} aria-hidden="true" className="drift-avatar drift-photo" data-specialist={bot.bot_id} data-state={state} data-roomy={size>=64?'':undefined} style={{width:size,height:size}}>

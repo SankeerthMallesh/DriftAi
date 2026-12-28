@@ -103,8 +103,8 @@ test('edit-mode grammar is no larger than the create grammar that worked on the 
   const s = JSON.parse(editMode)
   const edit = s.anyOf.find((k: any) => k.properties.kind.const === 'edit')
   const ops = edit.properties.operations.items.anyOf.map((o: any) => o.properties.op.const)
-  assert.deepEqual(ops, ['replaceText', 'setTheme', 'insertSection', 'moveSection', 'removeSection', 'setPhoto'])
-  const insert = edit.properties.operations.items.anyOf[2].properties.section
+  assert.deepEqual(ops, ['replaceText', 'setTheme', 'setLogo', 'insertSection', 'moveSection', 'removeSection', 'setPhoto'])
+  const insert = edit.properties.operations.items.anyOf.find((o: any) => o.properties.op.const === 'insertSection').properties.section
   assert.ok(insert.properties.kind.enum.includes('cta') && insert.properties.kind.enum.includes('hero'))
 })
 

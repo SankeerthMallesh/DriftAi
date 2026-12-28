@@ -1,16 +1,16 @@
 /* Horizon • Orbit and Studio. Ink and surfaces are paired across themes. */
 :root:root:root{
- --frame:1320px;--pad:clamp(20px,4.5vw,72px);--bg:#0c1325;--ink:#f6f8ff;--panel:#161f35;--raised:#222f4c;--line:#34415f;--rail:#647798;--soft:#c2cee7;--faint:#acbbd9;
+ --frame:1320px;--pad:clamp(20px,4.5vw,72px);--bg:#060a16;--ink:#f6f8ff;--panel:#0f1626;--raised:#19233a;--line:#2a3651;--rail:#5f7294;--soft:#c2cee7;--faint:#acbbd9;
  --accent:#9dc1ff;--orchid:#ceadff;--cta:#3460d3;--cta-ink:white;--bad:#ffaaa6;--warn:#ffd395;
- --glass:color-mix(in srgb,var(--panel) 82%,transparent);--space:#101d41;--light:#2c4480;--haze:#29395c;--nebula:#724580;--dots:#92affc24;--rim:#ffffff30;--shade:0 12px 28px #03081330,inset 0 1px #cddcff10;--lift:0 20px 64px #05091742,0 3px 8px #0711280f;--chart-a:var(--accent);--good:var(--accent);--sky:var(--accent);--peak:var(--accent);--plan-a:var(--accent);--plan-b:var(--orchid);--brand-accent:var(--accent);--good-bg:color-mix(in srgb,var(--accent) 13%,var(--panel));
- --surface-1:var(--panel);--surface-2:var(--raised);--surface-3:var(--haze);--back:var(--bg);--dot-sheet:radial-gradient(var(--dots) .85px, transparent 1px) 0 0/18px 18px;
+ --glass:color-mix(in srgb,var(--panel) 82%,transparent);--space:#091029;--light:#172652;--haze:#1a2540;--nebula:#3a2452;--dots:#92affc24;--rim:#ffffff30;--shade:0 12px 28px #03081330,inset 0 1px #cddcff10;--lift:0 20px 64px #05091742,0 3px 8px #0711280f;--chart-a:var(--accent);--good:var(--accent);--sky:var(--accent);--peak:var(--accent);--plan-a:var(--accent);--plan-b:var(--orchid);--brand-accent:var(--accent);--good-bg:color-mix(in srgb,var(--accent) 13%,var(--panel));
+ --shadow-rgb:3 8 19;--surface-1:var(--panel);--surface-2:var(--raised);--surface-3:var(--haze);--back:var(--bg);--dot-sheet:radial-gradient(var(--dots) .85px, transparent 1px) 0 0/18px 18px;
 }
 :root:root:root[data-theme=light]{
  color-scheme:light;--bg:#f6f8fe;--ink:#111c36;--panel:white;--raised:#edf2ff;--line:#d5deee;--rail:#8799bb;--soft:#405170;--faint:#506281;
  --accent:#234fbc;--orchid:#753db8;--bad:#ad2e43;--warn:#874608;
- --space:#b5d6ff;--light:#88baff;--haze:#d7e5ff;--nebula:#f7c5df;--dots:#536aa920;--rim:#ffffffce;--shade:0 7px 19px #2539650a,inset 0 1px #fff9;--lift:0 22px 54px #22397714,0 4px 9px #10255408;
+ --shadow-rgb:28 48 100;--space:#b5d6ff;--light:#88baff;--haze:#d7e5ff;--nebula:#f7c5df;--dots:#536aa920;--rim:#ffffffce;--shade:0 7px 19px #2539650a,inset 0 1px #fff9;--lift:0 22px 54px #22397714,0 4px 9px #10255408;
 }
-#root :is(button,a,input,summary):focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+#root :is(button,a,input,summary):focus-visible{outline:0;box-shadow:var(--focus-glow)}
 #root :is(button,a){-webkit-tap-highlight-color:transparent}
 #root .drift-home{background:var(--dot-sheet),var(--bg)}
 #root .home-main{max-width:none;width:100%;border:0;padding:0}
@@ -146,7 +146,7 @@
 .ask-heading p{font-size:14px;margin-top:6px}
 .ask-hub form,.ask-options,.ask-options button,.crew-tools{display:flex;align-items:center;gap:10px}
 .ask-hub form{background:var(--panel);border:1px solid var(--rim);padding:8px 9px 8px 19px;border-radius:20px;box-shadow:var(--lift)}
-#root .ask-hub form:focus-within{outline:3px solid var(--accent)}
+#root .ask-hub form:focus-within{outline:0;box-shadow:var(--focus-glow)}
 #root .ask-hub input{font-size:16px;min-width:0;flex:1;outline:none}
 .ask-hub input::placeholder{color:var(--faint)}
 .ask-hub form button{width:44px;height:44px;display:grid;place-items:center;background:var(--cta);color:white;border-radius:14px}
@@ -174,7 +174,9 @@
 .daybook time,.daybook small,.model-heading span{color:var(--soft);font-size:13px;font-weight:430}
 .model-heading{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;margin-top:10px}
 #root .save-state{display:flex;align-items:center;justify-content:flex-start;gap:4px 12px;border-radius:13px;padding:5px 13px;min-height:42px;border:1px solid var(--line);background:var(--panel);font-size:13px}
-#root .save-state button{margin-left:auto;font-weight:600;min-height:40px}
+#root .save-state button{font-weight:600;min-height:40px}
+#root .save-state span+button{margin-left:auto}
+#root .save-state button+button{margin-left:12px}
 #root .workspace-chat .workspace-mascot-greeting{display:flex;justify-content:center;margin:auto}
 #root .drift-workspace .workspace-chat-empty{background:radial-gradient(ellipse at top,var(--haze),var(--panel));text-align:center}
 #root .drift-workspace .workspace-chat .workspace-owner-message{border-radius:19px 19px 4px 19px;background:var(--raised);border:1px solid var(--line)}

@@ -41,6 +41,6 @@ const out = {
   apiUrl: /https:\/\/driftai-api\.fly\.dev/.test(all) ? 'https://driftai-api.fly.dev' : '',
   siteBuilder: files.some(f => /^SiteBuilder-/.test(f.name)),
   dictation: /blocked the microphone/.test(all),
-  hasDriftIntelligence: /Use free (on-device|Drift) AI/.test(all),
+  hasDriftIntelligence: /Use free (on-device|Drift) AI|Choose AI/.test(all) && /\/api\/intelligence\/ai/.test(all),
 }
 console.log(JSON.stringify(out))

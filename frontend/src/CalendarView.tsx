@@ -16,6 +16,7 @@ import {
 import { useMemo, useRef, useEffect, useState, type FormEvent, type KeyboardEvent } from 'react'
 import type { CalendarCategory, CalendarEvent, CalendarEventInput } from './types.ts'
 import { signed, usd } from './ui.tsx'
+import { waiting } from './account.ts'
 import './calendar.css'
 
 export const CATEGORY_META: Record<CalendarCategory, { label: string; dot: string; badge: string }> = {
@@ -43,10 +44,15 @@ interface CalendarViewProps {
   onUpdate: (id: string, input: CalendarEventInput) => void
   onDelete: (id: string) => void
   onBack: () => void
-  onClearAll?: () => void
+  /** Signed in on a site that can save to an account. */
+  account?: boolean
+  saving?: boolean
+  onSave?: () => void
+  onSignIn?: () => void
 }
 
-export default function CalendarView({ events, notice, onAdd, onUpdate, onDelete, onBack }: CalendarViewProps) {
+export default function CalendarView({ events, notice, onAdd, onUpdate, onDelete, onBack, account, saving, onSave, onSignIn }: CalendarViewProps) {
+  const unsaved = account ? waiting(events).length : 0
   const [today, setToday] = useState(() => new Date())
   useEffect(() => {
     const tick = window.setInterval(() => setToday(new Date()), 60_000)
@@ -204,7 +210,7 @@ export default function CalendarView({ events, notice, onAdd, onUpdate, onDelete
             {example?' · Legacy example':ev.source==='brief'?' · Brief reminder':ev.source==='simulator'?' · Price test':''}
           </span>
           {ev.notes && <small>{ev.notes}</small>}
-          <small>{ev.syncState==='confirmed'?'Server acknowledged':ev.syncState==='device'?'Local only':'Server save unconfirmed'}</small>
+          <small>{ev.syncState==='confirmed'?ev.unsure?'May already be deleted from your account':'Saved to your account':account&&!example?'Not saved to your account yet':'On this device only'}</small>
         </span>
         <span className="cal-value">{!cash?'Excluded':ev.amount===0?'Milestone':signed(ev.amount,usd)}</span>
       </button>
@@ -223,7 +229,7 @@ export default function CalendarView({ events, notice, onAdd, onUpdate, onDelete
       <div className="cal-intro">
         <div>
           <h1>Business Calendar</h1>
-          <p>Plan cash flow and follow up on decisions. Entries are scheduled amounts in USD.</p>
+          <p>Plan cash flow and follow up on decisions. Entries are scheduled amounts in USD. {account?'They’re saved to your Drift account, stored with Cloudflare, until you delete them.':'They stay in this browser.'}</p>
         </div>
         <div className="cal-switch" role="group" aria-label="Calendar view">
           <button aria-pressed={view==='month'} onClick={()=>setView('month')}><CalendarIcon size={16}/>Month</button>
@@ -231,8 +237,8 @@ export default function CalendarView({ events, notice, onAdd, onUpdate, onDelete
         </div>
       </div>
       <div role="status" className="cal-notices">
-        {notice && <p>{notice.startsWith('Saved on this device.') ? 'Server save unconfirmed. Keep a separate copy of this event.' : notice}</p>}
-        {!notice && events.some(e=>e.syncState==='unconfirmed') && <p>Some events are awaiting server confirmation. Keep a separate copy.</p>}
+        {(notice||unsaved>0||saving) && <p>{saving?'Saving to your account…':notice||`${unsaved} ${unsaved===1?'entry is':'entries are'} only on this device.`}
+          {!saving && (onSignIn?<button type="button" onClick={onSignIn}>Sign in again</button>:unsaved>0&&<button type="button" onClick={onSave}>Save to my account</button>)}</p>}
         {monthEvents.some(e=>e.id.startsWith('seed-')) && <p>Legacy example events are excluded from event counts and cash totals.</p>}
         {monthEvents.some(e=>e.source==='brief'||e.source==='simulator') && <p>Tests and brief steps are excluded from cash totals. Add a separate event for scheduled cash.</p>}
       </div>

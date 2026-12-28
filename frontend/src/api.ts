@@ -3,6 +3,7 @@
  * `VITE_API_URL` is empty or unset) and falls back cleanly to the built-in engine if offline
  * or when `VITE_OFFLINE_MODE === "true"`.
  */
+import * as account from './account.ts'
 import * as bots from './fallbackBots.ts'
 import * as engine from './fallbackEngine.ts'
 import type {
@@ -10,7 +11,6 @@ import type {
   BotId,
   BusinessType,
   CalendarEvent,
-  CalendarEventInput,
   ChatReply,
   ReplySource,
   Comparison,
@@ -26,7 +26,7 @@ const RAW_BASE = import.meta.env.VITE_API_URL as string | undefined
 const BASE = RAW_BASE ? RAW_BASE.replace(/\/+$/, '') : ''
 const FORCE_OFFLINE = import.meta.env.VITE_OFFLINE_MODE === 'true'
 const RETRY_AFTER = 15_000
-const CALENDAR_STORAGE_KEY = 'drift-calendar-events:'
+export const CALENDAR_STORAGE_KEY = 'drift-calendar-events:'
 
 function hasVerifiedProfile(): boolean {
   try { const user = JSON.parse(localStorage.getItem('drift-auth-user') ?? 'null'); return user?.provider === 'google' && user?.verified === true } catch { return false }
@@ -35,6 +35,8 @@ function hasVerifiedProfile(): boolean {
 export type Link = 'live' | 'offline' | 'reconnecting'
 let link: Link = FORCE_OFFLINE ? 'offline' : 'reconnecting'
 let quietUntil = 0
+/** Routes this site has said it doesn't run. Others are still asked. */
+const notHere = new Set<string>()
 const listeners = new Set<() => void>()
 export const onLink = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f) } }
 export const getLink = () => link
@@ -76,7 +78,7 @@ async function ask<T>(
     setLink('offline')
     return local()
   }
-  if (Date.now() < quietUntil && !(body as {save?:boolean}|null)?.save) {
+  if (Date.now() < quietUntil || notHere.has(path)) {
     return local()
   }
   const httpMethod = method ?? (body !== null && body !== undefined ? 'POST' : 'GET')
@@ -90,12 +92,10 @@ async function ask<T>(
       signal: AbortSignal.any([AbortSignal.timeout(timeout), ...(signal ? [signal] : [])]),
     })
     if(response.status===401&&hasVerifiedProfile())window.dispatchEvent(new Event('drift-expired'))
-    if (!response.ok) throw new Error(`${path} answered ${response.status}`)
-    if (response.status === 204) {
-      if(httpMethod !== 'DELETE') throw new Error('Missing response body')
-      setLink('live')
-      const result = local()
-      return withResponse ? withResponse(result, response) : result
+    if (!response.ok) {
+      // This site says it doesn't run this route. It is answered here, so stop asking for it until a reload.
+      if (response.status === 503 && ((await response.json().catch(() => null)) as { error?: unknown } | null)?.error === 'api_offline') { notHere.add(path); setLink('offline'); return local() }
+      throw new Error(`${path} answered ${response.status}`)
     }
     const contentType = response.headers.get('content-type') || ''
     if (!contentType.includes('application/json')) {
@@ -104,10 +104,6 @@ async function ask<T>(
     const data = (await response.json()) as T
     if (data == null || typeof data !== 'object') throw new Error('Empty API response')
     if ((path==='/api/templates' || path==='/api/bots') && (!Array.isArray(data) || !data.length)) throw new Error('Missing directory')
-    if (path.startsWith('/api/calendar') && httpMethod!=='DELETE') {
-      const events: unknown = httpMethod==='GET' ? data : [data]
-      if(!Array.isArray(events) || events.some(e=>!e || typeof e.id!=='string' || typeof e.date!=='string' || typeof e.title!=='string' || !Number.isFinite(e.amount))) throw new Error('Invalid calendar response')
-    }
     if (path==='/api/simulate' && (!('curve_points' in data) || !Array.isArray(data.curve_points) || !data.curve_points.length)) throw new Error('Missing simulation')
     if (path==='/api/compare' && !('delta' in data)) throw new Error('Missing comparison')
     if (path==='/api/bots/chat' && (!('reply' in data) || typeof data.reply!=='string' || !('quick_actions' in data) || !Array.isArray(data.quick_actions))) throw new Error('Missing response')
@@ -118,10 +114,8 @@ async function ask<T>(
   } catch (e) {
     if (signal?.aborted) throw e
     console.warn('Using local fallback engine:', e)
-    if (!path.startsWith('/api/calendar')) {
-      quietUntil = Date.now() + RETRY_AFTER
-      setLink('offline')
-    }
+    quietUntil = Date.now() + RETRY_AFTER
+    setLink('offline')
     return local()
   }
 }
@@ -134,9 +128,6 @@ export const getBots = () => ask<Bot[]>('/api/bots', null, () => bots.BOTS)
 
 export const simulate = (key: 'A' | 'B', type: BusinessType, inputs: Inputs, signal?: AbortSignal) =>
   ask<Simulation>('/api/simulate', { ...plan(key, type, inputs), save: false }, () => engine.simulate(inputs), { signal })
-
-/** Stores a plan the owner has settled on. Does nothing when offline. */
-export const savePlan = (key: 'A' | 'B', type: BusinessType, inputs: Inputs) => ask<{snapshot_saved?:boolean}|null>('/api/simulate', { ...plan(key, type, inputs), save: true }, () => null,{timeout:12000})
 
 export const compare = (type: BusinessType, plans: Plans, signal?: AbortSignal) =>
   ask<Comparison>('/api/compare', { plan_a: plan('A', type, plans.A), plan_b: plan('B', type, plans.B) }, () => engine.compare(plans.A, plans.B), { signal })
@@ -165,11 +156,12 @@ export const brief = (business_name: string, business_type: BusinessType, a: [In
     withResponse: (memo,response) => ({...memo,origin:response.headers.get('X-Memo-Source')==='rules'?'Server calculation':Number(response.headers.get('X-Llm-Opinions'))>0?'AI-assisted summary':'Server response'})
   })
 
-// ───────── Calendar API (optimistic localStorage cache synced with FastAPI /api/calendar) ─────────
+// ───────── Calendar: kept in this browser, and in the account when signed in (account.ts) ─────────
 
-export function readLocalCalendar(scope: string): CalendarEvent[] | null {
+function localStorageText(key: string) { try { return localStorage.getItem(key) } catch { return null } }
+export function readLocalCalendar(scope: string, text = localStorageText(CALENDAR_STORAGE_KEY + scope)): CalendarEvent[] | null {
   try {
-    const raw = JSON.parse(localStorage.getItem(CALENDAR_STORAGE_KEY + scope) ?? 'null')
+    const raw = JSON.parse(text ?? 'null')
     if (!Array.isArray(raw)) return null
     return raw.filter((e): e is CalendarEvent => !!e && typeof e.id === 'string' && typeof e.date === 'string' && typeof e.title === 'string' && typeof e.amount === 'number')
   } catch {
@@ -184,26 +176,26 @@ export function writeLocalCalendar(events: CalendarEvent[], scope: string): bool
   } catch { return false }
 }
 
-export const listCalendarEvents = (scope: string, onUnavailable?: () => void) =>
-  !hasVerifiedProfile() ? Promise.resolve(readLocalCalendar(scope) ?? []) : ask<CalendarEvent[]>(
-    '/api/calendar', null, () => { onUnavailable?.(); return readLocalCalendar(scope) ?? [] }, {
-      method: 'GET',
-      withResponse: (remote) => {
-        const local = readLocalCalendar(scope) ?? []
-        // An unconfirmed local change must not disappear just because the server
-        // returns a different list. Do not imply it has been uploaded.
-        const pending = local.filter(e => e.syncState !== 'confirmed')
-        const byId = new Map(remote.map(e => [e.id, {...e, syncState: 'confirmed' as const} as CalendarEvent]))
-        pending.forEach(e => { if (e.syncState === 'unconfirmed' || e.syncState === 'device' || !byId.has(e.id)) byId.set(e.id, {...e, syncState: e.syncState ?? (e.id.startsWith('seed-') ? 'device' : 'unconfirmed')}) })
-        return [...byId.values()]
-      },
-    })
+/** True when this browser may save to an account at all: a checked Google sign-in, on a site with a server. */
+export const canSave = () => !FORCE_OFFLINE && hasVerifiedProfile()
 
-export const createCalendarEvent = (input: CalendarEventInput, localEvent: CalendarEvent) =>
-  !hasVerifiedProfile() ? Promise.resolve({...localEvent, syncState: 'device' as const}) : ask<CalendarEvent>('/api/calendar', { session_id: getSessionId(), ...input }, () => ({...localEvent, syncState: 'unconfirmed'}), { method: 'POST', withResponse: e => ({...e, syncState: 'confirmed'}) })
-
-export const updateCalendarEvent = (id: string, input: CalendarEventInput, localEvent: CalendarEvent) =>
-  !hasVerifiedProfile() ? Promise.resolve({...localEvent, syncState: 'device' as const}) : ask<CalendarEvent>(`/api/calendar/${encodeURIComponent(id)}`, { session_id: getSessionId(), ...input }, () => ({...localEvent, syncState: 'unconfirmed'}), { method: 'PATCH', withResponse: e => ({...e, syncState: 'confirmed'}) })
-
-export const deleteCalendarEvent = (id: string) =>
-  !hasVerifiedProfile() ? Promise.resolve({ok: true}) : ask<{ ok: boolean }>(`/api/calendar/${encodeURIComponent(id)}`, null, () => ({ok: false}), { method: 'DELETE', withResponse: () => ({ok: true}) })
+/** The account's entries and this browser's, as one list. `problem` says why the account couldn't be read. */
+export async function listCalendarEvents(scope: string, local: () => CalendarEvent[], gone: () => string[]): Promise<{ events: CalendarEvent[]; problem?: account.Problem }> {
+  if (!canSave()) return { events: local() }
+  // Deletions that never got an answer go first, so the list that comes back is without them.
+  await Promise.all(account.readGone(scope).map(id => deleteCalendarEvent(id, scope)))
+  const r = await account.listEvents(scope)
+  if ('problem' in r) return { events: local(), problem: r.problem }
+  return { events: account.mergeEvents(r.events, local(), [...gone(), ...account.readGone(scope)]) }
+}
+export const saveCalendarEvent = async (event: CalendarEvent, scope: string): Promise<{ event: CalendarEvent; problem?: account.Problem }> =>
+  canSave() ? account.saveEvent(scope, event) : { event: { ...event, syncState: 'device' } }
+/** A deletion is remembered until the account confirms it, so one that got no answer, or was made signed out, is sent again. */
+export async function deleteCalendarEvent(id: string, scope: string): ReturnType<typeof account.removeEvent> {
+  if (!scope.startsWith('google:')) return { ok: true }
+  account.setGone(scope, id, true)
+  if (!canSave()) return { ok: true }
+  const r = await account.removeEvent(scope, id)
+  if (r.ok) account.setGone(scope, id, false)
+  return r
+}

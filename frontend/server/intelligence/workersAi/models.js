@@ -10,22 +10,23 @@
  */
 
 /** Rates are neurons per million tokens. `reasoning`: the model thinks before it answers, and
- *  Cloudflare counts that hidden thinking as output. */
+ *  Cloudflare counts that hidden thinking as output.
+ *  `label` is what people see in the picker, receipts and errors: the level, never the model's own name. */
 export const MODELS = Object.freeze({
   'gpt-oss-20b': Object.freeze({
-    id: '@cf/openai/gpt-oss-20b', label: 'GPT-OSS 20B', inPerM: 18182, outPerM: 27273, context: 128000, jsonMode: false, reasoning: true,
+    id: '@cf/openai/gpt-oss-20b', label: 'Deep', inPerM: 18182, outPerM: 27273, context: 128000, jsonMode: false, reasoning: true,
     note: 'Quick, and uses the fewest credits. Good for short questions and small edits.',
   }),
   'gpt-oss-120b': Object.freeze({
-    id: '@cf/openai/gpt-oss-120b', label: 'GPT-OSS 120B', inPerM: 31818, outPerM: 68182, context: 128000, jsonMode: false, reasoning: true,
+    id: '@cf/openai/gpt-oss-120b', label: 'Spark', inPerM: 31818, outPerM: 68182, context: 128000, jsonMode: false, reasoning: true,
     note: 'Best all-rounder for advice and whole websites.',
   }),
   'qwen2.5-coder-32b': Object.freeze({
-    id: '@cf/qwen/qwen2.5-coder-32b-instruct', label: 'Qwen2.5 Coder 32B', inPerM: 60000, outPerM: 90909, context: 32768, jsonMode: false, reasoning: false,
-    note: 'Made for code and structured output. An alternative for websites.',
+    id: '@cf/qwen/qwen2.5-coder-32b-instruct', label: 'Flow', inPerM: 60000, outPerM: 90909, context: 32768, jsonMode: false, reasoning: false,
+    note: 'Made for code and page structure. Good for websites.',
   }),
   'llama-3.3-70b': Object.freeze({
-    id: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', label: 'Llama 3.3 70B', inPerM: 26668, outPerM: 204805, context: 24000, jsonMode: true, reasoning: false,
+    id: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', label: 'Alternative', inPerM: 26668, outPerM: 204805, context: 24000, jsonMode: true, reasoning: false,
     note: 'Different writing style, but uses the most credits.',
   }),
 })

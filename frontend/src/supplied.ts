@@ -10,6 +10,26 @@ export function lastBasis(reply?:ChatReply):Evidence {
   }
 }
 const money=(c:number)=>(c<0?'-':'')+'$'+Math.floor(Math.abs(c)/100).toLocaleString('en-US')+'.'+String(Math.abs(c)%100).padStart(2,'0')
+/** Reuse the exact calculator validation for follow-ups. Money is in cents. */
+export function suppliedFigures(message: string) {
+  const text = message.trim().replace(/\s+/g,' ').replace(new RegExp(spec.rules.ignore,'gi'),'')
+  const has = (key: keyof typeof spec.rules) => new RegExp(spec.rules[key], 'i').test(text)
+  if (!has('scenario')) return
+  if(has('invalid')||has('ambiguous')||!has('unit'))return undefined
+  let rest=text.replace(/(?<=\d),(?=\d{3}\b)/g,'')
+  const values:number[]=[]
+  for(const [key,patterns] of Object.entries(spec.fields)){
+    const match=patterns.map(p=>rest.match(new RegExp(p,'i'))).find(Boolean)
+    if(!match)return undefined
+    const [whole,decimal='']=match[1].split('.')
+    values.push(key==='quantity'?Number(whole):Number(whole)*100+Number(decimal.padEnd(2,'0')))
+    rest=rest.replace(match[0],' ')
+  }
+  const [q,p,v,f]=values
+  if(/[\d$]/.test(rest)||Math.max(...values)>100000000||q>1000000)return undefined
+  return {q,p,v,f}
+}
+
 type Result = Pick<ChatReply,'source'|'reply'>
 export function supplied(message:string,context:Evidence='unknown'):Result|undefined{
   const text=message.trim().replace(/\s+/g,' ').replace(new RegExp(spec.rules.ignore,'gi'),'')
@@ -28,18 +48,9 @@ export function supplied(message:string,context:Evidence='unknown'):Result|undef
   if(has('repeat')&&/[,→].{0,16}[,→]/.test(text))return listHelp
   if(has('scenario')&&/\d/.test(text)){
     const clarify:Result={source:'clarify',reply:spec.clarify}
-    if(has('invalid')||has('ambiguous')||!has('unit'))return clarify
-    let rest=text.replace(/(?<=\d),(?=\d{3}\b)/g,'')
-    const values:number[]=[]
-    for(const [key,patterns] of Object.entries(spec.fields)){
-      const match=patterns.map(p=>rest.match(new RegExp(p,'i'))).find(Boolean)
-      if(!match)return clarify
-      const [whole,decimal='']=match[1].split('.')
-      values.push(key==='quantity'?Number(whole):Number(whole)*100+Number(decimal.padEnd(2,'0')))
-      rest=rest.replace(match[0],' ')
-    }
-    const [q,p,v,f]=values
-    if(/[\d$]/.test(rest)||Math.max(...values)>100000000||q>1000000)return clarify
+    const figures = suppliedFigures(text)
+    if (!figures) return clarify
+    const {q,p,v,f} = figures
     const net=q*(p-v)-f
     const period=/yesterday/i.test(text)?'yesterday':'one period'
     return {source:'supplied',reply:(net<0?'Loss':'Profit')+' of '+money(Math.abs(net))+' for '+period+'. Revenue '+q+' × '+money(p)+' = '+money(q*p)+'. Variable costs '+q+' × '+money(v)+' = '+money(q*v)+'. Net '+money(q*p)+' − '+money(q*v)+' − '+money(f)+' fixed = '+money(net)+'. Only your figures were used, with fixed costs counted once.'}

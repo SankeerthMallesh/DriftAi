@@ -142,6 +142,8 @@ async function verifyCredentialWithBackend(credential: string): Promise<{ verifi
 
 interface AuthContextValue {
   restoring: boolean
+  /** The server is still closing the session after Sign out. */
+  leaving: boolean
   restoreError: string
   retrySession: ()=>void
   user: AuthUser | null
@@ -159,6 +161,7 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [restoring,setRestoring]=useState(true)
+  const [leaving,setLeaving]=useState(false)
   const [attempt,setAttempt]=useState(0)
   const [restoreError,setRestoreError]=useState('')
   const retrySession=useCallback(()=>{setRestoring(true);setAttempt(n=>n+1)},[])
@@ -216,11 +219,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(() => {
     persistUser(null)
-    setRestoring(true)
+    setLeaving(true)
     void fetch('/api/auth-session',{method:'DELETE',signal:AbortSignal.timeout(12000)})
       .then(res=>{if(!res.ok)throw Error();setRestoreError('')})
       .catch(()=>setRestoreError('Sign-out unconfirmed. Reloading could reopen your session.'))
-      .finally(()=>setRestoring(false))
+      .finally(()=>setLeaving(false))
     try {
       window.google?.accounts?.id?.disableAutoSelect()
     } catch {
@@ -322,7 +325,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AuthContextValue>(
     () => ({
-      user,restoring,retrySession,restoreError,verifying,
+      user,restoring,leaving,retrySession,restoreError,verifying,
       googleConfigured: isGoogleConfigured,
       googleReady,
       signInWithGoogleCredential,
@@ -331,7 +334,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       googleError,
       clearGoogleError,
     }),
-    [user, verifying,restoring,restoreError,retrySession, googleReady, signInWithGoogleCredential, signOut, renderGoogleButton, googleError, clearGoogleError],
+    [user, verifying,restoring,leaving,restoreError,retrySession, googleReady, signInWithGoogleCredential, signOut, renderGoogleButton, googleError, clearGoogleError],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -48,7 +48,7 @@ dialog.voice-dialog{
 .voice-actions .voice-alt{background:transparent;color:var(--soft)}
 .voice-dialog button:not(:disabled):hover{box-shadow:inset 0 0 0 1px var(--accent)}
 .voice-dialog button:disabled{opacity:.56;cursor:default}
-.voice-dialog :is(button,textarea):focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.voice-dialog :is(button,textarea):focus-visible{outline:0;box-shadow:var(--focus-glow)}
 .voice-wave{justify-content:center;gap:4px;height:75px;margin-top:12px}
 .voice-wave i{width:4px;border-radius:4px;background:var(--accent)}
 .voice-dialog .voice-clock{text-align:center;font-variant-numeric:tabular-nums}

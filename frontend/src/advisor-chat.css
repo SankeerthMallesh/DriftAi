@@ -1,0 +1,211 @@
+/* Business chat. Its sky is cooler and emptier than the home page, so the words stay in front. */
+:root:has(dialog.advisor-chat[open]) { overflow:hidden }
+dialog.advisor-chat { --sky:#050b0f; --tide:#0b2a33; --ember:#3a2413; --warm:#f3b27a; --pane:#0d1519; --well:#111c21; --ac-line:#ffffff1c; --r-xs:4px; --r-s:12px; --r-l:22px; --r-pill:999px;
+  position:fixed; inset:0; width:100%; height:var(--ac-h,100dvh); top:var(--ac-y,0); max-width:none; max-height:none; margin:0; padding:0; border:0; overflow:hidden; color:var(--ink);
+  background:radial-gradient(60% 62% at 88% 20%,var(--ember),transparent 74%),radial-gradient(70% 70% at 8% 104%,var(--tide),transparent 72%),var(--sky) }
+:root[data-theme=light] dialog.advisor-chat { --sky:#f5f8f7; --tide:#cfe6e4; --ember:#fbe6cf; --warm:#a34a1f; --pane:#ffffff; --well:#ffffff; --ac-line:#0f2f331f }
+dialog.advisor-chat[open] { display:grid; grid-template-columns:268px minmax(0,1fr) }
+dialog.advisor-chat::backdrop { background:#0009 }
+.ac-side,.ac-main-pane { position:relative; min-width:0; min-height:0; height:100% }
+#root .advisor-chat button { cursor:pointer } #root .advisor-chat button:disabled { cursor:default }
+#root .advisor-chat .ac-round { display:grid; place-items:center; flex:none; width:40px; height:40px; border-radius:50%; color:var(--ink); background:none; border:0; transition:background-color 160ms ease,transform 160ms cubic-bezier(.23,1,.32,1) }
+#root .advisor-chat .ac-round:active { transform:scale(.94) }
+
+/* Left side */
+.ac-side { background:color-mix(in srgb,var(--sky) 72%,transparent); border-right:1px solid var(--ac-line) }
+#root .advisor-chat .workspace-rail { display:flex; flex-direction:column; gap:2px; height:100%; overflow:hidden auto; overscroll-behavior:contain; scrollbar-width:thin; padding:max(12px,env(safe-area-inset-top)) 10px max(16px,env(safe-area-inset-bottom)) }
+.ac-brand { display:flex; align-items:center; gap:9px; padding:2px 2px 8px 10px; font-size:17px; letter-spacing:-.02em } .ac-brand button { margin-left:auto }
+#root .advisor-chat .workspace-rail .rail-heading,.ac-past h4 { padding:14px 10px 5px; margin:0; border:0; font-size:12px; font-weight:550; letter-spacing:0; text-transform:none; color:var(--faint) }
+.ac-past h4 { padding-block:7px 2px; font-weight:450 }
+#root .advisor-chat .workspace-rail [data-recipient] { min-height:44px; padding:5px 10px; border-radius:var(--r-s); font-size:14px; transition:background-color 160ms ease }
+#root .advisor-chat .workspace-rail [data-recipient] :is(.rail-icon,.drift-avatar) { width:30px; height:30px } #root .advisor-chat .workspace-rail .rail-icon { background:none; color:var(--soft) }
+#root .advisor-chat .workspace-rail [data-recipient][aria-pressed=true],.ac-past li[data-on] { background:color-mix(in srgb,var(--ink) 11%,transparent); border-color:transparent }
+.ac-none { padding:2px 10px 4px; font-size:13px; color:var(--soft) }
+.ac-past { min-width:0 } .ac-past ul { display:grid; grid-template-columns:minmax(0,1fr); gap:1px; margin:0; padding:0; list-style:none }
+.ac-past li { display:flex; min-width:0; align-items:center; border-radius:var(--r-s); transition:background-color 160ms ease }
+#root .advisor-chat .ac-past li button:first-child { display:block; flex:1 1 0; min-width:0; max-width:none; width:auto; min-height:38px; padding:6px 0 6px 10px; border:0; border-radius:var(--r-s); font-size:14px; font-weight:430; text-align:left }
+.ac-past li button:first-child span { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+#root .advisor-chat .ac-past .ac-bin { flex:none; display:grid; place-items:center; width:36px; min-width:36px; height:38px; min-height:0; padding:0; border:0; border-radius:var(--r-s); color:var(--soft); opacity:0; transition:opacity 140ms ease,color 140ms ease,transform 160ms cubic-bezier(.23,1,.32,1) }
+#root .advisor-chat .ac-past :is(li:focus-within,li:hover) .ac-bin { opacity:1 }
+@media (hover:none) { #root .advisor-chat .ac-past .ac-bin { opacity:.75 } }
+
+/* Conversation */
+.ac-main-pane { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto auto }
+.ac-top { display:flex; align-items:center; gap:4px; min-height:60px; padding:max(8px,env(safe-area-inset-top)) 16px 8px 24px }
+.advisor-chat :is(h2,h3)[tabindex] { outline:none } .ac-top h2 { display:flex; align-items:baseline; gap:10px; flex:1; min-width:0; margin:0; font-size:15px; font-weight:570; letter-spacing:-.01em; white-space:nowrap; overflow:hidden } .ac-top h2 span { min-width:0; max-width:100%; overflow:hidden; text-overflow:ellipsis } .ac-top small { flex:none; font-size:13px; font-weight:430; color:var(--soft) }
+#root .advisor-chat :is(.ac-menu,.ac-new) { display:none }
+.ac-log { min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; outline-offset:-4px }
+.ac-column,.ac-dock,.ac-starters { width:min(100%,768px); margin-inline:auto; padding-inline:24px; min-width:0 }
+.ac-column { display:grid; gap:26px; padding-block:18px 30px }
+.ac-column>* { min-width:0 }
+.ac-hello { display:grid; justify-items:center; gap:16px; text-align:center }
+#root .advisor-chat .ac-hello h3 { max-width:22ch; margin:0; font-size:clamp(26px,3vw,36px); font-weight:560; line-height:1.14; letter-spacing:-.035em; text-wrap:balance }
+.advisor-chat[data-empty=true] .ac-main-pane { grid-template-rows:auto minmax(120px,.72fr) auto minmax(0,1fr) }
+.advisor-chat[data-empty=true] .ac-log { display:grid; align-items:end }
+.ac-you { justify-self:end; max-width:min(80%,520px); padding:11px 17px; border:1px solid var(--ac-line); border-radius:var(--r-l) var(--r-l) var(--r-xs) var(--r-l); background:var(--pane); font-size:16px; line-height:1.5; overflow-wrap:anywhere; white-space:pre-wrap }
+.ac-you p { margin:0 } .ac-you small { color:var(--soft); font-size:12px } .ac-sent { display:flex; gap:8px; margin-bottom:8px; font-size:13px; color:var(--soft) } .ac-sent img { border-radius:var(--r-s); object-fit:cover }
+/* An answer is a sheet from one advisor: who, the answer, why, what next. */
+.ac-answer,.ac-sum { padding:22px 26px; border:1px solid var(--ac-line); border-radius:var(--r-l); background:color-mix(in srgb,var(--pane) 95%,transparent) }
+.ac-sum:has(+.ac-answer) { border-bottom-left-radius:0; border-bottom-right-radius:0 } .ac-sum+.ac-answer { margin-top:-27px; border-top-left-radius:0; border-top-right-radius:0 }
+.ac-answer header { display:flex; align-items:center; gap:12px; margin-bottom:16px } .ac-answer header p { display:grid; margin:0; line-height:1.3 } .ac-answer header strong { font-size:15px; font-weight:600 } .ac-answer header p span { font-size:13px; color:var(--soft) }
+.ac-words { display:grid; gap:14px; font-size:16px; line-height:1.62; overflow-wrap:anywhere } .ac-words :is(p,ul,ol,dl,dd,h4) { margin:0 } .ac-words>p { max-width:64ch } .ac-words h4 { margin-top:6px; font-size:16px; font-weight:600 } .ac-words strong { font-weight:600 }
+.ac-words .ac-lead { max-width:34ch; font-size:22px; font-weight:560; line-height:1.28; letter-spacing:-.02em; text-wrap:pretty }
+.ac-words :is(ul,ol) { padding:0; list-style:none; counter-reset:row } .ac-words li,.ac-pairs>div { padding:10px 0; border-top:1px solid var(--ac-line) } .ac-words :is(li,.ac-pairs>div):last-child { border-bottom:1px solid var(--ac-line) }
+.ac-words ol { counter-reset:row calc(var(--from,1) - 1) } .ac-words ol li { display:grid; grid-template-columns:28px minmax(0,1fr); counter-increment:row } .ac-words ol li::before { content:counter(row); color:var(--soft); font-variant-numeric:tabular-nums }
+.ac-pairs>div { display:grid; grid-template-columns:minmax(0,13ch) minmax(0,1fr); gap:20px } .ac-pairs dt { color:var(--soft); font-size:15px }
+.ac-words .ac-next { display:grid; grid-template-columns:auto minmax(0,1fr); gap:16px; max-width:none; margin-top:4px; padding-top:16px; border-top:1px solid var(--ac-line) } .ac-next b { font-weight:600; color:var(--warm) }
+.ac-aside { margin:12px 0 0; font-size:13px; line-height:1.5; color:var(--soft) }
+.ac-acts { display:flex; align-items:center; gap:2px; margin:12px 0 -8px -9px } .ac-by { margin-left:auto; font-size:13px; color:var(--soft) }
+#root .advisor-chat .ac-acts button { display:flex; align-items:center; gap:6px; min-width:34px; height:34px; padding:0 9px; border:0; border-radius:var(--r-s); font-size:13px; color:var(--soft); transition:background-color 160ms ease,color 160ms ease,transform 160ms cubic-bezier(.23,1,.32,1) }
+#root .advisor-chat .ac-soft { display:inline-flex; align-items:center; gap:7px; min-height:40px; margin-top:12px; padding:0 16px; border:1px solid var(--ac-line); border-radius:var(--r-pill); background:var(--well); font-size:14px; font-weight:550; transition:background-color 160ms ease,transform 160ms cubic-bezier(.23,1,.32,1) }
+#root .advisor-chat :is(.ac-soft,.ac-main,.ac-chip):active { transform:scale(.97) }
+#root .advisor-chat .ac-acts button:active { color:var(--ink); background:color-mix(in srgb,var(--ink) 13%,transparent); transform:scale(.94) } #root .advisor-chat .ac-past .ac-bin:active { color:var(--ink); transform:scale(.94) }
+.ac-sum p { margin:0 } .ac-big { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px } .ac-big b { font-size:52px; font-weight:560; line-height:1; letter-spacing:-.045em; font-variant-numeric:tabular-nums } .ac-big span { font-size:17px; color:var(--soft) }
+.ac-split { display:flex; gap:3px; height:12px; margin:18px 0 8px } .ac-split i { flex-basis:0; border-radius:var(--r-xs); background:color-mix(in srgb,var(--ink) 26%,var(--pane)) } .ac-split i:last-child { background:var(--warm) }
+.ac-keys { display:flex; justify-content:space-between; gap:16px; font-size:14px } .ac-keys span:last-child { text-align:right } #root .ac-sum .ac-how { margin-top:12px; font-size:13px; line-height:1.5; color:var(--soft) }
+.ac-notice { padding:14px 18px; border:1px solid var(--ac-line); border-radius:var(--r-l); background:color-mix(in srgb,var(--pane) 86%,transparent); font-size:15px; line-height:1.5 } .ac-notice p { margin:0 }
+.ac-rule { margin:0; text-align:center; font-size:13px; color:var(--soft) }
+.ac-card { padding:4px 18px; border:1px solid var(--ac-line); border-radius:var(--r-l); background:color-mix(in srgb,var(--pane) 86%,transparent); font-size:14px }
+.ac-card summary { display:flex; align-items:center; gap:12px; min-height:44px; cursor:pointer; list-style:none } .ac-card summary::-webkit-details-marker { display:none } .ac-card summary strong { font-weight:600 } .ac-card summary span { color:var(--soft) } .ac-card summary b { color:var(--ink); font-weight:600 }
+.ac-card summary svg { margin-left:auto; transition:transform 180ms cubic-bezier(.23,1,.32,1) } .ac-card[open] summary svg { transform:rotate(180deg) }
+.ac-card h4 { display:flex; gap:10px; margin:12px 0 8px; font-size:14px; font-weight:600 } .ac-card h4 span { font-weight:430; color:var(--soft) }
+.ac-card dl { margin:4px 0 } .ac-card dl div,.ac-card label { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:8px 0; border-top:1px solid var(--ac-line) } .ac-card dt { color:var(--soft) } .ac-card dd { margin:0; font-weight:600; font-variant-numeric:tabular-nums }
+.ac-card p { margin:8px 0 12px; font-size:13px; color:var(--soft) } .ac-card input { width:120px; height:38px; padding:0 12px; text-align:right; border:1px solid var(--ac-line); border-radius:var(--r-s); background:var(--well); font-size:16px } .ac-card form { padding-bottom:12px } #root .ac-card .ac-bad { color:var(--bad,#ff9b8e) }
+
+/* Message box */
+.ac-dock { position:relative; padding-bottom:max(12px,env(safe-area-inset-bottom)) }
+.ac-composer { position:relative; border:1px solid var(--ac-line); border-radius:var(--r-l); background:var(--well); box-shadow:0 18px 44px -22px #000a; transition:border-color 220ms ease,box-shadow 220ms ease }
+.ac-composer:has(textarea:focus) { border-color:color-mix(in srgb,var(--accent) 68%,var(--ac-line)); box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 17%,transparent),0 18px 44px -20px color-mix(in srgb,var(--accent) 40%,#000) }
+#root .advisor-chat .ac-composer textarea { display:block; width:100%; min-height:54px; padding:17px 20px 6px; resize:none; border:0; background:none; font-size:16px; line-height:1.5; color:var(--ink); outline:none; box-shadow:none; overflow-y:auto; scrollbar-width:thin } .ac-composer textarea::placeholder { color:var(--soft); opacity:1 }
+.ac-composer>ul { display:flex; flex-wrap:wrap; gap:10px; margin:0; padding:14px 16px 0; list-style:none; font-size:13px } .ac-composer li { position:relative } .ac-composer li img { border-radius:var(--r-s); object-fit:cover }
+#root .advisor-chat .ac-composer li button { position:absolute; top:-7px; right:-7px; display:grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--ink); color:var(--sky) }
+.ac-bar { display:flex; align-items:center; gap:4px; padding:4px 8px 8px }
+.ac-bar .ac-left,.ac-price { font-size:13px; color:var(--soft); white-space:nowrap } .ac-bar .ac-left[data-end] { color:var(--ink) }
+.ac-bar>:nth-last-child(2) { margin-left:auto } .ac-bar:has(.ac-price)>:nth-last-child(2) { margin-left:0 } .ac-price { margin-left:auto; padding-right:6px }
+#root .advisor-chat .ac-chip { display:flex; align-items:center; gap:5px; height:36px; padding:0 10px 0 13px; border:0; border-radius:var(--r-pill); font-size:14px; font-weight:530; transition:background-color 160ms ease,transform 160ms cubic-bezier(.23,1,.32,1) }
+#root .advisor-chat .ac-send { display:grid; place-items:center; flex:none; width:40px; height:40px; margin-left:2px; border:0; border-radius:50%; background:var(--ink); color:var(--sky); transition:opacity 160ms ease,transform 160ms cubic-bezier(.23,1,.32,1) } #root .advisor-chat .ac-send:disabled { opacity:.32 } #root .advisor-chat .ac-send:enabled:active { transform:scale(.94) }
+.ac-level-box { position:relative }
+.ac-pop { position:absolute; left:0; bottom:calc(100% + 10px); z-index:5; width:min(368px,calc(100vw - 56px)); margin:0; padding:8px; border:1px solid var(--ac-line); border-radius:var(--r-l); background:color-mix(in srgb,var(--pane) 96%,var(--ink)); box-shadow:0 24px 60px -18px #000c; transform-origin:24px 100% }
+.advisor-chat[data-empty=true] .ac-pop { bottom:auto; top:calc(100% + 10px); transform-origin:24px 0 }
+.ac-pop legend { float:left; width:100%; padding:8px 12px 6px; font-size:13px; color:var(--soft) } .ac-pop p { clear:both; margin:0; padding:8px 12px 6px; font-size:13px; color:var(--soft) }
+.ac-level { clear:both; display:flex; align-items:center; gap:10px; min-height:54px; padding:7px 12px; border-radius:var(--r-s); cursor:pointer; transition:background-color 140ms ease } .ac-level input { position:absolute; opacity:0; pointer-events:none } .ac-level span { flex:1; min-width:0 }
+.ac-level b { display:block; font-size:15px; font-weight:570 } .ac-level small { font-size:13px; color:var(--soft) } .ac-level em { font-style:normal; font-size:13px; color:var(--soft); white-space:nowrap } .ac-level svg { opacity:0 } .ac-level:has(:checked) svg { opacity:1 } .ac-level[data-closed] { cursor:default; opacity:.6 }
+.ac-level:has(:checked) { background:color-mix(in srgb,var(--ink) 8%,transparent) } .ac-level:has(:focus-visible) { box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 55%,transparent) }
+.ac-hint { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; margin:0 0 10px; padding-inline:6px; font-size:14px; line-height:1.45; color:var(--soft) }
+#root .advisor-chat :is(.ac-hint,.ac-fine) button { padding:3px 0; border:0; background:none; font:inherit; font-weight:570; color:var(--ink); text-decoration:underline; text-decoration-color:color-mix(in srgb,currentColor 40%,transparent); text-underline-offset:3px; border-radius:var(--r-xs) }
+.ac-fine { margin:9px 6px 0; text-align:center; font-size:12.5px; line-height:1.5; color:var(--soft) } #root .advisor-chat .ac-fine button { font-weight:450 }
+.ac-starters { display:grid; align-content:start; margin-block:14px 0; list-style:none; overflow-y:auto; padding-bottom:20px }
+#root .advisor-chat .ac-starters button { display:grid; grid-template-columns:150px minmax(0,1fr); gap:4px 16px; width:100%; padding:13px 10px; border:0; border-bottom:1px solid var(--ac-line); border-radius:0; text-align:left; font-size:14.5px; line-height:1.45; color:var(--soft); transition:color 160ms ease } #root .advisor-chat .ac-starters b { font-weight:560; color:var(--ink) } #root .advisor-chat .ac-starters span:only-child { grid-column:1/-1; color:var(--ink) }
+.ac-starters li:last-child button { border-bottom-color:transparent!important }
+.ac-rec { display:flex; align-items:center; gap:12px; min-height:58px; padding:8px; font-size:14px; font-variant-numeric:tabular-nums } .ac-rec>span:not(.sr-only) { white-space:nowrap } .ac-rec>span>i { display:inline-block; width:8px; height:8px; margin-right:8px; border-radius:50%; background:#ff7a66 } .ac-rec>div { flex:1; display:flex; align-items:center; justify-content:flex-end; gap:3px; height:30px; overflow:hidden } .ac-rec>div i { flex:none; width:3px; height:100%; border-radius:var(--r-xs); background:currentColor; opacity:.7; transform:scaleY(.1); transition:transform 80ms linear }
+.ac-spin { width:18px; height:18px; border:2px solid color-mix(in srgb,currentColor 28%,transparent); border-top-color:currentColor; border-radius:50% }
+
+/* Sheets */
+dialog.ac-sheet { width:min(480px,calc(100vw - 28px)); max-height:min(86dvh,720px); margin:auto; padding:0; border:1px solid var(--ac-line); border-radius:var(--r-l); background:var(--pane); color:var(--ink); box-shadow:0 40px 90px -30px #000d; overflow:auto } dialog.ac-sheet::backdrop { background:#0008 }
+.ac-sheet>div { padding:14px 26px 24px } .ac-sheet header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-right:-12px } #root .ac-sheet h3 { margin:0; font-size:19px; font-weight:600; letter-spacing:-.02em; text-wrap:balance }
+.ac-sheet p { margin:12px 0 0; font-size:15px; line-height:1.55; color:var(--soft) } .ac-sheet b { color:var(--ink); font-weight:570 } .ac-sheet dl { display:grid; gap:16px; margin:12px 0 0 } .ac-sheet dt { font-size:15px; font-weight:570 } .ac-sheet dd { margin:3px 0 0; font-size:15px; line-height:1.5; color:var(--soft) }
+.ac-sheet footer { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin-top:20px } #root .advisor-chat .ac-sheet .ac-soft { margin:0 } #root .advisor-chat .ac-sheet .ac-main { min-height:40px; padding:0 20px; border:0; border-radius:var(--r-pill); background:var(--ink); color:var(--pane); font-size:14px; font-weight:580; transition:transform 160ms cubic-bezier(.23,1,.32,1) }
+.ac-switch { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-top:18px; padding-top:16px; border-top:1px solid var(--ac-line); font-size:15px; font-weight:570 } .ac-switch small { display:block; font-size:13px; font-weight:430; color:var(--soft) }
+.ac-switch input { appearance:none; flex:none; width:46px; height:28px; border-radius:var(--r-pill); background:color-mix(in srgb,var(--ink) 26%,transparent); cursor:pointer; transition:background-color 180ms ease } .ac-switch input::after { content:''; display:block; width:22px; height:22px; margin:3px; border-radius:50%; background:#fff; transition:transform 180ms cubic-bezier(.23,1,.32,1) } .ac-switch input:checked { background:#2fa36b } .ac-switch input:checked::after { transform:translateX(18px) }
+
+@media (hover:hover) and (pointer:fine) {
+  #root .advisor-chat :is(.ac-round,.ac-chip,.ac-soft,.ac-acts button):enabled:hover,.ac-past li:hover,.ac-level:not([data-closed]):hover,#root .advisor-chat .workspace-rail [data-recipient]:enabled:hover { background:color-mix(in srgb,var(--ink) 9%,transparent) }
+  #root .advisor-chat .ac-starters button:hover { color:var(--ink) } #root .advisor-chat .ac-acts button:hover { color:var(--ink) }
+}
+@media (max-width:860px) {
+  dialog.advisor-chat[open] { grid-template-columns:minmax(0,1fr) }
+  .ac-side { position:absolute; inset:0 auto 0 0; z-index:3; width:min(312px,86vw); background:var(--pane); transform:translateX(-102%); visibility:hidden; transition:transform 260ms cubic-bezier(.32,.72,0,1),visibility 0s 260ms }
+  .advisor-chat[data-drawer] .ac-side { transform:none; visibility:visible; transition:transform 260ms cubic-bezier(.32,.72,0,1) }
+  .ac-scrim { position:absolute; inset:0; z-index:2; background:#0009 }
+  #root .advisor-chat .workspace-rail { width:100%; border:0 } #root .advisor-chat .workspace-rail .rail-heading { display:block } #root .advisor-chat .workspace-rail small { display:block; font-size:12px }
+  #root .advisor-chat .workspace-rail [data-recipient] { flex-direction:row; justify-content:flex-start; text-align:left; width:100%; max-width:none; gap:11px }
+  #root .advisor-chat :is(.ac-menu,.ac-new) { display:grid } .ac-top { padding-inline:8px } .ac-top h2 { flex-direction:column; gap:0; line-height:1.25 }
+  .ac-answer,.ac-sum { padding:18px 18px } .ac-words .ac-lead { font-size:20px } .ac-pairs>div { grid-template-columns:minmax(0,1fr); gap:2px } .ac-you { max-width:88% }
+  .ac-column,.ac-dock,.ac-starters { padding-inline:16px } .ac-dock { padding-inline:10px }
+  #root .advisor-chat .ac-starters button { grid-template-columns:minmax(0,1fr); gap:1px; padding:10px 6px; font-size:14px } .ac-fine { font-size:12px }
+  .ac-pop { width:min(368px,calc(100vw - 40px)); left:-48px; transform-origin:72px 100% } .advisor-chat[data-empty=true] .ac-pop { transform-origin:72px 0 }
+}
+/* A finger needs 44px. The small remove and text buttons keep their look and get a larger area around them. */
+@media (max-width:860px),(pointer:coarse) {
+  #root .advisor-chat :is(.ac-round,.ac-send) { width:44px; height:44px } #root .advisor-chat .ac-chip { height:44px; padding:0 12px 0 15px }
+  #root .advisor-chat .ac-acts button { justify-content:center; min-width:44px; height:44px } .ac-acts { gap:0; margin:8px 0 -12px -14px }
+  #root .advisor-chat .ac-past li button:first-child { min-height:44px } #root .advisor-chat .ac-past .ac-bin { width:44px; min-width:44px; height:44px }
+  #root .advisor-chat :is(.ac-soft,.ac-sheet .ac-main) { min-height:44px } .ac-card input { height:44px }
+  #root .advisor-chat :is(.ac-hint,.ac-fine) button { position:relative } #root .advisor-chat :is(.ac-composer li,.ac-hint,.ac-fine) button::after { content:''; position:absolute; inset:-10px }
+}
+@media (max-height:620px) { .ac-hello .drift-avatar { display:none } .advisor-chat[data-empty=true] .ac-main-pane { grid-template-rows:auto minmax(64px,auto) auto minmax(0,1fr) } }
+@media (prefers-reduced-motion:no-preference) {
+  dialog.advisor-chat { transition:opacity 240ms cubic-bezier(.23,1,.32,1),transform 280ms cubic-bezier(.23,1,.32,1) } @starting-style { dialog.advisor-chat[open] { opacity:0; transform:translateY(10px) scale(.992) } }
+  dialog.advisor-chat[data-leaving] { opacity:0; transform:translateY(6px); transition-duration:140ms }
+  .ac-spin { animation:ac-spin .8s linear infinite } .ac-rec>span>i { animation:ac-blink 1.4s ease-in-out infinite alternate }
+  .ac-hello { animation:ac-rise 300ms cubic-bezier(.23,1,.32,1) } .ac-starters li { animation:ac-rise 280ms cubic-bezier(.23,1,.32,1) backwards } .ac-starters li:nth-child(2) { animation-delay:40ms } .ac-starters li:nth-child(3) { animation-delay:80ms } .ac-starters li:nth-child(4) { animation-delay:120ms }
+  .ac-column>:is(.ac-you,.ac-answer,.ac-notice,.ac-card,.ac-sum):last-child { animation:ac-rise 240ms cubic-bezier(.23,1,.32,1) }
+  .ac-pop { animation:ac-pop 170ms cubic-bezier(.23,1,.32,1) } dialog.ac-sheet { animation:ac-rise 240ms cubic-bezier(.23,1,.32,1) } .ac-scrim { animation:ac-fade 200ms ease }
+}
+@media (prefers-reduced-motion:reduce) { .ac-side { transition:none!important } #root .advisor-chat button:active { transform:none!important } }
+@media (forced-colors:active) { .ac-composer:has(textarea:focus) { outline:2px solid Highlight; outline-offset:2px } }
+@keyframes ac-rise { from { opacity:0; transform:translateY(8px) } } @keyframes ac-pop { from { opacity:0; transform:scale(.96) } } @keyframes ac-fade { from { opacity:0 } } @keyframes ac-spin { to { transform:rotate(1turn) } } @keyframes ac-blink { to { opacity:.35 } }
+
+/* Modern conversation shell — all advisor characters and routes remain unchanged. */
+dialog.advisor-chat{--sky:#10111a;--tide:#202944;--ember:#2e2549;--warm:#c7b6ff;--pane:#171923;--well:#1c1e2b;--ac-line:#b5b5ea24;background:var(--sky)}
+:root[data-theme=light] dialog.advisor-chat{--sky:#f7f7fb;--tide:#e3e7f7;--ember:#eae5f7;--warm:#6550aa;--pane:#fff;--well:#fff;--ac-line:#26274720;background:var(--sky)}
+.ac-side{background:var(--pane)}
+#root .advisor-chat .workspace-rail{gap:4px;padding-inline:12px}
+#root .advisor-chat .workspace-rail [data-recipient]{min-height:48px;gap:10px;border:1px solid transparent;border-radius:11px;overflow:hidden}
+#root .advisor-chat .workspace-rail [data-recipient] .rail-icon{display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--warm) 11%,var(--pane));color:var(--warm);width:34px;height:34px;border-radius:9px}
+#root .advisor-chat .workspace-rail [data-recipient][aria-pressed=true]{background:color-mix(in srgb,var(--warm) 13%,var(--pane));border-color:color-mix(in srgb,var(--warm) 42%,transparent)}
+#root .advisor-chat .workspace-rail [data-recipient] small{color:var(--soft);line-height:1.25}
+#root .advisor-chat .workspace-rail .rail-heading{padding-top:16px;font-size:12px;font-weight:650;color:var(--soft)}
+#root .advisor-chat .workspace-rail [data-recipient]:focus-visible{outline:2px solid var(--warm);outline-offset:-2px}
+.ac-switch input:checked{background:#7866c9}
+
+
+/* Conversation details: a clear user bubble, quiet actions and compact attachment choices. */
+.ac-hello>p { margin:7px 0 0; color:var(--soft); font-size:14px; line-height:1.45; max-width:36ch; text-align:center }
+.ac-you { background:color-mix(in srgb,var(--warm) 11%,var(--pane)); max-width:min(86%,560px) }
+.ac-you .ac-you-actions { justify-content:flex-end; margin:4px -7px -8px }
+.ac-answer { background:transparent; border-color:transparent; padding-inline:12px }
+.ac-sum+.ac-answer { border-color:var(--ac-line); background:var(--pane); padding-inline:22px }
+.ac-acts { flex-wrap:wrap; min-width:0 }
+.ac-by { overflow-wrap:anywhere; white-space:normal }
+.ac-voice-note { font-size:11px; color:var(--soft); padding:3px 5px }
+.ac-credit-balance { font-variant-numeric:tabular-nums; font-weight:600 }
+.ac-attachment-box { position:relative; flex:none }
+.ac-attachment-options { position:absolute; z-index:6; bottom:calc(100% + 9px); left:0; width:min(250px,calc(100vw - 42px)); display:grid; padding:6px; gap:2px; border:1px solid var(--ac-line); border-radius:14px; background:color-mix(in srgb,var(--pane) 97%,var(--ink)); box-shadow:0 14px 45px #0005 }
+#root .advisor-chat .ac-attachment-options button { display:flex; align-items:center; gap:11px; text-align:left; padding:10px 12px; min-height:44px; border:0; border-radius:8px; color:var(--ink); background:none; font:inherit; font-size:14px }
+#root .advisor-chat .ac-attachment-options button:is(:hover,:focus-visible) { background:color-mix(in srgb,var(--warm) 14%,transparent); outline:2px solid var(--warm); outline-offset:-2px }
+.ac-attachment-options small,.ac-attachment-note { color:var(--soft); font-size:12px; line-height:1.4; padding:7px 10px; margin:0; overflow-wrap:anywhere }
+.ac-attachment-note { padding:0 16px 10px }
+.advisor-chat[data-empty=true] .ac-attachment-options { bottom:auto; top:calc(100% + 9px) }
+@media(max-width:860px) {
+  .ac-answer { padding-inline:4px }
+  .ac-you { max-width:90% }
+  .ac-bar { flex-wrap:wrap }
+  .ac-bar .ac-price { font-size:11px; padding-right:2px }
+  .ac-voice-note { font-size:10px }
+}
+@media(max-height:520px) { .advisor-chat[data-empty=true] .ac-attachment-options { top:auto; bottom:calc(100% + 9px); max-height:55vh; overflow:auto } }
+
+
+/* A short collaboration scene during a real pending request, never a progress meter. */
+.ac-workshop{display:flex;align-items:center;gap:17px;min-width:0;color:var(--soft);font-size:14px}
+.ac-workshop small{display:block;margin-top:3px;font-size:12px;line-height:1.4}
+.ac-workbench{position:relative;width:132px;height:62px;flex:none}
+.ac-worker{position:absolute;display:grid;justify-items:center;bottom:3px;z-index:2;transform-origin:center bottom}
+.ac-worker[data-worker="0"]{left:1px;--move:27px;--lean:7deg}
+.ac-worker[data-worker="1"]{right:0;--move:-25px;--lean:-7deg}
+.ac-worker[data-worker="2"]{left:49px;bottom:18px;--move:0px;--lean:5deg}
+.ac-worker>i{width:13px;height:11px;margin-bottom:-4px;border-radius:3px;border:1px solid var(--warm);background:color-mix(in srgb,var(--warm) 35%,var(--pane));z-index:1}
+.ac-work-desk{position:absolute;bottom:0;left:34px;width:64px;height:19px;border-radius:6px;background:var(--pane);border:1px solid var(--ac-line);display:flex;align-items:center;justify-content:center;gap:4px;z-index:3}
+.ac-work-desk>i{width:10px;height:7px;background:var(--warm);border-radius:2px;opacity:.6}
+@media(prefers-reduced-motion:no-preference){
+  .ac-worker{animation:ac-carry 3.8s cubic-bezier(.38,.1,.3,1) infinite}
+  .ac-worker[data-worker="1"]{animation-delay:-.8s}
+  .ac-worker[data-worker="2"]{animation-delay:-1.6s}
+  .ac-worker>i{animation:ac-deliver 3.8s linear infinite}
+}
+@keyframes ac-carry{0%,100%{transform:none}30%{transform:translateX(calc(var(--move) * .6)) translateY(-5px) rotate(var(--lean))}47%,63%{transform:translateX(var(--move)) rotate(var(--lean))}75%{transform:translateX(calc(var(--move) * .5)) translateY(-3px)}}
+@keyframes ac-deliver{0%,44%,100%{opacity:1}49%,88%{opacity:0}}
+@media(max-width:400px){.ac-workshop{gap:9px}.ac-workbench{transform:scale(.85);transform-origin:left center;width:114px}}
+
+.ac-attachment-options{max-height:min(320px,45vh);overflow:auto}

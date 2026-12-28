@@ -5,7 +5,7 @@
  */
 import type { BotId } from '../types.ts'
 import type { FailureCode, IntelligenceProvider, RunEvent, RunRequest } from './contracts.ts'
-import { builderTurnSchema } from './site/schema.ts'
+import { schemaHasSite } from './site/schema.ts'
 
 export const WORKERS_AI_CONSENT = 'drift-workers-ai-consent-1'
 export type Difficulty = 'easy' | 'medium' | 'hard'
@@ -50,6 +50,9 @@ export interface AiStatus {
 }
 
 export const AI_STATUS_OFF: AiStatus = { ready: false, advisors: [], models: [], autoCredits: null, shortReply: 1, trial: null, signedIn: false, signInCheckFailed: false, credits: null, shared: null }
+
+/** The one licence that asks for a visible credit. Shown wherever that model may answer. See MODEL-LICENCES.md. */
+export const licenceCredit = (alias: string | null | undefined) => (alias?.startsWith('llama') ? 'Built with Llama' : '')
 
 /** Any failure means "not ready". */
 export async function fetchAiStatus(fetchImpl: typeof fetch = (...a) => fetch(...a)): Promise<AiStatus> {
@@ -121,9 +124,9 @@ const plural = (n: number) => `${n} trial credit${n === 1 ? '' : 's'}`
 
 /** One plain sentence or two about what is left. */
 export function creditText(c: Credits): string {
-  if (c.expired) return `Your trial credits expired${c.expiresAt ? ` on ${dayText(c.expiresAt)}` : ''}. The calculators and built-in templates still work.`
+  if (c.expired) return `Your trial credits expired${c.expiresAt ? ` on ${dayText(c.expiresAt)}` : ''}. You can still edit by hand.`
   const again = c.resetsAt ? ` You get ${c.grant} new ones on ${dayText(c.resetsAt)}.` : ''
-  if (c.remaining === 0) return `You’ve used all ${plural(c.grant)}.${again} The calculators and built-in templates still work.`
+  if (c.remaining === 0) return `You’ve used all ${plural(c.grant)}.${again} You can still edit by hand.`
   return `${c.remaining} of ${plural(c.grant)} left.${again || (c.expiresAt ? ` They expire on ${dayText(c.expiresAt)}.` : '')}`
 }
 
@@ -220,7 +223,7 @@ export class WorkersAiProvider implements IntelligenceProvider {
           requestId, task, model: o.model ?? 'auto', difficulty: o.difficulty ?? 'auto', consentVersion: WORKERS_AI_CONSENT, maxCredits: Math.max(0, o.maxCredits - this.spent),
           // The server writes its own instructions; anything marked "system" here is left out.
           messages: request.messages.filter(m => m.role !== 'system').map(m => ({ role: m.role, content: m.content })),
-          ...(task === 'site' ? { hasSite: request.jsonSchema === builderTurnSchema(true), ...(repairOf ? { repairOf } : {}) } : { advisor: o.advisor ?? 'auto' }),
+          ...(task === 'site' ? { hasSite: schemaHasSite(request.jsonSchema) === true, ...(repairOf ? { repairOf } : {}) } : { advisor: o.advisor ?? 'auto' }),
         }),
         signal,
       })
@@ -235,7 +238,7 @@ export class WorkersAiProvider implements IntelligenceProvider {
     if (d.credits) o.onCredits?.(d.credits)
     if (res.ok && d.ok === true && typeof d.text === 'string') {
       if (task === 'site' && d.credits?.price && d.credits.charged === d.credits.price) this.lastDraft = requestId
-      o.onModel?.(d.modelLabel ?? d.model ?? 'AI', d.switchedFromLabel ?? d.switchedFrom ?? null)
+      o.onModel?.(d.modelLabel ?? 'Drift AI', d.switchedFromLabel ?? (d.switchedFrom ? 'The first choice' : null))
       yield { kind: 'complete', text: d.text, finishReason: d.finishReason ?? 'stop', modelId: d.model ?? request.modelId, origin: 'free_cloud_ai' }
       return
     }

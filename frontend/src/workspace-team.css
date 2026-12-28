@@ -1,0 +1,97 @@
+#root .drift-workspace .team-auto {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  min-height:36px;
+  padding:0 12px;
+  color:var(--soft);
+  font-size:13px;
+  font-weight:550;
+  border:1px solid var(--line);
+  border-radius:999px;
+}
+#root .drift-workspace .team-auto:hover {background:var(--raised)}
+#root .drift-workspace .team-auto[aria-pressed=true] {
+  background:color-mix(in srgb,var(--accent) 12%,var(--panel));
+  border-color:var(--accent);
+  color:var(--ink);
+}
+#root .drift-workspace .workspace-team-grid {margin-top:6px}
+#root .workspace-chat .team-intro {
+  display:flex;
+  align-items:flex-end;
+  margin:0 auto 8px;
+}
+#root .team-intro .drift-avatar + .drift-avatar {margin-left:-8px}
+#root .team-intro .drift-avatar:nth-child(2) {z-index:1}
+#root .drift-workspace .team-archive {
+  flex:none;
+  max-height:28dvh;
+  overflow:auto;
+  margin:0 12px;
+  font-size:13px;
+  color:var(--soft);
+}
+#root .team-archive summary {cursor:pointer;padding:10px 0}
+#root .team-archive details {padding-left:16px}
+#root .team-archive p {white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}
+#root .team-archive strong {color:var(--ink)}
+@media(max-width:1023px) {
+  #root .workspace-recipient {
+    display:flex;
+    position:relative;
+    align-items:center;
+    gap:10px;
+    margin:4px 12px 10px;
+    padding:0 12px;
+    color:var(--soft);
+    background:var(--panel);
+    border:1px solid var(--rail);
+    border-radius:16px;
+  }
+  #root .workspace-recipient select {
+    width:100%;
+    min-width:0;
+    min-height:44px;
+    font-size:16px;
+    color:var(--ink);
+    background:var(--panel);
+    text-overflow:ellipsis;
+    cursor:pointer;
+    appearance:none;
+  }
+  #root .workspace-recipient select:focus-visible {outline:none}
+  #root .workspace-recipient:focus-within {outline:0;box-shadow:var(--focus-glow)}
+  #root .workspace-recipient>svg {flex:none;pointer-events:none}
+  #root .drift-workspace .team-auto {min-height:44px}
+}
+
+@media(max-height:560px) {
+  #root .workspace-chat .team-intro,
+  #root .drift-workspace .workspace-chat .workspace-mascot-greeting {display:none}
+  #root .drift-workspace .workspace-chat-log {min-height:0}
+}
+
+/* Let the conversation scroll independently of the controls and keyboard. */
+@media(min-width:761px) and (max-width:1023px) {
+  #root .drift-workspace[data-chat=true] {height:100dvh; min-height:0; grid-template-rows:minmax(0,1fr)}
+  #root .drift-workspace[data-chat=true] main,
+  #root .drift-workspace .workspace-chat {min-height:0}
+  #root .drift-workspace .workspace-chat-scroll {min-height:0; padding-block:4px; overflow:auto}
+  #root .drift-workspace[data-chat=true] .no-print:has(.drift-composer) {position:static; padding:6px 12px max(12px,env(safe-area-inset-bottom)); background:var(--bg)}
+}
+#root .drift-workspace .workspace-chat-log {min-height:0}
+#root .drift-workspace .workspace-chat-log .workspace-reply {overflow-wrap:anywhere}
+@media(max-height:520px) {
+  #root .drift-workspace .workspace-chat-starters p {display:none}
+  #root .drift-workspace .workspace-chat-starters [role=group] {max-height:48px}
+}
+#root .drift-workspace[data-chat=true] .workspace-heading .workspace-title {
+  white-space:nowrap;
+  text-overflow:ellipsis;
+  overflow:hidden;
+}
+
+/* The way from an advisor's answer to the website chat */
+#root .team-website{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 14px;min-height:44px;color:var(--ink);font-size:14px;font-weight:550;border:1px solid var(--rail);border-radius:16px;cursor:pointer}
+@media(hover:hover) and (pointer:fine){#root .team-website:hover{background:var(--raised)}}

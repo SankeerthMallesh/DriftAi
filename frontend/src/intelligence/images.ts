@@ -29,6 +29,23 @@ function seedOf(text: string): number {
   return Math.abs(h) % 2_000_000_000
 }
 
+/** Takes the glare and plastic look off a generated picture, in place: bright areas are eased back
+ *  (they keep their order, so nothing goes flat grey), and strong colours are calmed a little.
+ *  Shadows and midtones stay as they were. Pure, so it can be tested without a browser. */
+export function naturalise(px: Uint8ClampedArray): void {
+  const KNEE = 200
+  for (let i = 0; i < px.length; i += 4) {
+    const r = px[i], g = px[i + 1], b = px[i + 2]
+    const l = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    const scale = l > KNEE ? (KNEE + (l - KNEE) * 0.72) / l : 1
+    const sat = Math.max(r, g, b) - Math.min(r, g, b)
+    const keep = 1 - 0.18 * Math.min(1, sat / 160)
+    px[i] = (l + (r - l) * keep) * scale
+    px[i + 1] = (l + (g - l) * keep) * scale
+    px[i + 2] = (l + (b - l) * keep) * scale
+  }
+}
+
 /** Decode → draw at a fixed size (4:3 crop) → re-encode. Returns a data: URL or null. */
 async function reencode(jpegBase64: string, width: number): Promise<string | null> {
   try {
@@ -43,6 +60,9 @@ async function reencode(jpegBase64: string, width: number): Promise<string | nul
     const srcH = Math.min(bitmap.height, Math.round((bitmap.width * 3) / 4))
     ctx.drawImage(bitmap, 0, Math.round((bitmap.height - srcH) / 2), bitmap.width, srcH, 0, 0, width, height)
     bitmap.close()
+    const pixels = ctx.getImageData(0, 0, width, height)
+    naturalise(pixels.data)
+    ctx.putImageData(pixels, 0, 0)
     for (const [type, q] of [['image/webp', 0.8], ['image/jpeg', 0.8], ['image/jpeg', 0.6]] as const) {
       const url = canvas.toDataURL(type, q)
       if (url.startsWith(`data:${type};base64,`) && url.length <= MAX_PHOTO_URL) return url

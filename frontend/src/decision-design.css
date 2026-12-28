@@ -3,7 +3,7 @@
 .business-trigger>svg:last-child{color:var(--soft);flex:none}
 .business-trigger.compact{height:37px;padding:0 10px;gap:6px}
 .business-trigger:hover{border-color:var(--chart-a)}
-.business-gallery{position:fixed;margin:auto;padding:24px;width:min(580px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;color:var(--ink);background:var(--panel);border-radius:25px;border:1px solid var(--rail);box-shadow:0 24px 90px #0006;box-sizing:border-box}
+.business-gallery{position:fixed;margin:auto;padding:24px;width:min(580px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;color:var(--ink);background:var(--panel);border-radius:25px;border:1px solid var(--rail);box-shadow:0 24px 90px rgb(var(--shadow-rgb)/0.4);box-sizing:border-box}
 .business-gallery::backdrop{background:#09101b99;backdrop-filter:blur(10px)}
 .gallery-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;margin-bottom:22px}
 .gallery-heading h2{font-size:23px;letter-spacing:-.045em;font-weight:600}

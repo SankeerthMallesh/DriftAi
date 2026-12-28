@@ -23,6 +23,8 @@ const CFO_TOPIC = /\b(?:overall|everything|verdict|decide|decision|should i|what
 /** Returns { advisor, why } where why is 'you', 'topic', 'follow_up' or 'general'. */
 export function chooseAdvisor(choice, text, previous = null) {
   if (choice !== 'auto') return { advisor: choice, why: 'you' }
+  // The same rule as the page's own router (src/businessChat.ts).
+  if (/\bbreak[ -]?even\b/i.test(text)) return { advisor: 'risk_bot', why: 'topic' }
   const topic = routeByTopic(text)
   if (topic !== 'cfo_bot' || CFO_TOPIC.test(text)) return { advisor: topic, why: 'topic' }
   if (previous === TEAM || isAdvisor(previous)) return { advisor: previous, why: 'follow_up' }

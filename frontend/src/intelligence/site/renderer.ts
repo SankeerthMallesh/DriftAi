@@ -7,7 +7,12 @@
 import { LIMITS } from '../contracts.ts'
 import { PRICE_RE } from '../context.ts'
 import type { Item, Section, SiteDocument, Theme } from './document.ts'
-import { ILLUSTRATIONS, illustrationSvg, type Illustration } from './illustrations.ts'
+import { guessArt, ILLUSTRATIONS, illustrationSvg, type Illustration } from './illustrations.ts'
+import { defaultLogo, logoSvg, type Logo, type LogoColors } from './logo.ts'
+import { resolvePalette, styleCss } from './theme.ts'
+
+export { guessArt } from './illustrations.ts'
+export { PALETTE } from './theme.ts'
 
 export const RENDERER_VERSION = 'drift-site-renderer/2'
 
@@ -28,42 +33,10 @@ function safeId(id: string): string {
   return id
 }
 
-/** Exported so tests can check every text pairing the CSS uses for contrast. */
-export const PALETTE: Record<Theme['palette'], Record<string, string>> = {
-  paper: { bg: '#f7f2e9', surface: '#fffcf6', alt: '#efe6d6', ink: '#221c16', muted: '#5f564b', accent: '#a84a26', accentInk: '#ffffff', line: '#e3d8c4', art1: '#e9a97f', art2: '#8fae96', art3: '#e8d3a6', band: '#221c16', bandInk: '#f7f2e9' },
-  midnight: { bg: '#0d1117', surface: '#161c26', alt: '#121821', ink: '#eef1f5', muted: '#a6b0be', accent: '#8ab4ff', accentInk: '#0d1117', line: '#273142', art1: '#5c7cfa', art2: '#9775fa', art3: '#3bc9db', band: '#8ab4ff', bandInk: '#0d1117' },
-  ocean: { bg: '#f1f7fa', surface: '#ffffff', alt: '#e3f0f5', ink: '#0f2a37', muted: '#48616e', accent: '#0e6e8c', accentInk: '#ffffff', line: '#cfe1e9', art1: '#7cc4d8', art2: '#2a8fb0', art3: '#c4e6d8', band: '#0f2a37', bandInk: '#e3f0f5' },
-  warm: { bg: '#fff6ec', surface: '#ffffff', alt: '#fde9d6', ink: '#2b1a12', muted: '#6b5043', accent: '#b23b0b', accentInk: '#ffffff', line: '#f0dac6', art1: '#f4a261', art2: '#e76f51', art3: '#f2cc6b', band: '#2b1a12', bandInk: '#fff6ec' },
-  forest: { bg: '#f2f5ef', surface: '#ffffff', alt: '#e3ebdc', ink: '#152519', muted: '#4b5e50', accent: '#2f6b3f', accentInk: '#ffffff', line: '#d4e0d2', art1: '#93c08f', art2: '#3f7f56', art3: '#dcca8f', band: '#2f6b3f', bandInk: '#f2f5ef' },
-  rose: { bg: '#fdf3f4', surface: '#ffffff', alt: '#f9e1e5', ink: '#2e1418', muted: '#6d4c52', accent: '#a3324a', accentInk: '#ffffff', line: '#efd3d9', art1: '#f2a7b8', art2: '#c96480', art3: '#f6d2a8', band: '#a3324a', bandInk: '#fdf3f4' },
-  ink: { bg: '#f5f5f1', surface: '#ffffff', alt: '#e9e9e3', ink: '#111111', muted: '#505050', accent: '#1f3a93', accentInk: '#ffffff', line: '#dcdcd6', art1: '#c3cbe6', art2: '#1f3a93', art3: '#e6c46a', band: '#111111', bandInk: '#f5f5f1' },
-  ember: { bg: '#17110e', surface: '#221915', alt: '#1d1511', ink: '#f6ede6', muted: '#c4af9f', accent: '#ff9a4d', accentInk: '#1a120d', line: '#3a2c24', art1: '#ff9a4d', art2: '#d9480f', art3: '#ffd8a8', band: '#ff9a4d', bandInk: '#17110e' },
-}
-
 function hashNum(s: string): number {
   let h = 2166136261
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619)
   return Math.abs(h)
-}
-
-/** Keyword → built-in illustration, so a site still gets fitting art when the model named none. */
-const GUESS: Array<[RegExp, Illustration]> = [
-  [/\b(dog|puppy|canine|walker|walking|groom)/i, 'dog'], [/\b(cat|kitten|feline)/i, 'cat'], [/\b(pet|vet|animal|paw)/i, 'paw'],
-  [/\b(bak|bread|loaf|sourdough|pastr)/i, 'bread'], [/\b(coffee|café|cafe|espresso|tea\b|roaster)/i, 'coffee'], [/\b(cake|dessert|sweet|cupcake)/i, 'cake'],
-  [/\b(taco|burrito|mexican|truck)/i, 'taco'], [/\b(restaurant|kitchen|food|meal|cater|chef|bowl|soup)/i, 'bowl'],
-  [/\b(bike|bicycle|cycl)/i, 'bike'], [/\b(car\b|auto|mechanic|garage|driving)/i, 'car'], [/\b(repair|fix|handy|plumb|electric|tool)/i, 'wrench'],
-  [/\b(hair|barber|salon|cut)/i, 'scissors'], [/\b(flower|florist|bouquet|wedding)/i, 'flower'], [/\b(garden|landscap|lawn|tree|eco)/i, 'leaf'],
-  [/\b(plant|nursery|green)/i, 'plant'], [/\b(home|house|clean|real estate|rent|cottage)/i, 'house'], [/\b(piano)/i, 'piano'],
-  [/\b(music|guitar|band|sing|lesson)/i, 'note'], [/\b(book|tutor|school|read|library|writ)/i, 'book'], [/\b(photo|camera|film)/i, 'camera'],
-  [/\b(yoga|meditat|spa|massage|wellness|calm)/i, 'lotus'], [/\b(pottery|ceramic|clay)/i, 'vase'], [/\b(climb|hike|outdoor|mountain|trail)/i, 'mountain'],
-  [/\b(camp|tent)/i, 'tent'], [/\b(care|nurs|health|therap|love)/i, 'heart'], [/\b(consult|law|account|bookkeep|ledger|tax|office)/i, 'briefcase'],
-  [/\b(finance|invest|growth|market|sales)/i, 'chart'], [/\b(gym|fitness|train|strength|sport)/i, 'dumbbell'], [/\b(knit|yarn|sew|craft|wool)/i, 'yarn'],
-  [/\b(tech|software|web|app|computer|it\b)/i, 'laptop'], [/\b(paint|art|design|mural|decor)/i, 'brush'], [/\b(dent|teeth|tooth|smile)/i, 'tooth'],
-  [/\b(solar|sun|summer|beach)/i, 'sun'],
-]
-export function guessArt(text: string): Illustration | null {
-  for (const [re, id] of GUESS) if (re.test(text)) return id
-  return null
 }
 
 /** A short navigation label: the first clause if it's short, else whole words up to ~24 chars. */
@@ -235,8 +208,8 @@ function sectionHtml(s: Section, index: number, doc: SiteDocument, fallbackArt: 
   switch (s.kind) {
     case 'hero': {
       const art = s.art ?? fallbackArt
-      const panel = IMAGES.has(s.id) ? '' : heroPanel(doc)
-      const pv = panel || visual(s.id, s.photo ?? s.heading, art, s.id)
+      const panel = IMAGES.has(s.id) || s.layout === 'editorial' || s.layout === 'image-led' ? '' : heroPanel(doc)
+      const pv = panel || (s.layout==='editorial'&&!s.art&&!IMAGES.has(s.id)?'':visual(s.id, s.photo ?? s.heading, art, s.id))
       const visualHtml = panel ? `<div class="hero-art is-panel">${panel}</div>` : pv ? `<div class="hero-art${pv.startsWith('<img') ? ' is-photo' : ''}">${pv}</div>` : s.artwork && s.artwork !== 'none' ? `<div class="hero-art">${blobArt(s.artwork, s.id)}</div>` : ''
       const visual_ = visualHtml
       const next = doc.page.sections[1]
@@ -286,13 +259,13 @@ function sectionHtml(s: Section, index: number, doc: SiteDocument, fallbackArt: 
 }
 
 function css(t: Theme): string {
-  const p = PALETTE[t.palette]
+  const p = resolvePalette(t)
   const pad = t.density === 'airy' ? 'clamp(56px, 7vw, 96px)' : 'clamp(44px, 5.5vw, 68px)'
   const radius = t.corners === 'soft' ? '22px' : '4px'
   const font = t.display === 'serif'
     ? `ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, Cambria, "Times New Roman", serif`
     : `ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`
-  return `:root{--bg:${p.bg};--surface:${p.surface};--alt:${p.alt};--ink:${p.ink};--muted:${p.muted};--accent:${p.accent};--accent-ink:${p.accentInk};--line:${p.line};--a1:${p.art1};--a2:${p.art2};--a3:${p.art3};--band:${p.band};--band-ink:${p.bandInk};--pad:${pad};--r:${radius};--rs:calc(var(--r)*.6);--display:${font};--ease:cubic-bezier(.2,.7,.2,1);--body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+  return `:root{--bg:${p.bg};--surface:${p.surface};--alt:${p.alt};--ink:${p.ink};--muted:${p.muted};--accent:${p.accent};--accent-ink:${p.accentInk};--fill:${p.fill};--fill-ink:${p.fillInk};--line:${p.line};--a1:${p.art1};--a2:${p.art2};--a3:${p.art3};--band:${p.band};--band-ink:${p.bandInk};--pad:${pad};--r:${radius};--rs:calc(var(--r)*.6);--display:${font};--ease:cubic-bezier(.2,.7,.2,1);--body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--body);-webkit-text-size-adjust:100%;overflow-x:hidden}
 .w{max-width:1160px;margin:0 auto;padding:0 24px}
@@ -303,12 +276,12 @@ a:focus-visible,summary:focus-visible,button:focus-visible{outline:3px solid var
 .eyebrow{font:600 13px/1.2 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:0 0 14px}
 .kicker{display:flex;align-items:center;gap:12px;font:600 13px/1 var(--body);letter-spacing:.12em;color:var(--accent);margin:0 0 18px}.kicker::after{content:"";width:40px;height:1px;background:currentColor;opacity:.6}.l-centered .kicker,.hero.l-centered .kicker{justify-content:center}.l-centered .kicker::before{content:"";width:40px;height:1px;background:currentColor;opacity:.6}
 .eyebrow.pill{display:inline-block;text-transform:none;letter-spacing:0;font-size:15px;background:var(--surface);border:1px solid var(--line);color:var(--ink);padding:7px 14px;border-radius:999px}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 24px;border-radius:999px;background:var(--accent);color:var(--accent-ink);text-decoration:none;font-weight:650;border:0;transition:transform .18s var(--ease)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 24px;border-radius:999px;background:var(--fill);color:var(--fill-ink);text-decoration:none;font-weight:650;border:0;transition:transform .18s var(--ease)}
 .btn.light{background:var(--band-ink);color:var(--band)}.btn.full{width:100%}
 .textlink{color:var(--ink);font-weight:650;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:5px;display:inline-block;padding:12px 0}
 header.top{position:sticky;top:0;z-index:6;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
 .bar{display:flex;gap:18px;align-items:center;justify-content:space-between;min-height:68px}
-.brand{display:flex;align-items:center;gap:10px;font:700 19px/1.1 var(--display);color:var(--ink);text-decoration:none}.brand .mark{width:34px;height:34px;flex:none}.mark-t{font:700 17px/1 var(--display);fill:var(--ink)}
+.brand{display:flex;align-items:center;gap:10px;font:700 19px/1.1 var(--display);color:var(--ink);text-decoration:none}.brand .mark{width:38px;height:38px;flex:none}
 nav.main ul{display:flex;gap:4px 22px;list-style:none;margin:0;padding:0}nav.main a{color:var(--muted);text-decoration:none;font-size:15px;padding:10px 0;display:inline-block}
 .bar .btn{min-height:42px;padding:9px 18px;font-size:15px}
 .ticker{background:var(--band);color:var(--band-ink);overflow:hidden;white-space:nowrap;font:600 15px/1 var(--body);border-bottom:1px solid var(--line)}
@@ -346,7 +319,7 @@ nav.main ul{display:flex;gap:4px 22px;list-style:none;margin:0;padding:0}nav.mai
 .card-b{padding:22px 24px 24px;display:flex;flex-direction:column;flex:1}.card-b p{color:var(--muted)}
 .price{margin-top:auto;padding-top:10px;color:var(--ink)!important}.price b{font:700 30px/1 var(--display)}.price small{color:var(--muted);font-size:15px}
 .rows{list-style:none;margin:0;padding:0}.rows li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:28px;padding:24px 0;border-top:1px solid var(--line)}.rows p{color:var(--muted)}
-.steps-wrap{max-width:820px}.step-list{list-style:none;margin:26px 0 0;padding:0;display:grid;gap:14px}.step{display:grid;grid-template-columns:52px 1fr;gap:18px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px 22px}.step p{color:var(--muted);margin:0}.num{width:44px;height:44px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:700 19px/1 var(--display)}
+.steps-wrap{max-width:820px}.step-list{list-style:none;margin:26px 0 0;padding:0;display:grid;gap:14px}.step{display:grid;grid-template-columns:52px 1fr;gap:18px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px 22px}.step p{color:var(--muted);margin:0}.num{width:44px;height:44px;border-radius:50%;background:var(--fill);color:var(--fill-ink);display:grid;place-items:center;font:700 19px/1 var(--display)}
 .calc{display:grid;grid-template-columns:1.4fr 1fr;gap:22px;align-items:start}.calc-panel,.calc-sum{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:26px}.calc h3{font-size:17px;margin:0 0 12px}.calc h3:not(:first-child){margin-top:24px}
 .calc-pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.calc-opt{font:inherit;text-align:left;display:flex;flex-direction:column;gap:4px;min-height:64px;padding:14px 16px;border-radius:var(--rs);border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font-weight:650;transition:border-color .15s ease,background .15s ease}.calc-opt small{font-weight:500;color:var(--muted)}.calc-opt[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
 .stepper{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:999px;padding:4px}.stepper button{font:inherit;width:44px;height:44px;border-radius:50%;border:0;background:var(--alt);color:var(--ink);font-size:22px;cursor:pointer}.stepper output{min-width:40px;text-align:center;font:700 20px/1 var(--display)}
@@ -363,15 +336,40 @@ footer.foot{background:var(--band);color:var(--band-ink);padding:56px 0 40px;mar
 @media (max-width:520px){body{font-size:16px}.w{padding:0 18px}.bar .btn{display:none}.step{grid-template-columns:44px 1fr;padding:16px}.num{width:36px;height:36px;font-size:16px}}
 @media (hover:hover) and (pointer:fine){.btn:hover{transform:translateY(-2px)}nav.main a:hover{color:var(--ink)}.shot:hover{transform:rotate(0)}.card:hover{transform:translateY(-6px)}.foot a:hover{opacity:1;text-decoration:underline}}
 @media (prefers-reduced-motion:no-preference){.hero-copy>*{animation:rise .7s var(--ease) both}.hero-copy>:nth-child(2){animation-delay:.08s}.hero-copy>:nth-child(3){animation-delay:.16s}.hero-copy>:nth-child(4){animation-delay:.24s}.hero-art{animation:rise .9s var(--ease) .2s both}@keyframes rise{from{opacity:0;transform:translateY(18px)}}@supports (animation-timeline:view()){.sec:not(.hero) .w>*{animation:reveal linear both;animation-timeline:view();animation-range:entry 0% entry 40%}@keyframes reveal{from{opacity:.001;transform:translateY(28px)}}}}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.ticker-track{animation:none}.btn,.card,.shot{transition:none}.card:hover,.btn:hover{transform:none}}`
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.ticker-track{animation:none}.btn,.card,.shot{transition:none}.card:hover,.btn:hover{transform:none}}${styleCss(t.style)}`
 }
 
-function brandMark(doc: SiteDocument, art: Illustration | null): string {
-  const initial = escapeHtml((doc.name.trim()[0] ?? 'D').toUpperCase())
-  void art
-  return `<svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="17" class="i-1"/><circle cx="26" cy="8" r="5" class="i-2"/><text x="17" y="23" text-anchor="middle" class="mark-t">${initial}</text></svg>`
+/** The site's logo choice: the person's own, or one Drift picks for the business. */
+export function siteLogo(doc: SiteDocument): Logo {
+  return doc.logo ?? defaultLogo({ name: doc.name, about: `${doc.purpose} ${doc.page.title}`, art: doc.page.sections[0]?.art })
+}
+/** Colours for a logo: on the page, or on the dark band at the bottom of the site. */
+export function logoColors(theme: Theme, tone: Logo['tone'], onBand = false): LogoColors {
+  const p = resolvePalette(theme)
+  if (onBand) return { main: p.bandInk, on: p.band, soft: p.band, page: p.band }
+  return { main: tone === 'solid' ? p.fill : p.accent, on: p.fillInk, soft: p.art3, page: p.bg }
+}
+function brandMark(doc: SiteDocument, onBand: boolean): string {
+  const logo = siteLogo(doc)
+  // A bare drawing has no plate behind it, so it takes the readable colour, never the raw one.
+  const tone = logo.shape === 'none' ? 'outline' : logo.tone
+  return logoSvg(logo, doc.name, logoColors(doc.theme, tone, onBand), { className: 'mark', serif: doc.theme.display === 'serif' })
 }
 
+// Extra compositions for original drafts. Existing two layouts keep their existing HTML/CSS.
+const CUSTOM_HERO_CSS = `
+.hero.l-editorial .w{grid-template-columns:minmax(0,1fr);align-items:start;gap:30px;max-width:1040px}
+.hero.l-editorial .hero-copy{max-width:900px;border-bottom:1px solid var(--line);padding-bottom:28px}
+.hero.l-editorial h1{font-size:clamp(40px,7vw,90px);max-width:18ch;letter-spacing:-.045em}
+.hero.l-editorial .lead{max-width:54ch;font-size:clamp(17px,2vw,24px)}
+.hero.l-editorial .hero-art{max-width:360px;justify-self:start}
+.hero.l-image-led .w{grid-template-columns:minmax(0,1fr);gap:28px;align-items:start}
+.hero.l-image-led .hero-copy{max-width:760px}
+.hero.l-image-led.has-art .hero-art{grid-row:1;max-width:none;justify-self:stretch;max-height:520px;overflow:hidden;border-radius:var(--r)}
+.hero.l-image-led.has-art .hero-art :is(img,svg){display:block;width:100%;max-height:520px;object-fit:contain}
+.hero.l-image-led .hero-copy h1{max-width:20ch}
+@media(max-width:600px){.hero.l-image-led.has-art .hero-art{max-height:250px}.hero.l-image-led.has-art .hero-art :is(img,svg){max-height:250px}.hero.l-editorial .hero-copy{padding-bottom:18px}}
+`
 export function renderSite(doc: SiteDocument, images: SiteImages = new Map()): string {
   IMAGES = images
   const sections = doc.page.sections
@@ -389,7 +387,9 @@ export function renderSite(doc: SiteDocument, images: SiteImages = new Map()): s
     ? `<div class="ticker" aria-hidden="true"><div class="ticker-track">${[...highlights, ...highlights, ...highlights, ...highlights].map(h => `<span>${escapeHtml(h)}</span>`).join('')}</div></div>`
     : ''
   const needsScript = sections.some(s => s.kind === 'pricing' && s.layout === 'calculator')
-  const mark = brandMark(doc, fallbackArt)
+  const mark = brandMark(doc, false)
+  // The simple style has a plain footer, not the dark band.
+  const footMark = brandMark(doc, doc.theme.style !== 'simple')
   const html = `<!doctype html>
 <html lang="en">
 <head>
@@ -401,7 +401,7 @@ export function renderSite(doc: SiteDocument, images: SiteImages = new Map()): s
 <title>${escapeHtml(doc.page.title)}</title>
 <meta name="description" content="${escapeHtml(doc.page.description)}">
 <meta name="generator" content="${RENDERER_VERSION}">
-<style>${css(doc.theme)}</style>
+<style>${css(doc.theme)}${hero?.layout==='editorial'||hero?.layout==='image-led'?CUSTOM_HERO_CSS:''}</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -410,7 +410,7 @@ ${ticker}
 <main id="main">
 ${(() => { let k = 0; return sections.map((s, n) => sectionHtml(s, n, doc, fallbackArt, n > 0 && s.kind !== 'cta' ? ++k : 0)).join('\n') })()}
 </main>
-<footer class="foot"><div class="w"><div class="foot-grid"><div><a class="brand" href="#${safeId(hero?.id ?? 'main')}">${mark}${escapeHtml(doc.name)}</a><p>${escapeHtml(doc.page.description)}</p></div><div><h4>On this page</h4><ul>${footItems}</ul></div></div><small>${escapeHtml(doc.name)} · Draft made with Drift. Not published.</small></div></footer>
+<footer class="foot"><div class="w"><div class="foot-grid"><div><a class="brand" href="#${safeId(hero?.id ?? 'main')}">${footMark}${escapeHtml(doc.name)}</a><p>${escapeHtml(doc.page.description)}</p></div><div><h4>On this page</h4><ul>${footItems}</ul></div></div><small>${escapeHtml(doc.name)} · Draft made with Drift. Not published.</small></div></footer>
 ${needsScript ? `<script>${CALC_SCRIPT}</script>` : ''}
 </body>
 </html>

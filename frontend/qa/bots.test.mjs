@@ -61,7 +61,7 @@ test('a chosen colour repaints the body and leaves the glasses and bow tie black
       assert.ok(plain.includes(tone), id)
       assert.ok(!tinted.includes(`"${tone}"`), `${id} keeps ${tone}`)
     }
-    assert.ok(tinted.includes('hsl(300 92% 56%)'), id)
+    assert.ok(tinted.includes('hsl(300 76% 58%)'), id)
     assert.equal(tinted.includes('#1d1d22'), plain.includes('#1d1d22'), id)
   }
 })

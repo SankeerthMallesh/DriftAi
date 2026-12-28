@@ -127,4 +127,4 @@
  .demo-insight .drift-avatar{max-width:44px;max-height:44px}
  .demo-delta{grid-column:1/-1}
 }
-.scene-list{position:relative}.demo-controls button:focus-visible{outline:2px solid var(--chart-a);outline-offset:1px}
+.scene-list{position:relative}.demo-controls button:focus-visible{outline:0;box-shadow:var(--focus-glow)}

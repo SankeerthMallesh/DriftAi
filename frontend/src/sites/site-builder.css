@@ -93,7 +93,7 @@
 .sb-ph-add:disabled{opacity:.4;cursor:default}
 .sb-ph-new .sb-link{grid-column:2;justify-self:start;font-size:.78rem}
 .sb-ph-pick{display:inline-flex;align-items:center;gap:.4rem;font-size:.82rem;font-weight:600;border:1px dashed #5a629a;border-radius:10px;padding:.5rem .75rem;cursor:pointer}
-.sb-ph-pick:focus-within{outline:2px solid #8f9bff;outline-offset:2px}
+.sb-ph-pick:focus-within{outline:0;box-shadow:var(--focus-glow)}
 .sb-ph-pick.is-off{opacity:.5;cursor:default}
 .sb-ph-note{margin:.5rem 0 0;font-size:.78rem;line-height:1.4;min-height:1.1em;opacity:.85}
 .sb-ph-note:empty{display:none}
@@ -103,6 +103,6 @@
 .sb-composer>*{flex:none}
 .sb-composer>.sb-ph{flex:0 1 auto;min-height:5.5rem}
 .sb-composer>.sb-target{align-self:flex-start}
-.sb-ph :focus-visible,.sb-ph-toggle:focus-visible{outline:2px solid #8f9bff;outline-offset:2px}
+.sb-ph :focus-visible,.sb-ph-toggle:focus-visible{outline:0;box-shadow:var(--focus-glow)}
 @keyframes sb-ph-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.sb-ph,.sb-ph-wait{animation:none}}

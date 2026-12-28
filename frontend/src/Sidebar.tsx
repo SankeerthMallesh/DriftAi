@@ -1,4 +1,4 @@
-import { CalendarDays, ChartSpline, HelpCircle, Home, LogIn, LogOut, Moon, Search, Sparkles, SquarePen, Sun, X } from 'lucide-react'
+import { CalendarDays, ChartColumn, ChartSpline, HelpCircle, Home, LogIn, LogOut, Moon, Plug, Search, Sparkles, SquarePen, Sun, WandSparkles, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useAuth, UserAvatar } from './auth.tsx'
 import DriftLogo from './DriftLogo.tsx'
@@ -61,6 +61,9 @@ export default function Sidebar({ notes, openId, onOpen, onNew, onNavigate, ligh
             <span className="flex-1">Calendar</span>
             {calendarCount > 0 && <span className="num border border-line bg-surface-1 px-1.5 py-0.5 text-[12px] text-faint">{calendarCount}</span>}
           </button>
+          <button type="button" onClick={() => onNavigate('dashboard')} className={row(false)}><ChartColumn size={15} aria-hidden /> Dashboard</button>
+          <button type="button" onClick={() => onNavigate('skills')} className={row(false)}><WandSparkles size={15} aria-hidden /> Skills</button>
+          <button type="button" onClick={() => onNavigate('connections')} className={row(false)}><Plug size={15} aria-hidden /> Connections</button>
           {INTELLIGENCE_ENABLED && <button type="button" onClick={() => onNavigate('intelligence')} className={row(false)}><Sparkles size={15} aria-hidden /> Drift Intelligence</button>}
           <button type="button" onClick={() => onNavigate('how-it-works')} className={row(false)}><HelpCircle size={15} aria-hidden /> How it works</button>
         </div>
@@ -115,7 +118,7 @@ export default function Sidebar({ notes, openId, onOpen, onNew, onNavigate, ligh
               <LogIn size={15} aria-hidden /> Sign in
             </button>
           )}
-          <p className="mt-1.5 px-2 text-[11.5px] leading-relaxed text-faint">{user?.provider === 'google' && user.verified ? 'Plans and notes reopen on this device. Server snapshots are separate.' : 'Your workspace is stored in this browser.'}</p>
+          <p className="mt-1.5 px-2 text-[11.5px] leading-relaxed text-faint">{user?.provider === 'google' && user.verified ? 'Your plan and calendar save to your account. Notes and chat history are kept in this browser.' : 'Your workspace is stored in this browser.'}</p>
         </div>
       </aside>
     </>

@@ -2,9 +2,8 @@ import { ChevronLeft, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../auth.tsx'
 import { localProvider, useLocalAi } from './ui/useLocalAi.ts'
-import AdvisorPane from './ui/AdvisorPane.tsx'
 import BuilderPane from './ui/BuilderPane.tsx'
-import ModelPanel, { secondary, StatusChip } from './ui/ModelPanel.tsx'
+import { secondary, StatusChip } from './ui/ModelPanel.tsx'
 import { deleteAllLocalProjects, IdbStore, MemoryStore, randomId, scopeForUser, type ProjectStore } from './storage.ts'
 
 const KEEP_KEY = 'drift-intel-keep-on-device'
@@ -29,10 +28,9 @@ function setPref(key: string, v: string | null) {
 /** The session-only store survives tab switches but never the page. */
 const memory = new MemoryStore()
 
-export default function IntelligenceStudio({ onBack }: { onBack: () => void }) {
+export default function IntelligenceStudio({ onBack, onTeam }: { onBack: () => void; onTeam: () => void }) {
   const { user } = useAuth()
   const ai = useLocalAi()
-  const [tab, setTab] = useState<'site' | 'advisors'>('site')
   const [keep, setKeep] = useState(pref(KEEP_KEY) === 'yes')
   const [store, setStore] = useState<ProjectStore | null>(null)
   const [scope, setScope] = useState<string | null>(null)
@@ -94,21 +92,14 @@ export default function IntelligenceStudio({ onBack }: { onBack: () => void }) {
           <h1 className="mr-auto text-base font-semibold">Drift Intelligence <span className="ml-1 rounded-full border border-line px-2 py-0.5 text-[12px] font-normal text-faint">development preview</span></h1>
           <StatusChip ai={ai} />
         </div>
-        <nav aria-label="Drift Intelligence" className="mx-auto flex max-w-[1400px] gap-1 px-3 pb-2 sm:px-5" role="tablist">
-          {([['site', 'Website'], ['advisors', 'Specialists']] as const).map(([id, label]) => (
-            <button key={id} role="tab" type="button" aria-selected={tab === id} onClick={() => setTab(id)} className={`min-h-11 rounded-xl px-4 text-sm ${tab === id ? 'bg-surface-2 text-ink' : 'text-soft hover:text-ink'}`}>{label}</button>
-          ))}
+        <nav aria-label="Drift Intelligence" className="mx-auto flex max-w-[1400px] items-center gap-2 px-3 pb-2 sm:px-5">
+          <span aria-current="page" className="rounded-xl bg-surface-2 px-4 py-3 text-sm text-ink">Website</span>
+          <button type="button" className={secondary} onClick={onTeam}>Business chat</button>
         </nav>
       </header>
 
       <main className="mx-auto flex w-full max-w-[1400px] min-h-0 flex-1 flex-col gap-4 px-3 py-4 sm:px-5">
-        {tab === 'site' && store && scope && <BuilderPane key={`${scope}:${keep}`} ai={ai} store={store} scope={scope} />}
-        {tab === 'advisors' && (
-          <>
-            {!ai.ready && <ModelPanel ai={ai} compact />}
-            <AdvisorPane key={scope ?? 'none'} ai={ai} />
-          </>
-        )}
+        {store && scope && <BuilderPane key={`${scope}:${keep}`} ai={ai} store={store} scope={scope} />}
 
         <details className="rounded-2xl border border-line bg-surface-1 p-3 text-sm">
           <summary className="min-h-11 cursor-pointer content-center font-medium">Privacy and storage</summary>

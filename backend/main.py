@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from dotenv import load_dotenv
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request, Response, Depends
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 load_dotenv()
 
@@ -55,6 +56,11 @@ app.add_middleware(
     expose_headers=["X-Reply-Source", "X-Reply-Wording", "X-Memo-Source", "X-Llm-Opinions"],
     max_age=600,
 )
+
+
+@app.exception_handler(db.StorageUnavailable)
+def no_storage(_: Request, __: db.StorageUnavailable) -> JSONResponse:
+    return JSONResponse({"detail": "Calendar saving is not available"}, status_code=503)
 
 
 def optional_owner(request: Request) -> str | None:

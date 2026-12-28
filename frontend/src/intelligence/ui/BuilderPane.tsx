@@ -4,9 +4,11 @@ import { LIMITS, ORIGIN_LABEL, type Origin } from '../contracts.ts'
 import { ConstraintLedger } from '../context.ts'
 import { approvedForTurn, CloudProvider, fetchCloudStatus, type CloudStatus } from '../cloudProvider.ts'
 import { decide, deterministicSiteIntent, readClientFlags } from '../router.ts'
-import { manualEdit, restoreRevision, runBuilderTurn, starterDocument } from '../site/builder.ts'
-import { RENDERER_VERSION, renderSite, safeFileName, sha256Hex } from '../site/renderer.ts'
+import { manualEdit, restoreRevision, runBuilderTurn } from '../site/builder.ts'
+import { RENDERER_VERSION, safeFileName, sha256Hex } from '../site/renderer.ts'
 import { randomId, StoreConflict, type MessageRecord, type ProjectRecord, type ProjectStore, type RevisionRecord } from '../storage.ts'
+import BlankSiteForm from './BlankSiteForm.tsx'
+import { licenceCredit } from '../workersAi.ts'
 import ModelPanel, { primary, secondary } from './ModelPanel.tsx'
 import SitePreview, { downloadHtml } from './SitePreview.tsx'
 import type { LocalAi } from './useLocalAi.ts'
@@ -31,15 +33,14 @@ export default function BuilderPane({ ai, store, scope }: { ai: LocalAi; store: 
   const [text, setText] = useState('')
   const [view, setView] = useState<'chat' | 'preview'>('chat')
   const [width, setWidth] = useState<'desktop' | 'mobile'>('desktop')
-  const [panel, setPanel] = useState<'none' | 'versions' | 'edit' | 'starter'>('none')
+  const [panel, setPanel] = useState<'none' | 'versions' | 'edit' | 'blank'>('none')
   const [notice, setNotice] = useState<string | null>(null)
   const run = useRef<AbortController | null>(null)
   const [cloud, setCloud] = useState<CloudStatus>({ ready: false, modelAlias: null })
-  const [cloudChoice, setCloudChoice] = useState<boolean | null>(null)
+  const [cloudChoice, setCloudChoice] = useState(false)
   const cloudProvider = useMemo(() => new CloudProvider(FLAGS), [])
-  // The free cloud AI (Groq) is the default whenever it is switched on: the on-device model is
-  // much slower (about 1-2 minutes a site on a MacBook Air). Visitors can still pick "This device".
-  const useCloud = cloud.ready && (cloudChoice ?? true)
+  // Provider availability alone never authorizes sending the draft off-device.
+  const useCloud = cloud.ready && cloudChoice
 
   useEffect(() => {
     if (!FLAGS.freeCloudDisplay) return
@@ -52,6 +53,7 @@ export default function BuilderPane({ ai, store, scope }: { ai: LocalAi; store: 
   const refresh = useCallback(async (pid: string | null) => {
     setProjects(await store.listProjects(scope))
     if (!pid) {
+      setLedger(new ConstraintLedger())
       setHead(null)
       setRevisions([])
       setMessages([])
@@ -105,7 +107,7 @@ export default function BuilderPane({ ai, store, scope }: { ai: LocalAi; store: 
   const send = async (e?: FormEvent) => {
     e?.preventDefault()
     const userText = text.trim().slice(0, LIMITS.maxUserMessage)
-    if (!userText || stage) return
+    if (!userText || stage || panel === 'blank') return
     setText('')
     setNotice(null)
     const det = deterministicSiteIntent(userText)
@@ -125,14 +127,14 @@ export default function BuilderPane({ ai, store, scope }: { ai: LocalAi; store: 
       return refresh(pid)
     }
     if (det === 'status') {
-      await say(pid, 'assistant', ai.ready ? `${ai.model?.label} is loaded on this device.` : 'No model is loaded.', 'deterministic')
+      await say(pid, 'assistant', ai.ready ? `On-device AI is loaded (${ai.model?.label}).` : 'No model is loaded.', 'deterministic')
       return refresh(pid)
     }
     // Sending with the cloud option on is the approval for this turn's cloud calls.
     const route = decide({ flags: FLAGS, localSupported: ai.supported, localReady: ai.ready, localConsent: ai.consented || ai.ready, userChoseCloud: useCloud, cloudReady: cloud.ready, cloudConsentForTurn: useCloud }, null)
     const onCloud = route.kind === 'cloud' && !!cloud.modelAlias
     if (!onCloud && (route.kind !== 'local' || !ai.ready || !ai.model)) {
-      await say(pid, 'assistant', `${route.kind === 'unavailable' ? route.reason : 'Start the local AI first (above).'} Meanwhile you can edit text by hand or start from a plain local template.`, 'deterministic', 'error')
+      await say(pid, 'assistant', `${route.kind === 'unavailable' ? route.reason : 'Start local AI first.'} ${head ? 'Choose Edit text in Preview to change your draft by hand.' : 'Choose Start with a blank page to write your own sections.'}`, 'deterministic', 'error')
       return refresh(pid)
     }
     const ctrl = new AbortController()
@@ -170,6 +172,21 @@ export default function BuilderPane({ ai, store, scope }: { ai: LocalAi; store: 
   const constraints = ledger.active('site')
   const canDownload = !!head
   const busy = !!stage
+  const writing = panel === 'blank'
+  const lastBrief = [...messages].reverse().find(m => m.role === 'user')?.text
+
+  function startBlank() {
+    setCloudChoice(false)
+    setPanel('blank')
+    setView('preview')
+  }
+
+  function switchProject(id: string | null) {
+    setPanel('none')
+    setCloudChoice(false)
+    setProjectId(id)
+    void refresh(id)
+  }
 
   return (
     <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[minmax(320px,420px)_minmax(0,1fr)]">
@@ -185,7 +202,7 @@ export default function BuilderPane({ ai, store, scope }: { ai: LocalAi; store: 
           <div role="radiogroup" aria-label="Where the AI runs" className="flex flex-col gap-2 rounded-2xl border border-line bg-surface-1 p-3 text-sm">
             <div className="flex gap-2">
               {([[false, 'This device'], [true, 'Drift cloud (free)']] as const).map(([value, label]) => (
-                <button key={label} type="button" role="radio" aria-checked={useCloud === value} disabled={busy || (!value && ai.supported === false)}
+                <button key={label} type="button" role="radio" aria-checked={useCloud === value} disabled={busy || writing}
                   onClick={() => setCloudChoice(value)}
                   className={`min-h-11 flex-1 rounded-xl border px-3 ${useCloud === value ? 'border-rail bg-surface-2 text-ink' : 'border-line text-soft'}`}>{label}</button>
               ))}
@@ -198,20 +215,23 @@ export default function BuilderPane({ ai, store, scope }: { ai: LocalAi; store: 
                   ? 'Your messages and the current draft are sent to Google’s free AI when you press Send. Google may use free-tier messages to improve its products. Free, with a daily limit.'
                   : cloud.provider === 'groq'
                   ? 'Your messages and the current draft are sent to Groq’s free AI when you press Send. Free, with a daily limit.'
-                  : 'Your messages and the current draft are sent to Cloudflare’s free AI when you press Send. Needs sign-in, with a daily limit.'
-                : 'Runs in this browser. Nothing leaves your device. Slow on older computers.'}
+                  : 'Your messages and the current draft are sent to Cloudflare’s free AI when you press Send. Needs sign-in, with a daily limit.' + (licenceCredit(cloud.modelAlias) && ` ${licenceCredit(cloud.modelAlias)}.`)
+                : 'Local AI requires a compatible device and a model download. Cloud AI only receives your draft and messages if you select it and send a request.'}
             </p>
           </div>
         )}
         {!useCloud && <ModelPanel ai={ai} compact={ai.ready} />}
         <div className="flex flex-wrap items-center gap-2">
           <label className="sr-only" htmlFor="intel-project">Project</label>
-          <select id="intel-project" className="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-surface-1 px-3 text-sm" value={projectId ?? ''} onChange={e => { const id = e.target.value || null; setProjectId(id); void refresh(id) }}>
+          <select id="intel-project" disabled={busy || writing} className="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-surface-1 px-3 text-sm" value={projectId ?? ''} onChange={e => switchProject(e.target.value || null)}>
             <option value="">New site</option>
             {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
-          <button type="button" className={secondary} onClick={() => { setProjectId(null); void refresh(null) }} aria-label="Start a new site"><Plus size={15} aria-hidden /></button>
+          <button type="button" className={secondary} disabled={busy || writing} onClick={() => switchProject(null)} aria-label="Start a new site"><Plus size={15} aria-hidden /></button>
         </div>
+        {!head && <button type="button" className={`${secondary} lg:hidden`} disabled={busy} onClick={startBlank}>
+          <PencilLine size={15} aria-hidden />{writing ? 'Continue writing' : 'Start with a blank page'}
+        </button>}
         {constraints.length > 0 && (
           <ul aria-label="Rules for this site" className="flex flex-wrap gap-1.5">
             {constraints.map(c => (
@@ -235,11 +255,13 @@ export default function BuilderPane({ ai, store, scope }: { ai: LocalAi; store: 
         </div>
         <form onSubmit={e => void send(e)} className="flex items-end gap-2">
           <label className="sr-only" htmlFor="intel-site-input">Message for the website builder</label>
-          <textarea id="intel-site-input" rows={2} value={text} maxLength={LIMITS.maxUserMessage} onChange={e => setText(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send() } }}
+          <textarea id="intel-site-input" rows={2} value={text} readOnly={writing} maxLength={LIMITS.maxUserMessage} onChange={e => setText(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send() } }}
             placeholder={head ? 'Ask for a change or a question about the draft' : 'Describe your business and site'}
             className="min-h-12 flex-1 resize-none rounded-2xl border border-line bg-panel px-3 py-2.5 text-base focus:border-rail focus:outline-none" />
-          {busy ? (
+          {writing ? (
+            <span className="text-xs text-soft">{busy ? 'Saving…' : 'Finish or cancel in Preview'}</span>
+          ) : busy ? (
             <button type="button" onClick={() => run.current?.abort()} className={secondary} aria-label="Stop"><Square size={15} aria-hidden /></button>
           ) : (
             <button type="submit" disabled={!text.trim()} className={primary} aria-label="Send"><ArrowUp size={16} aria-hidden /></button>
@@ -285,22 +307,36 @@ export default function BuilderPane({ ai, store, scope }: { ai: LocalAi; store: 
 
         {head ? (
           <div className="min-h-[420px] flex-1"><SitePreview html={head.html} title={head.document.name} width={width} /></div>
-        ) : panel === 'starter' ? (
-          <StarterForm onCreate={async (name, purpose) => {
-            const pid = projectId ?? (await store.createProject(scope, name)).id
-            setProjectId(pid)
-            const doc = starterDocument(name, purpose)
-            const html = renderSite(doc)
-            const p = await store.getProject(scope, pid)
-            await store.commit(scope, pid, p!.headVersion, { kind: 'starter', document: doc, html, sha256: await sha256Hex(html), bytes: html.length, constraints: [], provenance: { origin: 'deterministic', rendererVersion: RENDERER_VERSION }, summary: 'Started from a plain local template (not AI).', assumptions: [] })
-            setPanel('none')
-            await refresh(pid)
-          }} />
+        ) : writing ? (
+          <div className="scroll-thin min-h-0 space-y-3 overflow-y-auto">
+            <button type="button" className={secondary} disabled={busy} onClick={() => { setPanel('none'); setView('chat') }}>
+              <X size={15} aria-hidden />Cancel
+            </button>
+            <BlankSiteForm brief={text.trim() || lastBrief} onCreate={async (doc, html) => {
+              if (busy) return
+              setStage('saving')
+              try {
+                const pid = projectId ?? (await store.createProject(scope, doc.name)).id
+                setProjectId(pid)
+                // A blank page may only become the first version. Preserve any concurrent edit.
+                await store.commit(scope, pid, 0, {
+                  kind: 'manual', document: doc, html, sha256: await sha256Hex(html),
+                  bytes: new TextEncoder().encode(html).length, constraints: ledger.all(),
+                  provenance: { origin: 'deterministic', rendererVersion: RENDERER_VERSION },
+                  summary: 'Created by hand from your own sections.', assumptions: [],
+                })
+                await refresh(pid)
+                setPanel('none')
+              } finally {
+                setStage(null)
+              }
+            }} />
+          </div>
         ) : (
           <div className="grid flex-1 place-items-center rounded-2xl border border-dashed border-line p-6 text-center">
             <div className="max-w-sm space-y-3">
-              <p className="text-soft">Your draft will appear here. It is shown in a locked-down frame: no scripts, no network, no forms.</p>
-              <button type="button" className={secondary} onClick={() => setPanel('starter')}>Start from a plain template instead (not AI)</button>
+              <p className="text-soft">Write your own sections or set up AI in Chat. Your private preview blocks external connections and form submissions.</p>
+              <button type="button" className={secondary} disabled={busy} onClick={startBlank}>Start with a blank page</button>
             </div>
           </div>
         )}
@@ -333,20 +369,6 @@ function ManualEditor({ rev, onSave }: { rev: RevisionRecord; onSave: (sectionId
       <label className="sr-only" htmlFor="intel-manual">New text</label>
       <textarea id="intel-manual" rows={field === 'heading' ? 2 : 5} maxLength={field === 'heading' ? LIMITS.maxHeading : LIMITS.maxBody} value={value} onChange={e => setValue(e.target.value)} className="w-full rounded-xl border border-line bg-panel p-2 text-base" />
       <button type="submit" className={primary}>Save as new version</button>
-    </form>
-  )
-}
-
-function StarterForm({ onCreate }: { onCreate: (name: string, purpose: string) => Promise<void> }) {
-  const [name, setName] = useState('')
-  const [purpose, setPurpose] = useState('')
-  return (
-    <form className="space-y-3 rounded-2xl border border-line bg-surface-1 p-4" onSubmit={e => { e.preventDefault(); if (name.trim()) void onCreate(name.trim(), purpose.trim()) }}>
-      <p className="font-medium">Plain local template</p>
-      <p className="text-sm text-soft">A simple three-section page you fill in by hand. This is not AI and says so in the version history.</p>
-      <label className="block text-sm"><span className="text-soft">Business name</span><input className="mt-1 block min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-base" value={name} maxLength={LIMITS.maxName} onChange={e => setName(e.target.value)} required /></label>
-      <label className="block text-sm"><span className="text-soft">What you do</span><input className="mt-1 block min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-base" value={purpose} maxLength={LIMITS.maxPurpose} onChange={e => setPurpose(e.target.value)} /></label>
-      <button type="submit" className={primary}>Create draft</button>
     </form>
   )
 }

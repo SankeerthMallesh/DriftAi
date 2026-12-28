@@ -28,29 +28,78 @@ export function extractJsonText(raw: string): string {
   return t
 }
 
-export function safeParseJson(raw: string, maxBytes: number = LIMITS.maxRawOutputBytes): ParseResult {
+/** Most punctuation a mend may add or drop. More than this is a broken answer, not a slip. */
+const MAX_MEND = 3
+
+/**
+ * Small models finish a good answer and then slip on the last brackets: a stray quote after the
+ * final brace, one brace too many, one missing (all seen on a real GPU). This fixes punctuation
+ * OUTSIDE strings only, at most MAX_MEND marks, so it can never add, drop or change a word. Returns
+ * null when the text is anything worse, such as an answer that stops inside a string or after a
+ * comma. The result still goes through every check a clean answer does.
+ */
+export function mendJsonText(text: string): string | null {
+  if (!text.startsWith('{')) return null
+  let out = ''
+  const open: string[] = []
+  let inString = false
+  let fixes = 0
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]
+    if (inString) {
+      out += c
+      if (c === '\\') out += text[++i] ?? ''
+      else if (c === '"') inString = false
+      continue
+    }
+    if (c === '"') inString = true
+    else if (c === '{' || c === '[') open.push(c === '{' ? '}' : ']')
+    else if (c === '}' || c === ']') {
+      if (open[open.length - 1] !== c) {
+        if (++fixes > MAX_MEND) return null
+        continue
+      }
+      open.pop()
+      // The object is whole. Only a little stray punctuation may follow it, never more content.
+      if (!open.length) return /^[\s"'`}\],;.]{0,12}$/.test(text.slice(i + 1)) ? out + c : null
+    }
+    out += c
+  }
+  if (inString || !/[}\]]\s*$/.test(out) || fixes + open.length > MAX_MEND) return null
+  return out + open.reverse().join('')
+}
+
+export function safeParseJson(raw: string, maxBytes: number = LIMITS.maxRawOutputBytes, maxDepth: number = LIMITS.maxJsonDepth): ParseResult {
   if (new TextEncoder().encode(raw).length > maxBytes) return { ok: false, error: `output larger than ${maxBytes} bytes` }
   const text = extractJsonText(raw)
   if (!text.startsWith('{')) return { ok: false, error: 'output is not a JSON object' }
+  const parse = (t: string): unknown => JSON.parse(t, (key, v) => {
+    if (FORBIDDEN_KEYS.has(key)) throw new Error(`forbidden key ${key}`)
+    return v
+  })
   let value: unknown
   try {
-    value = JSON.parse(text, (key, v) => {
-      if (FORBIDDEN_KEYS.has(key)) throw new Error(`forbidden key ${key}`)
-      return v
-    })
+    value = parse(text)
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : 'invalid JSON' }
+    const error = e instanceof Error ? e.message : 'invalid JSON'
+    const mended = e instanceof SyntaxError ? mendJsonText(text) : null
+    if (mended === null) return { ok: false, error }
+    try {
+      value = parse(mended)
+    } catch {
+      return { ok: false, error }
+    }
   }
-  const problem = walk(value, 0)
+  const problem = walk(value, 0, maxDepth)
   return problem ? { ok: false, error: problem } : { ok: true, value }
 }
 
-function walk(v: unknown, depth: number): string | null {
-  if (depth > LIMITS.maxJsonDepth) return 'JSON nested too deeply'
+function walk(v: unknown, depth: number, most: number): string | null {
+  if (depth > most) return 'JSON nested too deeply'
   if (typeof v === 'string') return hasBadChars(v) ? 'control or direction-override characters are not allowed' : null
   if (Array.isArray(v)) {
     for (const x of v) {
-      const p = walk(x, depth + 1)
+      const p = walk(x, depth + 1, most)
       if (p) return p
     }
     return null
@@ -58,7 +107,7 @@ function walk(v: unknown, depth: number): string | null {
   if (v && typeof v === 'object') {
     for (const [k, x] of Object.entries(v)) {
       if (FORBIDDEN_KEYS.has(k) || hasBadChars(k)) return `forbidden key ${JSON.stringify(k)}`
-      const p = walk(x, depth + 1)
+      const p = walk(x, depth + 1, most)
       if (p) return p
     }
   }

@@ -139,3 +139,28 @@ export class ConstraintLedger {
 export const PRICE_RE = /(?:[$€£¥]\s?\d[\d,]*(?:\.\d+)?)|(?:\b\d+(?:[.,]\d+)?\s?(?:usd|eur|gbp|dollars?|euros?|pounds?)\b)|(?:\b(?:price|pricing|costs?)\s*(?:is|are|:|from|starts? at)\s*\d)/i
 export const PHONE_RE = /(?:\+?\d[\d\s().-]{7,}\d)/
 export const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i
+
+/** Number patterns that look like a phone number and are not: opening hours, dates, spans of years, lists of amounts. */
+const NOT_A_PHONE = [
+  /\b(?:[01]?\d|2[0-4])[.:][0-5]\d\s*-\s*(?:[01]?\d|2[0-4])[.:][0-5]\d(?!\d)/g,
+  /\b(?:19|20)\d{2}[./-]\d{1,2}[./-]\d{1,2}(?!\d)/g,
+  /\b\d{1,2}[./-]\d{1,2}[./-](?:19|20)\d{2}(?!\d)/g,
+  /\b(?:19|20)\d{2}\s*-\s*(?:19|20)\d{2}(?!\d)/g,
+  /\b\d{1,4}\.\d{2}(?:\s+\d{1,4}\.\d{2})+(?![\d.])/g,
+]
+/** Phone numbers in one piece of text. "Open 9.00 - 17.30" has none, although PHONE_RE matches it. */
+export function findPhones(text: string): string[] {
+  const out: string[] = []
+  for (const line of text.split('\n')) {
+    const rest = NOT_A_PHONE.reduce((t, re) => t.replace(re, m => '|'.repeat(m.length)), line)
+    for (const m of rest.match(new RegExp(PHONE_RE.source, 'g')) ?? []) if (m.replace(/\D/g, '').length >= 7) out.push(m)
+    for (const m of rest.match(/(?<![\d.-])\d{3}[-.]\d{4}(?![.-]?\d)/g) ?? []) if (!out.some(x => x.includes(m))) out.push(m)
+  }
+  return out
+}
+
+/** True when a line only repeats a rule the person set ("No prices or phone numbers"). It is an
+ *  instruction to Drift, not something for the page. */
+export function echoesRule(text: string, active: ReadonlySet<ConstraintKind>): boolean {
+  return text.trim().length <= 80 && RULES.some(r => r.kind.startsWith('forbid_') && active.has(r.kind) && r.re.test(text))
+}

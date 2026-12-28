@@ -9,12 +9,12 @@
  * server didn't say.
  */
 import type { FailureCode, IntelligenceProvider } from './contracts.ts'
-import { type Credits, WorkersAiProvider } from './workersAi.ts'
+import { type Credits, licenceCredit, WorkersAiProvider } from './workersAi.ts'
 
 export interface WorkersChoice {
   /** 'auto' or a model id from the status route. */
   model: string
-  /** What the picker called it, e.g. "Auto" or "GPT-OSS 120B". */
+  /** What the picker called it, e.g. "Auto" or "Spark". */
   label: string
   /** The most one message may cost: the top of the range that was on screen. */
   maxCredits: number
@@ -54,7 +54,8 @@ export function workersAiLine(): string {
   if (!choice) return ''
   // Auto picks per message, so the last model is shown as the last one, not as the next one.
   const who = choice.model === 'auto' ? (answeredBy ? `Auto (last answer: ${answeredBy})` : 'Auto model') : choice.label
-  return `${who} on Cloudflare${balance ? ` · ${balance.remaining} of ${credit(balance.grant)} left` : ''}`
+  const owed = licenceCredit(choice.model)
+  return `${who} on Cloudflare${balance ? ` · ${balance.remaining} of ${credit(balance.grant)} left` : ''}${owed && ` · ${owed}`}`
 }
 
 /** The name to put on a website version made this way: the model that wrote it. */

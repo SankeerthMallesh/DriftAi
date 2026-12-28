@@ -4,6 +4,7 @@
  * user authorised for this turn.
  */
 import { parseSection, semanticIssues, type Edit, type Section, type SiteDocument, type Theme } from './document.ts'
+import { STYLE_NAMES } from './theme.ts'
 
 export type Change =
   | { type: 'text'; sectionId: string; field: 'heading' | 'body'; before: string; after: string }
@@ -11,6 +12,7 @@ export type Change =
   | { type: 'photo'; sectionId: string; item: string | null }
   | { type: 'section-props'; sectionId: string }
   | { type: 'theme'; before: Theme; after: Theme }
+  | { type: 'logo' }
   | { type: 'inserted'; sectionId: string }
   | { type: 'removed'; sectionId: string }
   | { type: 'moved'; sectionId: string }
@@ -51,7 +53,15 @@ export function applyEdits(base: SiteDocument, operations: ReadonlyArray<Edit>):
         break
       }
       case 'setTheme':
-        doc.theme = { ...op.theme }
+        // The style and own colour stay unless this change sets new ones; a new palette brings its own colour.
+        doc.theme = {
+          ...op.theme,
+          ...(op.theme.style ?? doc.theme.style ? { style: op.theme.style ?? doc.theme.style } : {}),
+          ...(op.theme.accent ? { accent: op.theme.accent } : doc.theme.accent && op.theme.palette === doc.theme.palette ? { accent: doc.theme.accent } : {}),
+        }
+        break
+      case 'setLogo':
+        doc.logo = { ...op.logo }
         break
       case 'insertSection': {
         if (indexOf(op.section.id) >= 0) {
@@ -141,6 +151,7 @@ export function diffDocuments(a: SiteDocument, b: SiteDocument): Change[] {
   for (const f of ['name', 'purpose'] as const) if (a[f] !== b[f]) out.push({ type: 'page', field: f })
   for (const f of ['title', 'description'] as const) if (a.page[f] !== b.page[f]) out.push({ type: 'page', field: f })
   if (!same(a.theme, b.theme)) out.push({ type: 'theme', before: a.theme, after: b.theme })
+  if (!same(a.logo, b.logo)) out.push({ type: 'logo' })
   const byId = (d: SiteDocument) => new Map(d.page.sections.map(s => [s.id, s] as [string, Section]))
   const A = byId(a)
   const B = byId(b)
@@ -176,6 +187,15 @@ export function scopeIssues(changes: ReadonlyArray<Change>, scope: EditScope): s
   return issues
 }
 
+function describeTheme(a: Theme, b: Theme): string {
+  const parts: string[] = []
+  if (b.style && a.style !== b.style) parts.push(`Switched to the ${STYLE_NAMES[b.style].toLowerCase()} style.`)
+  if (b.accent && a.accent !== b.accent) parts.push(`Changed the main color to ${b.accent}.`)
+  else if (a.palette !== b.palette || a.accent !== b.accent) parts.push(`Switched the colors to ${b.palette}.`)
+  if (!parts.length) parts.push(`Switched the look to ${b.palette}, ${b.display}, ${b.density}.`)
+  return parts.join(' ')
+}
+
 export function describeChanges(changes: ReadonlyArray<Change>, doc: SiteDocument): string {
   if (!changes.length) return 'Nothing changed.'
   const name = (id: string) => {
@@ -193,7 +213,9 @@ export function describeChanges(changes: ReadonlyArray<Change>, doc: SiteDocumen
       case 'section-props':
         return `Adjusted the layout or link of ${name(c.sectionId)}.`
       case 'theme':
-        return `Switched the look to ${c.after.palette}, ${c.after.display}, ${c.after.density}.`
+        return describeTheme(c.before, c.after)
+      case 'logo':
+        return 'Made a new logo.'
       case 'inserted':
         return `Added the section ${name(c.sectionId)}.`
       case 'removed':

@@ -32,7 +32,18 @@ export default function ModelPanel({ ai, compact = false }: { ai: LocalAi; compa
   const lastAnnounced = useRef(-1)
 
   useEffect(() => {
-    navigator.storage?.estimate?.().then(setEstimate).catch(() => undefined)
+    // In restricted frames even reading navigator.storage can throw synchronously.
+    let active = true
+    async function inspectStorage() {
+      try {
+        const info = await navigator.storage?.estimate?.()
+        if (active) setEstimate(info ?? null)
+      } catch {
+        if (active) setEstimate(null)
+      }
+    }
+    void inspectStorage()
+    return () => { active = false }
   }, [ai.status.state])
 
   // Screen readers hear stage changes and every 10%, never every progress tick.
@@ -78,7 +89,7 @@ export default function ModelPanel({ ai, compact = false }: { ai: LocalAi; compa
         <div className="space-y-2">
           <p className="font-medium">This device can’t run the local model.</p>
           <p className="text-sm text-soft">{ai.probe?.reason ?? 'WebGPU is not available here.'}</p>
-          <p className="text-sm text-soft">You can still edit text by hand, start from a plain local template, and use the calculator and simulator. A recent desktop Chrome or Edge with a GPU usually works. Nothing is sent to a cloud AI instead.</p>
+          <p className="text-sm text-soft">You can keep using Drift without a model. To try local AI, use a browser and GPU with WebGPU support. This check does not send your messages to a cloud service.</p>
         </div>
       )}
 
@@ -132,7 +143,7 @@ export default function ModelPanel({ ai, compact = false }: { ai: LocalAi; compa
 
       {(s.state === 'ready' || s.state === 'generating') && !compact && (
         <div className="flex flex-wrap items-center gap-2">
-          <p className="mr-auto text-sm text-soft">{ai.model?.label} is loaded. Prompts stay on this device.</p>
+          <p className="mr-auto text-sm text-soft">On-device AI is loaded ({ai.model?.label}). Prompts stay on this device.</p>
           <button type="button" className={secondary} onClick={() => void ai.unload()} disabled={s.state === 'generating'}><HardDrive size={14} aria-hidden /> Unload</button>
         </div>
       )}

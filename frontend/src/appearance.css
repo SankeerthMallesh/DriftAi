@@ -14,7 +14,7 @@ dialog.team-studio {
 .team-studio[open]{display:flex;flex-direction:column}
 .team-studio::backdrop {background:rgb(4 10 30 / 68%);backdrop-filter:blur(7px)}
 .team-studio button {font:inherit;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;min-width:0}
-.team-studio :focus-visible {outline:3px solid var(--accent);outline-offset:2px}
+.team-studio :focus-visible {outline:0;box-shadow:var(--focus-glow)}
 .team-studio button:disabled {opacity:.58;cursor:default}
 .team-studio .studio-heading,.team-studio .studio-actions {padding:14px 24px;display:flex;align-items:center;gap:12px}
 .team-studio .studio-heading {justify-content:space-between;border-bottom:1px solid var(--line)}
@@ -59,12 +59,22 @@ dialog.team-studio {
 .team-studio .studio-actions button {font-weight:580;padding:0 18px;border-radius:13px}
 .team-studio .studio-actions button:last-child {background:#2553ca;color:#fff;box-shadow:inset 0 1px 0 #fff3}
 .team-studio .studio-actions button:last-child:not(:disabled):hover {background:#1e44af}
+.team-studio .studio-name{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:610}
+.team-studio .studio-name input{flex:1;min-width:0;min-height:44px;padding:0 13px;font:500 16px/1.3 'Inter',sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px}
+.team-studio .studio-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:3px;border-radius:14px;background:var(--raised)}
+.team-studio .studio-tabs button{border-radius:11px;font-size:14px;font-weight:560;color:var(--soft);border:1px solid transparent}
+.team-studio .studio-tabs button[aria-pressed=true]:not(.studio-palette button){background:var(--panel);color:var(--ink);border-color:var(--line)}
+.team-studio .studio-parts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.team-studio .studio-parts button{flex-direction:column;gap:4px;padding:7px 1px 6px;border:1px solid var(--line);border-radius:13px;font-size:12px;font-weight:540;letter-spacing:-.02em;color:var(--soft)}
+.team-studio .studio-controls{align-content:start;min-height:366px}
 @media (prefers-reduced-motion:no-preference) {
   .team-studio[open]{animation:studio-arrive .2s ease-out}
   .team-studio button{transition:background-color .15s,border-color .15s}
   @keyframes studio-arrive {from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 }
 @media(max-width:715px) {
+  .team-studio .studio-controls{min-height:0}
+  .team-studio .studio-parts{grid-template-columns:repeat(4,minmax(0,1fr))}
   dialog.team-studio {width:min(450px,calc(100% - 14px));max-height:calc(100dvh - 14px);border-radius:20px}
   .team-studio .studio-content{padding:12px 14px}
   .team-studio .studio-heading,.team-studio .studio-actions{padding:8px 14px;gap:6px}
@@ -93,7 +103,7 @@ dialog.team-studio {
 .team-studio input[type=range]::-moz-range-track {background:var(--spectrum);height:8px;border-radius:8px}
 .team-studio input[type=range]::-moz-range-thumb {width:16px;height:16px;background:var(--panel);border:2px solid var(--ink)}
 .team-studio input[type=range]::-moz-range-progress {background:none}
-.team-studio input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.team-studio input[type=range]:focus-visible{outline:0;box-shadow:var(--focus-glow)}
 @media(max-height:700px) and (max-width:715px){
  .team-studio .studio-content {padding:9px 13px}
  .team-studio .studio-roster button {padding:2px 0}

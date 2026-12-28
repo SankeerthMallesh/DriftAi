@@ -1,0 +1,87 @@
+/* Home. A near-black sky, one accent, and real screens instead of decoration. */
+:root:not([data-theme=light]) #root .drift-home{--bg:#04060b;--panel:#0b0e16;--raised:#151a25;--line:#1f2533;--rail:#333c50;--ink:#f3f5fa;--soft:#a8b1c4;--faint:#8892a7;--space:#04060b;--transit-top:#020409;--dawn:#070a14;--rim:#ffffff26;--glass:#0b0e16e0;--cta:#f3f5fa;--cta-ink:#080b12;--dots:transparent}
+.m-aurora{opacity:.13!important}
+#root .hero-guide::before{inset:auto 14% -7%;height:13%;background:radial-gradient(closest-side,#000b,transparent);border-radius:50%}
+#root .drift-home .home-lead{max-width:60ch!important;color:var(--soft)!important}
+#root .talk-note{user-select:none;-webkit-user-select:none;cursor:default}
+#root .drift-home .home-section{padding-block:clamp(72px,10vw,140px)}
+#root .drift-home :is(.places,.home-crew,.home-promise) :is(button,a){cursor:pointer}
+
+.transit{mask-image:linear-gradient(#000 74%,#000000c4 82%,#00000070 90%,#00000024 96%,transparent)}
+#root .home-footer button{white-space:nowrap}
+#root .home-share{display:inline-flex;align-items:center;gap:7px;min-height:44px}
+#root .home-social{display:flex;gap:2px;margin:0;padding:0;list-style:none}
+#root .home-social a{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--soft)}
+#root .home-social svg{width:17px;height:17px}
+@media(hover:hover) and (pointer:fine){#root .home-social a:hover{color:var(--ink);background:var(--raised)}}
+/* Three places, one picture */
+.places{width:min(calc(100% - 2*var(--pad)),1160px);margin:0 auto;padding-block:clamp(64px,8vw,112px) 0}
+.places-grid{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);gap:clamp(32px,5vw,76px);align-items:center}
+.places-list{margin:0;padding:0;list-style:none}
+.places-list li{padding:26px 0;border-top:1px solid var(--line);transition:opacity .22s ease}
+.places-list li:last-child{border-bottom:1px solid var(--line)}
+#root .places-list h3{margin:0;font-size:clamp(25px,2.5vw,34px);font-weight:600;line-height:1.12;letter-spacing:-.04em;color:var(--ink)}
+#root .places-list p{max-width:40ch;margin:10px 0 0;font-size:16px;line-height:1.55;color:var(--soft);text-wrap:pretty}
+#root .places-list button,#root .promise-top button{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:6px 0 -8px;color:var(--ink);font-size:15px;font-weight:570}
+.places-list button svg,.crew-ask svg,.promise-top svg{transition:transform .18s var(--m-out,ease-out)}
+.places-inline{display:none}
+.places-stage{position:relative;margin:0;aspect-ratio:1280/800;border-radius:18px;overflow:hidden;background:#000;box-shadow:0 0 0 1px var(--line),0 50px 110px -40px #000}
+.places-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+.places-stage img[data-on]{opacity:1}
+.places-stage figcaption{position:absolute;right:12px;bottom:12px;padding:5px 11px;border-radius:14px;background:#000000b8;color:#d9dee9;font-size:12px;font-weight:500}
+.places-more{display:flex;flex-wrap:wrap;align-items:center;gap:12px 14px;margin-top:38px;color:var(--soft);font-size:15px}
+#root .places-more p{margin:0 8px 0 0}
+.places-more>:last-child{margin-left:auto}
+
+/* The advisors stand on one floor */
+#root .home-crew{scroll-margin-top:70px}
+.crew-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:20px 48px;align-items:end}
+#root :is(.crew-top,.promise-top) h2{margin:0;font-size:clamp(32px,4.4vw,56px);font-weight:600;line-height:1.05;letter-spacing:-.05em;text-wrap:balance}
+#root .crew-top p{margin:0;font-size:17px;line-height:1.5;color:var(--soft);text-wrap:pretty}
+.crew-row{display:flex;justify-content:space-between;align-items:flex-end;margin-top:clamp(34px,5vw,64px);border-bottom:1px solid var(--line)}
+#root .crew-row button{position:relative;display:grid;justify-items:center;flex:1 1 0;min-width:0;padding:8px 0 0;border-radius:18px 18px 0 0}
+#root .crew-row .drift-avatar{width:min(var(--tall),11vw)!important;height:min(var(--tall),11vw)!important;margin-bottom:-3%;transform-origin:50% 100%}
+#root .crew-row [aria-selected=true] .drift-avatar{opacity:1;transform:scale(1.12)}
+#root .crew-row button>span:last-child{order:2;padding:13px 4px 15px;font-size:14px;font-weight:530;color:var(--soft);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#root .crew-row [aria-selected=true]>span:last-child{color:var(--ink)}
+#root .crew-row button::after{content:'';position:absolute;inset:auto 18% -1px;height:2px;border-radius:2px;background:var(--own);opacity:0}
+#root .crew-row [aria-selected=true]::after{opacity:1}
+.crew-story{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.6fr);gap:20px clamp(28px,5vw,76px);min-height:206px;padding-top:36px}
+#root .crew-story h3{margin:0;font-size:27px;font-weight:600;letter-spacing:-.04em;overflow-wrap:anywhere}
+#root .crew-story h3+p{margin:4px 0 0;font-size:15px;color:var(--soft)}
+#root .crew-story h3~button{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:10px;color:var(--soft);font-size:14px;font-weight:530}
+#root .crew-story blockquote{margin:0;max-width:36em;font-size:clamp(19px,1.9vw,25px);line-height:1.42;letter-spacing:-.02em;text-wrap:pretty}
+#root .crew-ask{display:inline-flex;align-items:center;gap:14px;min-height:46px;margin-top:18px;text-align:left;font-size:15px;font-weight:530;line-height:1.35;color:var(--ink)}
+
+/* What Drift does, asks for, and can't do */
+.promise-top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 40px}
+.promise-ledger{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:clamp(30px,4.4vw,56px);border-top:1px solid var(--line)}
+.promise-ledger>div{padding:28px clamp(18px,2.6vw,36px) 32px}
+.promise-ledger>div:first-child{padding-left:0}.promise-ledger>div:last-child{padding-right:0}
+#root .promise-ledger h3{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:18px;font-weight:600;letter-spacing:-.02em}
+.promise-ledger h3 svg{color:var(--accent)}
+.promise-ledger ul{margin:0;padding:0;list-style:none}.promise-ledger li{padding:9px 0;font-size:16px;line-height:1.45;color:var(--soft);text-wrap:pretty}
+
+@media(hover:hover) and (pointer:fine){
+ #root :is(.places-list,.promise-top) button:hover svg,#root .crew-ask:hover svg{transform:translateX(3px)}
+ #root .crew-row button:hover .drift-avatar{transform:translateY(-4px)}#root .crew-row [aria-selected=true]:hover .drift-avatar{transform:scale(1.12)}#root .crew-story h3~button:hover{color:var(--ink)}
+}
+@media(max-width:860px){
+ .places-grid{grid-template-columns:minmax(0,1fr)}.places-stage{display:none}
+ .places-inline{display:block;width:100%;height:auto;margin-top:22px;border-radius:14px;box-shadow:0 0 0 1px var(--line)}
+ .crew-top,.crew-story{grid-template-columns:minmax(0,1fr)}.crew-top p{max-width:44ch}
+ .crew-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));row-gap:10px}#root .crew-row .drift-avatar{width:clamp(56px,17vw,92px)!important;height:clamp(56px,17vw,92px)!important}
+ .crew-story{min-height:330px;align-content:start;gap:16px;padding-top:26px}
+ .promise-ledger{grid-template-columns:minmax(0,1fr)}.promise-ledger>div{padding:24px 0!important}.promise-ledger>div+div{border-top:1px solid var(--line)}
+ .places-more>:last-child{margin-left:0}
+}
+@media(prefers-reduced-motion:no-preference){
+ .places-stage img{transition:opacity .24s ease}
+ #root .crew-row .drift-avatar{transition:transform .26s var(--m-out,ease-out),opacity .18s ease}#root .crew-row button::after{transition:opacity .18s ease}
+ .crew-story>div{animation:calm-in .24s var(--m-out,ease-out) backwards}.crew-story>div+div{animation-delay:40ms}
+}
+@keyframes calm-in{from{opacity:0;transform:translateY(6px)}}
+
+/* Comfortable to press: the words stay the same size, the target is taller. */
+#root .home-nav-links :is(a,button),#root .home-signin{padding-block:12px;margin-block:-12px}
+#root .home-footer>button{min-height:44px}

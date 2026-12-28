@@ -1,0 +1,49 @@
+/* The design panel sits over the right edge of the preview, so the site stays visible while it changes. */
+#root .design-panel{position:absolute;z-index:3;top:10px;right:10px;width:min(330px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;overscroll-behavior:contain;padding:14px 16px 16px;border-radius:18px;background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:0 18px 50px #0509203d;text-align:left;scrollbar-width:thin}
+#root .design-head{display:flex;align-items:center;justify-content:space-between}
+#root .design-head h2{margin:0;font-size:18px;font-weight:620;letter-spacing:-.03em}
+#root .design-close{display:grid;place-items:center;width:44px;height:44px;margin:-6px -10px -6px 0;border-radius:50%}
+#root .design-panel fieldset{border:0;margin:14px 0 0;padding:0;min-width:0}
+#root .design-panel fieldset:disabled{opacity:.6}
+#root .design-panel legend{padding:0;margin-bottom:8px;font-size:14px;font-weight:600}
+#root .design-panel button{cursor:pointer;touch-action:manipulation}
+#root .design-panel button:disabled{cursor:default}
+#root .design-panel :focus-visible{outline:0;box-shadow:var(--focus-glow)}
+#root .design-styles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#root .design-styles button{display:grid;gap:1px;padding:7px 7px 9px;text-align:left;border:1px solid var(--line);border-radius:13px;color:var(--ink)}
+#root .design-styles strong{font-size:14px;font-weight:600;padding:5px 3px 0}
+#root .design-styles small{font-size:12px;line-height:1.35;color:var(--soft);padding:0 3px}
+#root .design-panel button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+#root .design-sample{display:flex;align-items:center;justify-content:space-between;height:46px;padding:0 11px;border-radius:8px;overflow:hidden}
+#root .design-sample b{font-size:22px;line-height:1}
+#root .design-sample i{width:38px;height:15px;border-radius:99px}
+#root [data-style=casual] b{font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;font-weight:800}
+#root [data-style=professional] b{font-family:"Helvetica Neue",Arial,sans-serif;font-weight:650;font-size:19px}
+#root [data-style=professional] i{border-radius:3px}
+#root [data-style=simple] b{font-weight:400}
+#root [data-style=simple] i{height:2px;border-radius:0}
+#root [data-style=bold] b{font-family:"Arial Black","Helvetica Neue",system-ui,sans-serif;font-weight:900;font-size:29px;letter-spacing:-.06em}
+#root [data-style=bold] i{border-radius:3px;height:19px}
+#root .design-palettes{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
+#root .design-palettes button{display:grid;place-items:center;height:44px;border-radius:12px;min-width:0}
+#root .design-palettes button[aria-pressed=true]{box-shadow:none}
+#root .design-palettes span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1px solid var(--line)}
+#root .design-palettes [aria-pressed=true] span{outline:2px solid var(--ink);outline-offset:2px}
+#root .design-palettes svg{color:#fff;background:#101326cc;border-radius:50%;padding:2px;width:17px;height:17px}
+#root .design-own{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
+#root .design-own label{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer;min-height:44px}
+#root .design-own small{display:block;font-size:12px;color:var(--soft);font-variant-numeric:tabular-nums}
+#root .design-own input{appearance:none;width:40px;height:40px;padding:0;border:1px solid var(--line);border-radius:12px;background:none;cursor:pointer;overflow:hidden}
+#root .design-own input::-webkit-color-swatch-wrapper{padding:0}
+#root .design-own input::-webkit-color-swatch{border:0}
+#root .design-own button,#root .design-row button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;font-size:13px;font-weight:550;color:var(--ink)}
+#root .design-own button:disabled{opacity:.5}
+#root .design-logos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#root .design-logos button{display:grid;place-items:center;aspect-ratio:1;padding:14px;border:1px solid var(--line);border-radius:14px}
+#root .design-logos svg{display:block;width:100%;height:100%}
+#root .design-row{display:flex;gap:6px;margin-top:8px}
+#root .design-row button{flex:1;padding:0 6px;white-space:nowrap;font-size:12px}
+#root .design-note{margin:14px 0 0;font-size:12px;line-height:1.5;color:var(--soft)}
+@media (hover:hover) and (pointer:fine){#root .design-styles button:hover,#root .design-own button:enabled:hover,#root .design-row button:hover,#root .design-close:hover{background-color:var(--raised)}#root .design-logos button:hover{border-color:var(--accent)}}
+@media (prefers-reduced-motion:no-preference){#root .design-panel{animation:design-in .2s ease-out}}
+@keyframes design-in{from{opacity:0;transform:translateY(-6px)}}

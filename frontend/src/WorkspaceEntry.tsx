@@ -1,59 +1,60 @@
-import {useState} from 'react'
-import {useAuth} from './auth'
-import {LIMITS} from './fallbackEngine'
-import type {Inputs} from './types'
+import {useEffect,useState} from 'react'
+import {isInputs,loadPlan,planKey,writeBasis,type Problem} from './account'
+import {canSave} from './api'
 import App from './App'
 import PublicTour from './PublicTour'
-import DriftLogo from './DriftLogo'
+import SetupFlow from './SetupFlow'
+import {readBrief} from './intelligence/site/briefHandoff'
+import {addressAfter,deskAt} from './deskAddress'
 
-const labels:Record<keyof Inputs,string>={
-  avg_price:'Selling price ($)',baseline_price:'Usual price ($)',baseline_daily_demand:'Daily sales before ads at usual price',
-  unit_cost:'Cost per sale ($)',price_elasticity:'Price sensitivity',monthly_rent:'Monthly rent ($)',
-  hourly_wage:'Hourly wage ($)',shift_hours:'Hours per shift',capacity_per_worker:'Daily sales per worker',
-  daily_ad_spend:'Daily advertising ($)',ad_sensitivity:'Ad response'
-}
-const keys=Object.keys(labels) as (keyof Inputs)[]
+/** After sign-in: the workspace when there is a plan, here or in the account, or the setup that makes one. */
 export default function WorkspaceEntry({scope}:{scope:string}){
-  const {signOut}=useAuth()
-  const [website,showWebsite]=useState(false)
+  // Coming back from connecting an app reloads the page. Land where the person was, not on the welcome questions.
+  const [fromBrief,setFromBrief]=useState(()=>!!readBrief())
+  const [website,showWebsite]=useState(()=>fromBrief||deskAt(location.hash)!==null)
   const [justCreated,setJustCreated]=useState(false)
   const [ready,setReady]=useState(()=>{
     try {
       const old=JSON.parse(localStorage.getItem('drift-plans:'+scope)||'null')
-      return !!old&&typeof old.name==='string'&&['A','B'].includes(old.active)&&['A','B'].every(k=>keys.every(key=>{
-        const v=old.plans?.[k]?.[key], [lo,hi]=LIMITS[key]
-        return Number.isFinite(v)&&v>=lo&&v<=hi&&(key!=='capacity_per_worker'||Number.isInteger(v))
-      }))
+      return !!old&&typeof old.name==='string'&&['A','B'].includes(old.active)&&isInputs(old.plans?.A)&&isInputs(old.plans?.B)
     }catch{return false}
   })
-  const [error,setError]=useState(false)
-  if(ready)return <App scope={scope} signedIn justCreated={justCreated}/>
-  return <>
-  {website&&<PublicTour onWorkspace={()=>{showWebsite(false);requestAnimationFrame(()=>document.getElementById("website-chat-entry")?.focus())}}/>}
-  <main className="setup" hidden={website}><DriftLogo/>
-    <button type="button" id="website-chat-entry" className="talk-return" onClick={()=>{showWebsite(true);requestAnimationFrame(()=>document.getElementById("example")?.focus())}}>Make a website without a business plan →</button>
-    <div><section><h1>Start a plan</h1>
-      <p>Enter your own figures in USD. Plans stay in this browser. Edits may also be saved as server snapshots.</p></section></div>
-    <form onSubmit={e=>{
-      e.preventDefault()
-      const data=new FormData(e.currentTarget)
-      const inputs=Object.fromEntries(keys.map(k=>[k,Number(data.get(k))]))
-      try {
-        localStorage.setItem('drift-plans:'+scope,JSON.stringify({name:String(data.get('name')).trim()||'My business',type:'other',plans:{A:inputs,B:inputs},comparing:false,active:'A'}))
-        setJustCreated(true)
+  // A new device: start from the plan saved in the account, if there is one.
+  const [looking,setLooking]=useState(()=>!ready&&canSave())
+  const [problem,setProblem]=useState<Problem|null>(null)
+  useEffect(()=>{
+    if(!looking)return
+    let here=true
+    void loadPlan(scope).then(r=>{
+      if(!here)return
+      if(r.state==='failed')setProblem(r.problem)
+      if(r.state==='found')try{
+        localStorage.setItem('drift-plans:'+scope,JSON.stringify({name:'My business',...r.plan}))
+        writeBasis(scope,{version:r.version,of:planKey(r.plan),tried:[]})
         setReady(true)
-      }catch{setError(true)}
-    }}>
-      {['Pricing and sales','Staffing and rent','Advertising'].map((heading,index)=>
-        <section key={heading} className="setup-block" aria-labelledby={'setup-'+index}>
-        <h2 id={'setup-'+index}><span>{index+1}</span>{heading}</h2>
-        {index===0 && <label>Business name<input name="name" required maxLength={80}/></label>}
-      {[keys.slice(0,5),keys.slice(5,9),keys.slice(9)][index].map(k=><label key={k}>{labels[k]}<input type="number" inputMode="decimal" name={k} required min={LIMITS[k][0]} max={LIMITS[k][1]} step={k==='capacity_per_worker'?1:0.01}/></label>)}
-        {index===0 && <p>Price sensitivity estimates the percentage of sales lost for a 1% price rise.</p>}
-        {index===2 && <p>At the usual price, extra sales equal ad response times the square root of daily spend, up to the model cap. Enter zero to exclude ad lift.</p>}
-      </section>)}
-      {error&&<p role="alert">Storage unavailable. Enable browser storage before creating your plan.</p>}
-      <button className="workspace-primary">Create plan</button><button type="button" onClick={signOut}>Sign out</button>
-    </form>
-  </main></>
+      }catch{setProblem({code:'storage',text:''})}
+      setLooking(false)
+    })
+    return ()=>{here=false}
+  },[looking])
+  // Sign-in lives at /signin. Once inside, the address is the workspace, so a reload or sign-out starts from home.
+  useEffect(()=>{if(location.pathname==='/signin')history.replaceState(null,'','/')},[])
+  const [opening,setOpening]=useState<'calendar'>()
+  const inside=()=>{const to=addressAfter(location.hash,'simulator');if(to)history.replaceState(null,'',to)}
+  if(website&&fromBrief)return <PublicTour onWorkspace={view=>{inside();setOpening(view);setFromBrief(false);showWebsite(false)}}/>
+  if(ready)return <App scope={scope} signedIn justCreated={justCreated} opening={opening}/>
+  if(website)return <PublicTour onWorkspace={view=>{inside();setOpening(view);showWebsite(false)}}/>
+  if(looking)return <main className="setup" role="status">Looking for your saved plan…</main>
+  // Not being able to look is not the same as having no plan, so nobody is sent through setup by surprise.
+  if(problem)return <main className="setup setup-lookup" role="alert">
+    <h1>{problem.code==='storage'?'Your saved plan couldn’t open':'Drift couldn’t check your account'}</h1>
+    <p>{problem.code==='sign_in'?'Your sign-in has run out. Sign in again to open your saved plan.':problem.code==='other_account'?'A different account is signed in to Drift in this browser now. Reload the page to continue.':problem.code==='storage'?'It’s safe in your account, but this browser wouldn’t store it. Allow storage for this site or free up space, then try again.':'If you’ve saved a plan before, it’s still there. Try again in a moment.'}</p>
+    <div>
+      {problem.code==='sign_in'?<button type="button" className="setup-next" onClick={()=>window.dispatchEvent(new Event('drift-expired'))}>Sign in again</button>
+      :problem.code==='other_account'?<button type="button" className="setup-next" onClick={()=>location.reload()}>Reload</button>
+      :<button type="button" className="setup-next" onClick={()=>{setProblem(null);setLooking(true)}}>Try again</button>}
+      <button type="button" className="setup-skip" onClick={()=>setProblem(null)}>Start a new plan</button>
+    </div>
+  </main>
+  return <SetupFlow scope={scope} openWebsite={()=>{showWebsite(true);requestAnimationFrame(()=>document.getElementById('example')?.focus())}} finish={()=>{/* A new plan, whatever version another tab has opened since. If the account has one, the workspace asks. */writeBasis(scope,{version:0,of:'',tried:[]});inside();setJustCreated(true);setReady(true)}}/>
 }

@@ -11,9 +11,14 @@
  */
 const MAX_DATA_URL = 1_900_000
 
-export default function SitePreview({ html, title, width }: { html: string; title: string; width: 'mobile' | 'desktop' }) {
+export function previewSource(html: string): string | null {
   const src = 'data:text/html;charset=utf-8,' + encodeURIComponent(html)
-  if (src.length > MAX_DATA_URL) return <p className="rounded-2xl border border-line p-4 text-sm text-soft">This draft is too large to preview here. Download it to view.</p>
+  return src.length > MAX_DATA_URL ? null : src
+}
+
+export default function SitePreview({ html, title, width }: { html: string; title: string; width: 'mobile' | 'desktop' }) {
+  const src = previewSource(html)
+  if (!src) return <p className="rounded-2xl border border-line p-4 text-sm text-soft">This draft is too large to preview here. Download it to view.</p>
   return (
     <div className="flex h-full min-h-[420px] justify-center overflow-hidden rounded-2xl border border-line bg-surface-2">
       <iframe

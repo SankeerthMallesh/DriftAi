@@ -16,8 +16,8 @@
 .drift-home .home-workflow-grid button:hover{border-color:var(--sky)}
 .drift-home .demo-layout .plot-frame{min-width:0}
 .drift-home .home-demo .home-range input{min-height:32px}
-.drift-home .home-advisor:focus-visible,.drift-home button:focus-visible,.drift-home a:focus-visible,.case-report summary:focus-visible{outline:2px solid var(--sky);outline-offset:3px}
-.case-report,.tour-login section{width:min(620px,calc(100% - 28px));padding:clamp(18px,4vw,34px);border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:22px;margin:auto;box-shadow:0 32px 110px #0004}
+.drift-home .home-advisor:focus-visible,.drift-home button:focus-visible,.drift-home a:focus-visible,.case-report summary:focus-visible{outline:0;box-shadow:var(--focus-glow)}
+.case-report,.tour-login section{width:min(620px,calc(100% - 28px));padding:clamp(18px,4vw,34px);border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:22px;margin:auto;box-shadow:0 32px 110px rgb(var(--shadow-rgb)/0.27)}
 .case-report{max-height:88dvh;overflow:auto;overscroll-behavior:contain}
 .case-report::backdrop{background:#04081099;backdrop-filter:blur(9px)}
 .case-top,.tour-login button{display:flex;align-items:center;gap:10px}

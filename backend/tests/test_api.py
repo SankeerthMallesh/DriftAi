@@ -128,14 +128,14 @@ def test_redaction():
 
 @pytest.fixture
 def llm(monkeypatch):
-    """Stand-in LLM. `answers` maps a word found only in one kind of request to the JSON it gets back."""
+    """Stand-in LLM. The memo is known by its prompt, a chat reply by the answer shape it asks for, so rewording a prompt can't mix them up."""
     def install(name, memo=MEMO, take=TAKE, reply=REPLY, status=200, memo_status=200):
         sent = []
 
         def handler(request):
             body = json.loads(request.content)
             text = json.dumps(body)
-            kind = "memo" if "final Action Memo" in text else "reply" if "Answer the owner's question" in text else "take"
+            kind = "memo" if "final Action Memo" in text else "reply" if "action_numbers" in json.dumps({k: v for k, v in body.items() if k in ("output_config", "output_format", "response_format")}) else "take"
             sent.append((kind, request, text))
             code = memo_status if kind == "memo" else status
             answer = json.dumps({"memo": memo, "reply": reply, "take": take}[kind])

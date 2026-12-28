@@ -6,7 +6,7 @@
  */
 import type { IntelligenceProvider, RunEvent, RunRequest } from './contracts.ts'
 import type { ClientFlags } from './router.ts'
-import { builderTurnSchema } from './site/schema.ts'
+import { schemaHasSite } from './site/schema.ts'
 
 export const CLOUD_CONSENT_VERSION = 'drift-cloud-consent-1'
 
@@ -19,9 +19,8 @@ export interface CloudTurnConsent {
 /** Tells the server which site grammar the builder asked for, so it can use JSON Mode with it. */
 function hasSiteOf(request: RunRequest): { hasSite?: boolean } {
   if (request.task !== 'site' || !request.jsonSchema) return {}
-  if (request.jsonSchema === builderTurnSchema(true)) return { hasSite: true }
-  if (request.jsonSchema === builderTurnSchema(false)) return { hasSite: false }
-  return {}
+  const hasSite = schemaHasSite(request.jsonSchema)
+  return hasSite === undefined ? {} : { hasSite }
 }
 
 export interface CloudStatus {
@@ -115,6 +114,6 @@ export class CloudProvider implements IntelligenceProvider {
     const code = res.status === 429 ? 'quota' : res.status === 503 ? (data.error === 'capacity' ? 'capacity' : 'not_configured') : res.status === 504 ? 'deadline' : res.status === 403 ? 'blocked' : 'invalid_output'
     // The host threw the answer away for its format and had no draft to hand back: the builder may ask once more.
     const formatRejected = res.status === 502 && data.error === 'invalid_output' && data.reason === 'format_rejected'
-    yield { kind: 'error', code, retryable: false, detail: data.message ?? 'The free cloud model is unavailable. The local model still works.', ...(formatRejected ? { formatRejected: true } : {}) }
+    yield { kind: 'error', code, retryable: false, detail: data.message ?? 'The free cloud model is unavailable. You can retry later or edit by hand.', ...(formatRejected ? { formatRejected: true } : {}) }
   }
 }

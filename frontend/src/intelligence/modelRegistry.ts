@@ -38,6 +38,7 @@ export interface ReviewedModel {
   id: string
   /** WebLLM model_id. Must exist in the pinned WebLLM release (checked by a test). */
   webllmId: string
+  /** What people see: how powerful it is, never the model's own name. */
   label: string
   tier: ModelTier
   /** One plain line for the model picker. */
@@ -65,7 +66,7 @@ export const MODEL_REGISTRY: ReadonlyArray<ReviewedModel> = [
   {
     id: 'qwen35-9b-f16',
     webllmId: 'Qwen3.5-9B-q4f16_1-MLC',
-    label: 'Most powerful · Qwen3.5 9B',
+    label: 'Most powerful',
     tier: 'powerful',
     blurb: 'Best writing and reasoning. For Macs with 16 GB+ memory or desktop GPUs with 8 GB+.',
     tasks: ['site', 'advisor', 'general'],
@@ -91,7 +92,7 @@ export const MODEL_REGISTRY: ReadonlyArray<ReviewedModel> = [
   {
     id: 'qwen35-4b-f16',
     webllmId: 'Qwen3.5-4B-q4f16_1-MLC',
-    label: 'Balanced · Qwen3.5 4B',
+    label: 'Balanced',
     tier: 'balanced',
     blurb: 'Strong results with a smaller download. Most recent laptops.',
     tasks: ['site', 'advisor', 'general'],
@@ -117,7 +118,7 @@ export const MODEL_REGISTRY: ReadonlyArray<ReviewedModel> = [
   {
     id: 'qwen25-1_5b-f16',
     webllmId: 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC',
-    label: 'Light · Qwen2.5 1.5B',
+    label: 'Light',
     tier: 'light',
     blurb: 'Smallest download. Runs on most GPUs; simpler writing.',
     tasks: ['site', 'advisor', 'general'],
@@ -141,7 +142,7 @@ export const MODEL_REGISTRY: ReadonlyArray<ReviewedModel> = [
   {
     id: 'qwen25-1_5b-f32',
     webllmId: 'Qwen2.5-1.5B-Instruct-q4f32_1-MLC',
-    label: 'Light · Qwen2.5 1.5B (older GPUs)',
+    label: 'Light (older GPUs)',
     tier: 'light',
     blurb: 'For GPUs without 16-bit shader support.',
     tasks: ['site', 'advisor', 'general'],
@@ -165,7 +166,7 @@ export const MODEL_REGISTRY: ReadonlyArray<ReviewedModel> = [
   {
     id: 'qwen25-0_5b-f16',
     webllmId: 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC',
-    label: 'Qwen2.5 0.5B (small, experimental)',
+    label: 'Smallest (experimental)',
     tier: 'light',
     blurb: 'Experimental. Too weak for websites.',
     tasks: ['advisor', 'general', 'site'],
@@ -189,7 +190,7 @@ export const MODEL_REGISTRY: ReadonlyArray<ReviewedModel> = [
   {
     id: 'qwen25-coder-1_5b-f16',
     webllmId: 'Qwen2.5-Coder-1.5B-Instruct-q4f16_1-MLC',
-    label: 'Qwen2.5 Coder 1.5B',
+    label: 'Light, for code',
     tier: 'light',
     blurb: 'Not reviewed.',
     tasks: ['site'],
@@ -208,7 +209,7 @@ export const MODEL_REGISTRY: ReadonlyArray<ReviewedModel> = [
   {
     id: 'qwen25-coder-7b-f16',
     webllmId: 'Qwen2.5-Coder-7B-Instruct-q4f16_1-MLC',
-    label: 'Qwen2.5 Coder 7B (capable desktops)',
+    label: 'Most powerful, for code (capable desktops)',
     tier: 'powerful',
     blurb: 'Not reviewed.',
     tasks: ['site', 'advisor', 'general'],

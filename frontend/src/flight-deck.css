@@ -43,7 +43,7 @@
   color:white;box-shadow:inset 0 1px #ffffff30,0 5px 16px #182f7a20;
 }
 .fd-dialog button:enabled:hover {box-shadow:inset 0 0 0 2px var(--accent)}
-.fd-dialog :is(input,button):focus-visible {outline:3px solid var(--accent);outline-offset:2px}
+.fd-dialog :is(input,button):focus-visible {outline:0;box-shadow:var(--focus-glow)}
 .fd-dialog button:disabled {color:var(--soft);background:var(--raised);box-shadow:none;border-color:var(--line)}
 .fd-inner {padding:var(--fd-gutter)}
 .fd-route {display:flex;align-items:center;list-style:none;gap:9px;margin-bottom:21px}

@@ -5,12 +5,11 @@ import { RECIPES, type RecipeId } from './notes.ts'
 
 const questionLimit = 1000
 
-interface Props { placeholder: string; busy: boolean; onAsk: (text: string) => void; onRecipe: (id: RecipeId) => void }
+interface Props { text: string; setText: (value: string) => void; placeholder: string; busy: boolean; onAsk: (text: string) => void; onRecipe: (id: RecipeId) => void }
 
 /** The one question box, used for the bots and for the owner's notes. */
-export default function Composer({ placeholder, busy, onAsk, onRecipe }: Props) {
+export default function Composer({ text, setText, placeholder, busy, onAsk, onRecipe }: Props) {
   const field = useRef<HTMLTextAreaElement>(null)
-  const [text, setText] = useState('')
   const [menu, setMenu] = useState(false)
   const box = useRef<HTMLFormElement>(null), plus = useRef<HTMLButtonElement>(null)
   useEffect(() => {
