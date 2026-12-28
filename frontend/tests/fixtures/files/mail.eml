@@ -1,0 +1,19 @@
+From: =?utf-8?B?Wm/Dqw==?= <zoe@example.com>
+To: shop@example.com
+Subject: Order for Friday
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="XX"
+
+--XX
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Two caf=C3=A9 trays, please.=
+ Thanks
+--XX
+Content-Type: application/pdf; name="menu.pdf"
+Content-Disposition: attachment; filename="menu.pdf"
+Content-Transfer-Encoding: base64
+
+AAAA
+--XX--

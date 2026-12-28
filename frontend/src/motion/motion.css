@@ -101,6 +101,8 @@ html[data-cursor=on] .m-cursor[data-over=native]{opacity:0}
  /* Page change */
  html[data-travel=fade]::view-transition-old(root){animation:m-out .12s ease-out both}
  html[data-travel=fade]::view-transition-new(root){animation:m-into .22s .04s var(--m-out) both}
+ html[data-travel=theme]::view-transition-old(root){animation:m-out .2s ease both}
+ html[data-travel=theme]::view-transition-new(root){animation:none}
  html[data-travel=circle]::view-transition-old(root){animation:m-leave .46s both;mix-blend-mode:normal}
  html[data-travel=circle]::view-transition-new(root){animation:m-iris .46s cubic-bezier(.5,.05,.2,1) both;mix-blend-mode:normal}
 }

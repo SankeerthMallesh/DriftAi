@@ -1,0 +1,59 @@
+/* The side panel, its menus and the bar above the chat. `#root .drift-workspace` outranks the older themes. */
+#root .drift-workspace aside.dside{display:flex;flex-direction:column;min-height:0;height:100dvh;padding:0;background:var(--panel);border-right:1px solid var(--line);color:var(--ink);--ease-out:cubic-bezier(.23,1,.32,1)}
+#root .drift-workspace[data-chat] aside.dside.max-lg\:hidden{display:none}
+@media(min-width:1024px){#root .drift-workspace[data-chat] aside.dside.max-lg\:hidden{display:flex}}
+#root .drift-workspace aside.dside button{font:inherit;font-size:14px;cursor:pointer;transition:background-color 140ms ease,transform 160ms var(--ease-out)}
+.dside button:active{transform:scale(.98)}
+.dside-head{display:flex;align-items:center;justify-content:space-between;padding:max(12px,env(safe-area-inset-top)) 12px 6px 18px;flex:none}
+#root .drift-workspace aside.dside .dside-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;color:var(--soft)}
+.dside-search{display:flex;align-items:center;gap:9px;flex:none;height:42px;margin:4px 12px 8px;padding:0 13px;border-radius:21px;background:var(--raised);color:var(--soft)}
+.dside-search:focus-within{outline:2px solid var(--accent)}
+.dside-search input{flex:1;min-width:0;background:none;border:0;outline:none;color:var(--ink);font-size:14px}
+.dside-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 8px 16px;scrollbar-width:thin}
+.dside-scroll section{margin-top:14px}
+.dside h2{font-size:12.5px;font-weight:600;color:var(--soft);padding:8px 10px 4px}
+.dside-scroll p{font-size:13px;line-height:1.5;color:var(--soft);padding:2px 10px}
+.dside-title{display:flex;align-items:center;justify-content:space-between}
+.dside-title h2{padding:0}
+#root .drift-workspace aside.dside .dside-title h2 button{display:flex;align-items:center;gap:4px;min-height:36px;padding:0 10px;font-size:12.5px;font-weight:600}
+.dside-title h2 svg{transition:transform 160ms var(--ease-out)}.dside-title [aria-expanded=true] svg{transform:rotate(90deg)}
+#root .drift-workspace aside.dside .dside-item{display:flex;align-items:center;gap:11px;width:100%;min-width:0;min-height:40px;padding:4px 10px;border-radius:12px;text-align:left;color:var(--ink)}
+.dside-item>span:not([class]){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dside-item>svg{flex:none;color:var(--soft)}.dside-item small{color:var(--soft);font-size:12px}
+#root .drift-workspace aside.dside .dside-quiet{color:var(--soft)}
+#root .drift-workspace aside.dside .dside-item[aria-current],.dside-row[data-now=true]{background:var(--raised)}
+.dside-row{display:flex;align-items:center;border-radius:12px}
+.dside-row input{flex:1;min-width:0;height:38px;margin:1px 2px;padding:0 10px;border:1px solid var(--rail);border-radius:10px;background:var(--bg);color:var(--ink);font-size:16px}
+#root .drift-workspace aside.dside .dside-more{display:grid;place-items:center;flex:none;width:38px;height:40px;border-radius:12px;color:var(--soft)}
+.dside-in-project{margin-left:18px;padding-left:4px;border-left:1px solid var(--line)}
+.dside-foot{flex:none;display:flex;align-items:center;gap:6px;padding:10px 12px max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+#root .drift-workspace aside.dside .dside-me{display:flex;align-items:center;gap:10px;min-width:0;min-height:46px;padding:3px 10px 3px 4px;border-radius:24px;font-weight:550}
+.dside-me>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#root .drift-workspace aside.dside .dside-new{display:flex;align-items:center;gap:8px;flex:none;min-height:46px;margin-left:auto;padding:0 18px;border-radius:23px;background:var(--ink);color:var(--bg);font-weight:600}
+
+.dmenu{position:fixed;inset:auto;margin:0;z-index:60;min-width:210px;max-width:min(320px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow-y:auto;padding:6px;border:1px solid var(--rail);border-radius:16px;background:var(--panel);color:var(--ink);box-shadow:0 12px 36px #0005;transition:opacity 140ms cubic-bezier(.23,1,.32,1),transform 140ms cubic-bezier(.23,1,.32,1)}
+@starting-style{.dmenu:popover-open{opacity:0;transform:scale(.97)}}
+#root .dmenu button{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:6px 10px;border:0;border-radius:11px;background:none;color:var(--ink);font-size:14px;font-weight:400;text-align:left;cursor:pointer}
+.dmenu i{display:grid;place-items:center;flex:none;width:30px;color:var(--soft)}
+.dmenu button>span:not([class]){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.dmenu small{display:block;font-size:12px;color:var(--soft);line-height:1.35}
+.dmenu p{padding:8px 10px;font-size:12.5px;color:var(--soft);overflow-wrap:anywhere}.dmenu p strong{display:block;color:var(--ink);font-size:14px}
+#root .dmenu .dmenu-bad,.dmenu-bad i{color:var(--bad)}
+#root .dmenu button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+
+.dtop{display:flex;align-items:center;gap:4px;padding:max(8px,env(safe-area-inset-top)) 10px 6px}
+.dtop>div>small{display:block;padding:0 12px;font-size:12px;line-height:1.2;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dtop>div{min-width:0;flex:1}
+#root .dtop button{display:flex;align-items:center;gap:8px;min-height:44px;border:0;border-radius:14px;background:none;color:var(--ink);cursor:pointer}
+#root .dtop .dtop-icon{justify-content:center;width:44px;flex:none}
+#root .dtop .dtop-pick{max-width:100%;padding:0 12px;font-size:17px;font-weight:600}
+.dtop-pick>span:not([class]){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dtop-pick>svg{flex:none;color:var(--soft)}
+.dplug textarea{display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px solid var(--rail);border-radius:12px;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45;resize:vertical}
+@media(max-width:1023px){.dside-in{animation:dside-in 220ms cubic-bezier(.32,.72,0,1)}@keyframes dside-in{from{transform:translateX(-100%)}}}
+@media(min-width:1024px){#root .dtop .dtop-menu,#root .drift-workspace aside.dside .dside-head .dside-icon{display:none}}
+@media(hover:hover) and (pointer:fine){
+ #root .drift-workspace aside :is(.dside-item,.dside-more,.dside-icon,.dside-me):hover,#root .dmenu button:hover,#root .dtop button:hover{background:var(--raised)}
+ #root .drift-workspace aside.dside .dside-row .dside-more:not([aria-expanded=true],:focus-visible,[type=submit]){opacity:0}
+ #root .drift-workspace aside.dside .dside-row:hover .dside-more{opacity:1}
+}
+@media(prefers-reduced-motion:reduce){.dside,.dside *,.dmenu{animation:none!important;transition:none!important}}
+.dside-scroll .dside-kept{margin-top:18px;font-size:12.5px;color:var(--faint)}

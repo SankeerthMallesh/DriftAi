@@ -9,6 +9,7 @@ import ts from 'typescript'
 import {galaxyMarks} from '../src/galaxyMarks.ts'
 import {BRANDS,markPositions} from '../src/markPositions.ts'
 import {BOTS} from '../src/fallbackBots.ts'
+import {MARKS} from '../src/brandMarks.ts'
 const require=createRequire(import.meta.url)
 const source=name=>readFileSync(new URL('../src/'+name,import.meta.url),'utf8')
 const empty=()=>null
@@ -84,27 +85,41 @@ test('brands live only in the sky: no page links out to search results or shows 
 })
 
 test('the canvas draws each logo once per frame on desktop and phones, in both themes and while moving',()=>{
+  assert.equal(MARKS.length,44)
+  assert.equal(new Set(MARKS.map(m=>m[0])).size,44)
+  assert.equal(new Set(MARKS.map(m=>m[3])).size,44)
+  class Path{constructor(d){this.d=d}}
   for(const [w,h] of SIZES)for(const light of [true,false])for(const still of [true,false]){
     const env=host(), area=middle(w,h)
-    let raf,painted=[]
+    let raf,painted=[],at=[0,0]
     const ctx=new Proxy({
       createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}}),
-      drawImage:(img,...args)=>{if(img.src)painted.push(img.src);else if(args.length===2)painted=[]}
+      fillRect:(x,y,width)=>{if(width===w)painted=[]},
+      translate:(x,y)=>{if(x!==-12)at=[x,y]},
+      fill:shape=>{if(shape)painted.push({d:shape.d,x:at[0],y:at[1]})}
     },{get:(obj,key)=>obj[key]??(()=>{})})
-    const layer={getContext:()=>ctx}
-    const welcome={querySelectorAll:()=>[{getBoundingClientRect:()=>area}]}
     class Observer{constructor(f){this.f=f}observe(){this.f([{isIntersecting:true}])}disconnect(){}}
-    const {Network}=compile('Sky',env,{'./galaxyMarks.ts':{galaxyMarks},'./markPositions.ts':{markPositions}},
-      {layer,Image:class{complete=true;naturalWidth=128},devicePixelRatio:2,ResizeObserver:Observer,IntersectionObserver:Observer,
+    const {Network}=compile('Sky',env,{'./brandMarks':{MARKS}},
+      {layer:{},Path2D:Path,devicePixelRatio:2,ResizeObserver:Observer,IntersectionObserver:Observer,
         cancelAnimationFrame(){},raf:f=>{raf=f;return 1}})
     const canvas=env.render(Network,{light,paused:false,reduced:still})
-    canvas.ref.current={...layer,clientWidth:w,clientHeight:h,getBoundingClientRect:()=>({left:0,top:0}),
-      parentElement:{dataset:{},parentElement:{querySelector:()=>welcome}}}
+    assert.equal(canvas.props['aria-hidden'],'true')
+    const words={getBoundingClientRect:()=>({...area,width:area.right-area.left,height:area.bottom-area.top})}
+    canvas.ref.current={getContext:()=>ctx,clientWidth:w,clientHeight:h,isConnected:false,getBoundingClientRect:()=>({left:0,top:0}),
+      parentElement:{parentElement:{getBoundingClientRect:()=>({top:0}),querySelectorAll:()=>[words],querySelector:()=>words}}}
     const cleanup=env.effects[0]()
-    const once=()=>{assert.ok(painted.length>=7,w+' x '+h+' drew '+painted.length);assert.equal(new Set(painted).size,painted.length,w+' x '+h)}
+    const once=()=>{
+      assert.ok(painted.length>=7,w+' x '+h+' drew '+painted.length)
+      assert.equal(new Set(painted.map(p=>p.d)).size,painted.length,w+' x '+h)
+      for(const {x,y} of painted)assert.ok(x<area.left||x>area.right||y<area.top||y>area.bottom,'a logo is under the words at '+w+' x '+h)
+    }
     once()
+    const first=painted
     if(still)assert.equal(raf,undefined)
-    else for(let k=1;k<=5;k++){raf(performance.now()+k*700);once()}
+    else{
+      for(let k=1;k<=5;k++){raf(performance.now()+k*700);once()}
+      assert.notDeepEqual(painted,first)
+    }
     cleanup()
   }
 })

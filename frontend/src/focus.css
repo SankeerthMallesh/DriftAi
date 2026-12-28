@@ -4,7 +4,7 @@
 /* Containers and headings take focus so a screen reader starts in the right place. They are not controls, so they show nothing. */
 #root#root [tabindex="-1"]:not(button,a,input,select,textarea,[role=tab],[role=menuitem]):focus-visible{outline:0;box-shadow:none}
 /* A message box glows as a whole. */
-#root#root :is(.ac-composer,.talk-box,.website-prompt) textarea:focus-visible{outline:0;box-shadow:none}
+#root#root :is(.ac-composer,.talk-box,.website-prompt,.drift-composer) textarea:focus-visible{outline:0;box-shadow:none}
 #root#root :is([role=log],.talk-feed):focus-visible{outline:0;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 60%,transparent)}
 /* High contrast settings remove shadows, so there a line is drawn. */
 @media(forced-colors:active){#root#root#root :focus-visible,:focus-visible{outline:2px solid Highlight!important;outline-offset:2px}#root#root#root input:focus-visible+span{outline:2px solid Highlight!important}}

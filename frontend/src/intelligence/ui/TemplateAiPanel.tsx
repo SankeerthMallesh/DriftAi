@@ -64,9 +64,11 @@ export function ModelChoices({ status, model, setModel, checking, stillDown, loa
 }) {
   const name = useId()
   if (!status.ready) return null
+  // Some models are only for the business chat.
+  const models = status.models.filter(m => !m.tasks || m.tasks.includes('site'))
   const options = [
     { id: 'auto', label: 'Auto', note: 'Recommended. A lighter model for small edits, a stronger one for whole sites.' },
-    ...status.models.map(m => ({ id: m.id, label: m.label, note: m.note })).sort((a, b) => rank(a.label) - rank(b.label)),
+    ...models.map(m => ({ id: m.id, label: m.label, note: m.note })).sort((a, b) => rank(a.label) - rank(b.label)),
   ].map(o => ({ ...o, range: sitePriceRange(status, o.id) }))
   const picked = options.find(o => o.id === model && o.range)
   const left = status.credits

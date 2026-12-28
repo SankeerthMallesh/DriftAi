@@ -57,10 +57,10 @@ export default function WebsiteDictation({disabled,onText}:{disabled?:boolean;on
     if(!reply?.ok){setNote(reply?.message??'Dictation stopped.');return}
     latest.current(reply.text);setNote('Transcription added to your draft. Review and edit it before sending.')
   }
-  return <div className="wd">
-    {phase==='idle'?<button type="button" disabled={disabled} className="wd-main" aria-label="Dictate text" onClick={()=>void check()}><Mic size={17} aria-hidden="true"/> Dictate</button>:
-    phase==='consent'&&status?<div className="wd-consent"><p>Microphone recording is optional. Up to {Math.min(30,status.voice.maxSeconds)} seconds of audio will be sent to {status.voice.company} for transcription when you stop or reach the limit, using up to {status.voicePrice} trial credits. No chat message is sent automatically.</p><button type="button" onClick={()=>void start(status)}>Allow and record</button><button type="button" onClick={()=>cancel()}>Cancel</button></div>:
-    <div className="wd-record"><span role="status">{phase==='recording'?'Recording · microphone on':phase==='asking'?'Waiting for microphone permission…':phase==='transcribing'?'Transcribing off-device…':'Checking dictation availability…'}</span>{phase==='recording'&&status&&<button type="button" aria-label="Stop recording and transcribe" onClick={()=>void stop(status)}><Square size={14}/> Stop</button>}<button type="button" aria-label="Cancel dictation" onClick={()=>cancel()}><X size={16}/></button></div>}
-    {note&&<p role="status" className="wd-note">{note}</p>}
+  return <div className="wdict">
+    {phase==='idle'?<button type="button" disabled={disabled} className="wdict-main" aria-label="Dictate text" onClick={()=>void check()}><Mic size={17} aria-hidden="true"/> Dictate</button>:
+    phase==='consent'&&status?<div className="wdict-consent"><p>Microphone recording is optional. Up to {Math.min(30,status.voice.maxSeconds)} seconds of audio will be sent to {status.voice.company} for transcription when you stop or reach the limit, using up to {status.voicePrice} trial credits. No chat message is sent automatically.</p><button type="button" onClick={()=>void start(status)}>Allow and record</button><button type="button" onClick={()=>cancel()}>Cancel</button></div>:
+    <div className="wdict-record"><span role="status">{phase==='recording'?'Recording · microphone on':phase==='asking'?'Waiting for microphone permission…':phase==='transcribing'?'Transcribing off-device…':'Checking dictation availability…'}</span>{phase==='recording'&&status&&<button type="button" aria-label="Stop recording and transcribe" onClick={()=>void stop(status)}><Square size={14}/> Stop</button>}<button type="button" aria-label="Cancel dictation" onClick={()=>cancel()}><X size={16}/></button></div>}
+    {note&&<p role="status" className="wdict-note">{note}</p>}
   </div>
 }

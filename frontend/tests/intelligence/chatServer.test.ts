@@ -393,9 +393,9 @@ describe('voice', () => {
 })
 
 describe('settings around it', () => {
-  test('only this site may use the microphone; the camera (photos use the file picker) and location stay off', () => {
+  test('only this site may use the microphone and the camera (the workspace chat can take a photo); location stays off', () => {
     const headers = readFileSync(new URL('../../public/_headers', import.meta.url), 'utf8')
-    assert.match(headers, /camera=\(\), microphone=\(self\)/)
+    assert.match(headers, /camera=\(self\), microphone=\(self\)/)
     assert.match(headers, /geolocation=\(\)/)
   })
   test('settling twice changes nothing', async () => {

@@ -2,13 +2,15 @@
 # Needs two repository secrets: CLOUDFLARE_API_TOKEN (permission: Account › Cloudflare Pages › Edit)
 # and CLOUDFLARE_ACCOUNT_ID. Runs every test first and copies the live site's public build settings
 # (Google sign-in ID, API address, optional features) so nothing that works today breaks.
+# Type PREVIEW instead of DEPLOY to publish a separate copy (branch "new-ai", its own address). The live site
+# stays as it is. Only DEPLOY can reach the production branch.
 # No paid AI: Drift Intelligence runs in visitors' browsers. Real-GPU model tests can't run here.
 name: Deploy Drift
 on:
   workflow_dispatch:
     inputs:
       confirm:
-        description: 'Type DEPLOY to publish to driftai.pages.dev'
+        description: 'Type PREVIEW for a separate test copy, or DEPLOY to replace driftai.pages.dev'
         required: true
         default: ''
 permissions:
@@ -32,9 +34,11 @@ jobs:
         working-directory: frontend
     steps:
       - name: Confirm
-        if: ${{ github.event.inputs.confirm != 'DEPLOY' }}
-        run: echo "Type DEPLOY in the confirm box to publish." && exit 1
+        if: ${{ github.event.inputs.confirm != 'DEPLOY' && github.event.inputs.confirm != 'PREVIEW' }}
+        run: echo "Type PREVIEW or DEPLOY in the confirm box." && exit 1
+        working-directory: .
       - name: Check secrets
+        working-directory: .
         run: |
           [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "Missing secret CLOUDFLARE_API_TOKEN"; exit 1; }
           [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "Missing secret CLOUDFLARE_ACCOUNT_ID"; exit 1; }
@@ -74,7 +78,7 @@ jobs:
         run: |
           npm run build
           if [ -n "$VITE_GOOGLE_CLIENT_ID" ]; then grep -rq "$VITE_GOOGLE_CLIENT_ID" dist/assets || { echo "Build is missing the Google sign-in ID"; exit 1; }; fi
-          grep -rq 'Use free on-device AI' dist/assets || { echo "Build is missing Drift Intelligence"; exit 1; }
+          grep -rq '/api/intelligence/ai' dist/assets || { echo "Build is missing Drift Intelligence"; exit 1; }
       - name: Find the Cloudflare project and production branch
         id: cf
         run: |
@@ -91,9 +95,19 @@ jobs:
           echo "project=$PROJECT" >> "$GITHUB_OUTPUT"
           echo "branch=${BRANCH:-main}" >> "$GITHUB_OUTPUT"
           echo "Project: $PROJECT · production branch: ${BRANCH:-main}"
+      - name: Deploy a separate copy
+        if: ${{ github.event.inputs.confirm == 'PREVIEW' }}
+        env:
+          PROJECT: ${{ steps.cf.outputs.project }}
+          PRODUCTION: ${{ steps.cf.outputs.branch }}
+        run: |
+          [ "$PRODUCTION" != "new-ai" ] || { echo "new-ai is the production branch. Not deploying."; exit 1; }
+          npx -y "$WRANGLER" pages deploy dist --project-name "$PROJECT" --branch new-ai --commit-hash "$GITHUB_SHA" --commit-message "Separate copy (GitHub Actions)" --commit-dirty=true
       - name: Deploy
+        if: ${{ github.event.inputs.confirm == 'DEPLOY' }}
         run: npx -y "$WRANGLER" pages deploy dist --project-name "${{ steps.cf.outputs.project }}" --branch "${{ steps.cf.outputs.branch }}" --commit-hash "$GITHUB_SHA" --commit-message "Drift Intelligence (GitHub Actions)" --commit-dirty=true
       - name: Check the live site
+        if: ${{ github.event.inputs.confirm == 'DEPLOY' }}
         run: |
           for i in $(seq 1 24); do
             if curl -fsS --max-time 15 "$LIVE/api/intelligence/capabilities" | grep -q '"localInference"'; then echo "Live: new version is serving."; exit 0; fi

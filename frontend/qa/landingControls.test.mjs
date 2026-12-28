@@ -9,26 +9,26 @@ test('no chat bubble on the character, no Replay flight and no pause control',()
   for(const [file,text] of all)assert.doesNotMatch(text,/guide-bubble|home-replay|Replay flight/i,file)
   assert.doesNotMatch(read('LandingPage.tsx'),/\bPause\b|\bPlay\b|aria-label="(Pause|Play|Resume)/)
 })
-test('Try chat, the character button and the reduced-motion switch stay',()=>{
+test('Try chat, the characters and the reduced-motion switch stay',()=>{
   const page=read('LandingPage.tsx')
-  assert.match(page,/className="team-link"[\s\S]{0,200}Try chat/)
-  assert.match(page,/className="hero-guide" onClick=\{\(\) => openTeam\('auto'\)\}/)
-  assert.match(page,/<Transit [^>]*reduced=\{reduceMotion\}/)
+  assert.match(page,/className="team-link[^"]*"[\s\S]{0,200}Try chat/)
+  // All eight stand on the message box, and pressing one opens a chat with them.
+  assert.match(page,/className="cast"[^\n]*bots\.map\([^\n]*onClick=\{\(\) => openTeam\(b\.bot_id\)\}/)
+  assert.equal([...page.matchAll(/<Transit [^>]*reduced=\{reduceMotion\}/g)].length,2)
 })
-test('the header has five working tabs and a settings menu, and no Methodology entry',()=>{
+test('the header has six working tabs and a settings menu, and no Methodology entry',()=>{
   const page=read('LandingPage.tsx')
-  const navs=[...page.matchAll(/<nav (?:aria-label="(?:Main|Mobile) navigation"|className="home-mobile-nav")[\s\S]*?<\/nav>/g)].map(m=>m[0])
-  assert.equal(navs.length,2)
-  for(const nav of navs){
-    assert.doesNotMatch(nav,/Methodology/)
-    const names=[...nav.matchAll(/>([A-Z][a-z ]+)<\//g)].map(m=>m[1]).filter(n=>!['Workspace','Sign in'].includes(n))
-    assert.deepEqual(names,['Build a site','Advisors','Skills','Dashboard','Questions'])
-  }
-  // The café calculator was replaced, at the owner's request, by what Drift does, asks for and can't do.
-  assert.match(read('Promise.tsx'),/id="promise"/)
-  assert.match(read('Crew.tsx'),/id="advisors"/)
-  assert.match(page,/<Crew [^>]*onTalk=\{openTeam\}/);assert.match(page,/<OurPromise /)
-  assert.match(page,/<SettingsMenu [^>]*onToggleTheme=\{onToggleTheme\}/)
-  assert.doesNotMatch(page,/<(Moon|Sun)\b/)
-  assert.ok([...page.matchAll(/onNavigate\('how-it-works'\)|onNavigate=\{onNavigate\}/g)].length>=2,'the methodology page is still reachable')
+  // The desktop and phone menus draw the same list.
+  assert.equal([...page.matchAll(/<nav (?=[^>]*aria-label="(?:Main|Mobile) navigation")[\s\S]*?\{pages\}[\s\S]*?<\/nav>/g)].length,2)
+  const pages=page.slice(page.indexOf('const pages = <>'),page.indexOf('</>',page.indexOf('const pages = <>')))
+  const places=[...page.match(/const PLACES = \[(.*)\]/)[1].matchAll(/\['([^']+)', '#([^']+)'\]/g)]
+  const names=[...places.map(m=>m[1]),...[...pages.matchAll(/>([A-Z][a-z ]+)<\//g)].map(m=>m[1])]
+  assert.deepEqual(names,['Websites','Numbers','Advisors','Skills','Dashboard','Questions'])
+  const sections=page+read('landing/Showcase.tsx')
+  for(const [,,id] of places)assert.match(sections,new RegExp('<section id="'+id+'"'))
+  // What Drift does, asks for and can't do is still on the page, and each advisor can still be talked to.
+  assert.match(sections,/id="promise"/)
+  assert.match(page,/<SettingsMenu [^\n]*onCustomize=\{setEditing\}/)
+  assert.match(page,/onClick=\{\(\) => openTeam\(bot\.bot_id\)\}>Talk to/)
+  assert.ok([...page.matchAll(/open\('how-it-works'\)/g)].length>=2,'the methodology page is still reachable')
 })

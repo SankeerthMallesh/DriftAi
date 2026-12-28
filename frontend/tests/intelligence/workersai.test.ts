@@ -70,6 +70,8 @@ function fakeD1() {
 
 const SITE = JSON.stringify({ kind: 'create', document: starterDocument('Crumb', 'A neighbourhood bakery'), assumptions: [] })
 const answer = (text: string, usage: Json | undefined = { prompt_tokens: 900, completion_tokens: 200, total_tokens: 1100 }) => ({ response: text, usage })
+/** The website builder's models. The others are for the business chat only. */
+const SITE_MODELS = Object.keys(MODELS).filter(m => !MODELS[m].chatOnly)
 const T0 = new Date('2026-12-23T10:00:00Z')
 
 function world({ env = {}, run = async () => answer('Keep prices steady this week.'), user = 'user-1' }: { env?: Json; run?: (id: string, input: Json) => Promise<unknown>; user?: string | null } = {}) {
@@ -97,8 +99,10 @@ function world({ env = {}, run = async () => answer('Keep prices steady this wee
 const fails = (message: string) => async () => { throw new Error(message) }
 
 describe('models: choice and routing', () => {
-  test('only the four reviewed models, at the published rates', () => {
-    assert.deepEqual(Object.keys(MODELS), ['gpt-oss-20b', 'gpt-oss-120b', 'qwen2.5-coder-32b', 'llama-3.3-70b'])
+  test('only the reviewed models, at the published rates', () => {
+    assert.deepEqual(Object.keys(MODELS), ['gpt-oss-20b', 'gpt-oss-120b', 'qwen2.5-coder-32b', 'llama-3.3-70b', 'gemma-4-26b', 'qwen3.8-27b'])
+    assert.equal(neuronsFor('gemma-4-26b', 1000, 1000), 37) // 9.091 + 27.273
+    assert.equal(neuronsFor('qwen3.8-27b', 1000, 1000), 332) // 40.909 + 290.909
     assert.equal(neuronsFor('llama-3.3-70b', 1000, 1000), 232) // 26.668 + 204.805
     assert.equal(neuronsFor('gpt-oss-20b', 1000, 1000), 46) // 18.182 + 27.273
     assert.throws(() => neuronsFor('something-else', 1, 1))
@@ -115,7 +119,9 @@ describe('models: choice and routing', () => {
   })
   test('auto has one free backup; a hand-picked model is never swapped', () => {
     const allowed = Object.keys(MODELS)
-    assert.deepEqual(route({ model: 'auto', task: 'advisor', difficulty: 'easy', allowed }), ['gpt-oss-20b', 'gpt-oss-120b'])
+    assert.deepEqual(route({ model: 'auto', task: 'advisor', difficulty: 'easy', allowed }), ['gemma-4-26b', 'gpt-oss-20b'])
+    assert.deepEqual(route({ model: 'gemma-4-26b', task: 'site', difficulty: 'easy', allowed }), [], 'chat-only models never build websites')
+    assert.deepEqual(route({ model: 'auto', task: 'advisor', difficulty: 'hard', allowed, photo: true }), ['gemma-4-26b'], 'a photo needs a model that can see')
     assert.deepEqual(route({ model: 'auto', task: 'site', difficulty: 'hard', allowed, down: new Set(['gpt-oss-120b']) }), ['gpt-oss-20b'])
     assert.deepEqual(route({ model: 'llama-3.3-70b', task: 'site', difficulty: 'hard', allowed }), ['llama-3.3-70b'])
     assert.deepEqual(route({ model: 'llama-3.3-70b', task: 'site', difficulty: 'hard', allowed, down: new Set(['llama-3.3-70b']) }), [])
@@ -216,7 +222,7 @@ describe('the separate website chat', () => {
     }
   })
   test('only the model with documented JSON Mode is asked for it', async () => {
-    for (const model of Object.keys(MODELS)) {
+    for (const model of SITE_MODELS) {
       const w = world({ run: async () => answer(SITE) })
       await w.post({ task: 'site', model })
       assert.equal(w.calls[0].input.response_format !== undefined, model === 'llama-3.3-70b', model)
@@ -458,9 +464,9 @@ describe('failures and refunds', () => {
     const auto = world({ run: busyFirst() })
     const r = await auto.post({ difficulty: 'easy' })
     assert.equal(r.status, 200)
-    assert.equal(r.data.model, 'gpt-oss-120b')
-    assert.equal(r.data.switchedFrom, 'gpt-oss-20b')
-    assert.equal(r.data.credits.charged, creditPrice('gpt-oss-20b', 'advisor', 'easy'), 'still the price that was shown')
+    assert.equal(r.data.model, 'gpt-oss-20b')
+    assert.equal(r.data.switchedFrom, 'gemma-4-26b')
+    assert.equal(r.data.credits.charged, creditPrice('gemma-4-26b', 'advisor', 'easy'), 'still the price that was shown')
     const picked = world({ run: busyFirst() })
     const p = await picked.post({ model: 'gpt-oss-20b' })
     assert.equal(p.data.error, 'busy_provider')
@@ -509,7 +515,7 @@ describe('status and browser client', () => {
     const s = await w.status()
     assert.equal(s.advisors.length, 9)
     assert.equal(s.advisors[0].id, 'team')
-    assert.equal(s.models.length, 4)
+    assert.equal(s.models.length, 6)
     assert.equal(s.credits.remaining, 60)
     w.user = null
     assert.equal((await w.status()).credits, null)
@@ -573,7 +579,7 @@ describe('the website chat with a model the person picked', () => {
   test('status says what Auto can cost, and what a short reply costs', async () => {
     const s = await world().status()
     assert.deepEqual(s.autoCredits.site, { easy: { usual: 4, most: 6 }, medium: { usual: 10, most: 10 }, hard: { usual: 13, most: 13 } }, 'its first model, and the dearer of the two it may use')
-    assert.deepEqual(s.autoCredits.advisor, { easy: { usual: 1, most: 2 }, medium: { usual: 3, most: 3 }, hard: { usual: 5, most: 5 } })
+    assert.deepEqual(s.autoCredits.advisor, { easy: { usual: 1, most: 1 }, medium: { usual: 3, most: 3 }, hard: { usual: 5, most: 5 } })
     assert.equal(s.shortReply, 1)
     const small = await world({ env: { DRIFT_WORKERS_AI_MODELS: 'gpt-oss-20b,llama-3.3-70b' } }).status()
     assert.deepEqual(small.autoCredits.site, { easy: { usual: 4, most: 4 }, medium: { usual: 5, most: 5 }, hard: { usual: 6, most: 6 } })
@@ -600,7 +606,7 @@ describe('the website chat with a model the person picked', () => {
       { hasSite: true, messages: [{ role: 'user', content: 'Redesign it from scratch' }] },
       { hasSite: false, messages: [{ role: 'user', content: 'Rebuild it with a pricing table. '.repeat(40) }] },
     ]
-    for (const model of ['auto', ...Object.keys(MODELS)]) {
+    for (const model of ['auto', ...SITE_MODELS]) {
       for (const ask of asks) {
         const w = world({ run: async () => answer(SITE) })
         const { range } = await pick(browser(w).net, model)
@@ -750,7 +756,7 @@ describe('the website chat with a picked model: what the reviewers found', () =>
   const boom = () => { throw new Error('boom') }
 
   test('a whole message never costs more than the top of the range, even when it takes two paid calls', async () => {
-    for (const model of ['auto', ...Object.keys(MODELS)]) {
+    for (const model of ['auto', ...SITE_MODELS]) {
       // First the model answers a question nobody asked (1 credit, turned down by Drift), then drafts.
       const w = world({ run: inTurn(ANSWER, SITE) })
       const { net, sent, got } = browser(w)
@@ -832,7 +838,8 @@ describe('the website chat with a picked model: what the reviewers found', () =>
   })
   test('what a first website costs, per choice', async () => {
     const status = await fetchAiStatus(browser(world()).net)
-    assert.deepEqual(['auto', ...Object.keys(MODELS)].map(m => newSitePrice(status, m)), [10, 5, 10, 14, 17])
+    assert.deepEqual(['auto', ...SITE_MODELS].map(m => newSitePrice(status, m)), [10, 5, 10, 14, 17])
+    assert.equal(newSitePrice(status, 'gemma-4-26b'), null, 'a chat-only model has no website price')
     assert.equal(newSitePrice(status, 'not-a-model'), null)
   })
   test('prices from the server that are not whole positive numbers are never used', async () => {

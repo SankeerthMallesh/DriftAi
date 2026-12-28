@@ -9,6 +9,7 @@ import ts from 'typescript'
 import {galaxyMarks} from '../src/galaxyMarks.ts'
 import {markPositions} from '../src/markPositions.ts'
 import {BOTS} from '../src/fallbackBots.ts'
+import {MARKS} from '../src/brandMarks.ts'
 import * as skills from '../src/skills/library.ts'
 import * as skillStore from '../src/skills/store.ts'
 const require=createRequire(import.meta.url)
@@ -233,48 +234,35 @@ test('host, heading, composer and expanded restore controls have room through ev
   assert.deepEqual(markPositions(320,350,[{left:0,top:0,right:320,bottom:350}]),[])
 })
 
-test('canvas reuses its images with no discs or shadows, respects motion preferences and leaves sign-in alone',()=>{
-  for(const settings of [{},{light:true},{paused:true},{reduced:true},{access:true}]){
+// Which logos are drawn, and that none sit under the words, is checked in logoUniqueness.test.mjs.
+test('the moving background draws one still frame when paused or motion is reduced, and has no shadows',()=>{
+  class Path{constructor(d){this.d=d}}
+  for(const settings of [{},{light:true},{paused:true},{reduced:true},{access:true},{access:true,reduced:true}]){
     const env=host()
-    let raf,painted=[],images=0,maxRadius=0,maxShadow=0
+    let raf,frames=0,maxShadow=0,made=0
     const ctx=new Proxy({
       createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}}),
-      arc:(x,y,r)=>{maxRadius=Math.max(maxRadius,r)},
       set shadowBlur(blur){maxShadow=Math.max(maxShadow,blur)},
-      drawImage:(img,...args)=>{
-        if(img.src)painted.push([img.src,...args])
-        else if(args.length===2)painted=[]
-      }
+      setTransform(){frames++}
     },{get:(obj,key)=>obj[key]??(()=>{})})
-    const layer={getContext:()=>ctx}
-    const area={left:24,right:376,top:280,bottom:593}
-    const welcome={querySelectorAll:()=>[{getBoundingClientRect:()=>area}]}
     class Observer{constructor(f){this.f=f}observe(){this.f([{isIntersecting:true}])}disconnect(){}}
-    const {Network}=compile('Sky',env,{'./galaxyMarks.ts':{galaxyMarks},'./markPositions.ts':{markPositions}},
-      {layer,Image:class{constructor(){images++}complete=true;naturalWidth=128},devicePixelRatio:2,ResizeObserver:Observer,IntersectionObserver:Observer,
+    class Shape extends Path{constructor(d){super(d);made++}}
+    const {Network}=compile('Sky',env,{'./brandMarks':{MARKS}},
+      {layer:{},Path2D:Shape,devicePixelRatio:2,ResizeObserver:Observer,IntersectionObserver:Observer,
         cancelAnimationFrame(){},raf:f=>{raf=f;return 1}})
     const canvas=env.render(Network,{light:false,paused:false,reduced:false,...settings})
-    assert.equal(canvas.props['aria-hidden'],'true')
-    canvas.ref.current={...layer,clientWidth:400,clientHeight:780,getBoundingClientRect:()=>({left:0,top:0}),
-      parentElement:{dataset:{},parentElement:{querySelector:()=>welcome}}}
+    canvas.ref.current={getContext:()=>ctx,clientWidth:400,clientHeight:780,isConnected:false,getBoundingClientRect:()=>({left:0,top:0}),
+      parentElement:{parentElement:{getBoundingClientRect:()=>({top:0}),querySelectorAll:()=>[],querySelector:()=>null}}}
     const cleanup=env.effects[0]()
-    const expected=settings.access?[]:markPositions(400,780,[area])
-    assert.equal(painted.length,expected.length)
-    assert.equal(images,settings.access?0:37)
-    if(!settings.access){
-      assert.equal(new Set(painted.map(p=>p[0])).size,painted.length)
-      assert.ok(maxRadius<=2)
-      assert.equal(maxShadow,0)
-      assert.deepEqual(painted.map(p=>p.slice(-2)),expected.map(m=>[m.size*2,m.size*2]))
-    }
+    assert.ok(frames>0)
+    assert.equal(maxShadow,0)
     if(settings.paused||settings.reduced)assert.equal(raf,undefined)
-    else if(!settings.access){
-      const previous=painted
+    else{
+      const before=frames
       raf(performance.now()+500)
-      assert.equal(painted.length,expected.length)
-      assert.notDeepEqual(painted,previous)
-      assert.equal(images,37)
+      assert.equal(frames,before+1)
     }
+    assert.equal(made,MARKS.length,'each logo shape is made once and reused')
     cleanup()
   }
 })

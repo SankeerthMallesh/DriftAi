@@ -29,7 +29,11 @@ export interface AiModel {
   label: string
   note: string
   available: boolean
+  /** Empty for a kind of work this model isn't used for. */
   credits: Record<AiTask, Record<Difficulty, number>>
+  /** Can look at a photo. */
+  photos?: boolean
+  tasks?: AiTask[]
 }
 export interface AiAdvisor { id: Speaker; role: string; covers: string; avatar: BotId }
 export interface AiStatus {
@@ -47,6 +51,10 @@ export interface AiStatus {
   signInCheckFailed: boolean
   credits: Credits | null
   shared: { state: 'ok' | 'low' | 'used_up'; resetsAt: string } | null
+  /** Price of a message with a photo, or null when no model can look at one right now. */
+  photoCredits?: Record<Difficulty, number> | null
+  /** Speech to text, or null when it is off. */
+  voice?: { maxSeconds: number; secondsPerCredit: number; credits: number } | null
 }
 
 export const AI_STATUS_OFF: AiStatus = { ready: false, advisors: [], models: [], autoCredits: null, shortReply: 1, trial: null, signedIn: false, signInCheckFailed: false, credits: null, shared: null }
@@ -60,7 +68,7 @@ export async function fetchAiStatus(fetchImpl: typeof fetch = (...a) => fetch(..
     const res = await fetchImpl('/api/intelligence/ai', { credentials: 'same-origin' })
     const d = (await res.json()) as Partial<AiStatus>
     if (!res.ok || d.ready !== true || !Array.isArray(d.models)) return AI_STATUS_OFF
-    return { ready: true, advisors: Array.isArray(d.advisors) ? d.advisors : [], models: d.models, autoCredits: d.autoCredits ?? null, shortReply: Number.isInteger(d.shortReply) ? d.shortReply! : 1, trial: d.trial ?? null, signedIn: d.signedIn === true, signInCheckFailed: d.signInCheckFailed === true, credits: d.credits ?? null, shared: d.shared ?? null }
+    return { ready: true, advisors: Array.isArray(d.advisors) ? d.advisors : [], models: d.models, autoCredits: d.autoCredits ?? null, shortReply: Number.isInteger(d.shortReply) ? d.shortReply! : 1, trial: d.trial ?? null, signedIn: d.signedIn === true, signInCheckFailed: d.signInCheckFailed === true, credits: d.credits ?? null, shared: d.shared ?? null, photoCredits: d.photoCredits ?? null, voice: d.voice ?? null }
   } catch {
     return AI_STATUS_OFF
   }
@@ -153,15 +161,34 @@ export type ChatResult =
   | { ok: true; text: string; advisor: Speaker; advisorRole: string; avatar: BotId; chosenBy: 'you' | 'topic' | 'follow_up' | 'general'; modelLabel: string; switchedFrom: string | null; finishReason: 'stop' | 'length'; credits: Partial<Credits> & { price: number; charged: number } }
   | { ok: false; error: string; message: string; credits?: Partial<Credits> & { price?: number; charged?: number } }
 
+export type HeardResult = { ok: true; text: string; credits?: Partial<Credits> & { charged?: number } } | { ok: false; error: string; message: string; credits?: Partial<Credits> }
+
+/** One recording to text. `approved`: the person agreed to send recordings and saw the price. */
+export async function transcribeSpeech(wav: Blob, approved: boolean, signal?: AbortSignal, fetchImpl: typeof fetch = (...a) => fetch(...a)): Promise<HeardResult> {
+  if (!approved) return { ok: false, error: 'consent_required', message: 'Sending a recording needs your approval.' }
+  try {
+    const res = await fetchImpl('/api/intelligence/speech', {
+      method: 'POST', credentials: 'same-origin', body: wav, signal,
+      headers: { 'content-type': 'audio/wav', 'x-drift-request': 'intelligence', 'x-drift-request-id': `v_${crypto.randomUUID()}`, 'x-drift-consent': WORKERS_AI_CONSENT },
+    })
+    const d = await res.json() as HeardResult
+    if (res.ok && d.ok === true && typeof d.text === 'string') return d
+    const bad = d as { error?: string; message?: string; credits?: Partial<Credits> }
+    return { ok: false, error: bad.error ?? 'failed', message: bad.message ?? 'Voice is unavailable right now.', credits: bad.credits }
+  } catch {
+    return signal?.aborted ? { ok: false, error: 'canceled', message: 'Stopped.' } : { ok: false, error: 'offline', message: 'Drift couldn’t be reached. Check your connection.' }
+  }
+}
+
 /** One message in the unified business chat. Send the recent lines (at most 12), newest last. */
-export async function askBusinessChat(lines: ChatLine[], o: Pick<AskOptions, 'approved' | 'maxCredits' | 'advisor' | 'model' | 'difficulty'>, signal?: AbortSignal, fetchImpl: typeof fetch = (...a) => fetch(...a)): Promise<ChatResult> {
+export async function askBusinessChat(lines: ChatLine[], o: Pick<AskOptions, 'approved' | 'maxCredits' | 'advisor' | 'model' | 'difficulty'> & { photo?: string; spoken?: boolean }, signal?: AbortSignal, fetchImpl: typeof fetch = (...a) => fetch(...a)): Promise<ChatResult> {
   if (!o.approved) return { ok: false, error: 'consent_required', message: 'Using Cloudflare’s AI needs your approval for this message.' }
   try {
     const res = await fetchImpl('/api/intelligence/ai', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'content-type': 'application/json', 'x-drift-request': 'intelligence' },
-      body: JSON.stringify({ requestId: `r_${crypto.randomUUID()}`, task: 'advisor', advisor: o.advisor ?? 'auto', model: o.model ?? 'auto', difficulty: o.difficulty ?? 'auto', consentVersion: WORKERS_AI_CONSENT, maxCredits: o.maxCredits, messages: lines.slice(-12) }),
+      body: JSON.stringify({ requestId: `r_${crypto.randomUUID()}`, task: 'advisor', advisor: o.advisor ?? 'auto', model: o.model ?? 'auto', difficulty: o.difficulty ?? 'auto', consentVersion: WORKERS_AI_CONSENT, maxCredits: o.maxCredits, messages: lines.slice(-12), ...(o.photo ? { photo: o.photo } : {}), ...(o.spoken ? { spoken: true } : {}) }),
       signal,
     })
     const d = (await res.json()) as ChatResult

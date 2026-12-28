@@ -29,3 +29,4 @@ import './horizon.css'
 import './focus.css'
 
 requestAnimationFrame(leaveBoot)
+import './theme.css'

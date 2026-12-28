@@ -1,0 +1,152 @@
+/* Drift chat: messages, one message box, voice call, camera and plugins. Uses the theme's own colours. */
+.dchat,.dcall,.dcam,.dplug{--ease-out:cubic-bezier(.23,1,.32,1);--ease-in-out:cubic-bezier(.77,0,.175,1)}
+.dchat{container:dchat/inline-size;display:flex;flex-direction:column;flex:1;min-height:0;width:min(100%,800px);margin-inline:auto;color:var(--ink);overflow-wrap:anywhere}
+.dchat button,.dcall button,.dcam button,.dplug button{font:inherit;color:inherit;background:none;border:0;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;transition:transform 160ms var(--ease-out),background-color 160ms ease,color 160ms ease,border-color 160ms ease,opacity 160ms ease}
+.dchat button:not(:disabled):active,.dcall button:not(:disabled):active,.dcam button:not(:disabled):active,.dplug button:not(:disabled):active{transform:scale(.97)}
+.dchat button:disabled,.dcall button:disabled,.dcam button:disabled{opacity:.42;cursor:default}
+.dchat-small{font-size:12px;color:var(--soft)}
+.dchat-log{flex:1;min-height:120px;overflow-y:auto;padding:18px 14px;display:flex;flex-direction:column;gap:22px;scrollbar-width:thin}
+.dchat-hello{margin:auto;text-align:center;padding:16px}
+.dchat-hello h2{font-size:28px;font-weight:650;letter-spacing:-.02em;margin:14px 0 4px}
+.dchat-hello p{font-size:16px;color:var(--soft)}
+.dchat-face{display:inline-block;animation:dchat-hi .5s var(--ease-out)}
+.dchat-you{align-self:flex-end;max-width:min(85%,560px);display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.dchat-you>p{background:var(--raised);border-radius:20px 20px 6px 20px;padding:11px 16px;font-size:15px;line-height:1.5;white-space:pre-wrap}
+.dchat-you>img{max-width:240px;max-height:240px;border-radius:16px;object-fit:cover}
+.dchat-drift{animation:dchat-in .22s var(--ease-out)}
+.dchat-drift>p{font-size:15.5px;line-height:1.62;white-space:pre-wrap;margin-top:6px}
+.dchat-drift>p.dchat-small{font-size:12px}
+.dchat-who{display:flex;align-items:center;gap:9px;font-size:13px}
+.dchat-acts{display:flex;align-items:center;gap:2px;margin-top:4px;margin-left:-9px;color:var(--soft)}
+.dchat-you .dchat-acts{margin:-6px 0 -14px}
+.dchat-acts button{min-width:36px;height:36px;border-radius:10px}
+.dchat-acts>.dchat-small{margin-left:8px}
+.dchat-chip{display:inline-flex;align-items:center;gap:7px;min-height:36px;border:1px solid var(--line);border-radius:12px;padding:4px 10px;font-size:13px;background:var(--panel)}
+.dchat-wait{display:flex;align-items:center;gap:5px;color:var(--soft);font-size:14px}
+.dchat-wait span:last-of-type{margin:0 3px 0 6px}
+.dchat-wait i{width:5px;height:5px;border-radius:50%;background:var(--accent,var(--brand-accent));animation:dchat-dot 1.1s infinite}
+.dchat-wait i:nth-of-type(2){animation-delay:.15s}.dchat-wait i:nth-of-type(3){animation-delay:.3s}
+.dchat-foot{padding:4px 12px max(10px,env(safe-area-inset-bottom))}
+.dchat-box{position:relative;border:1px solid var(--rail);border-radius:26px;background:var(--panel);padding:8px}
+.dchat-box:has(textarea:focus){border-color:var(--accent,var(--brand-accent));box-shadow:0 0 0 1px var(--accent,var(--brand-accent))}
+.dchat-box textarea{display:block;width:100%;resize:none;border:0;background:none;color:var(--ink);font:inherit;font-size:16px;line-height:1.5;padding:8px 10px;max-height:200px}
+/* The whole box shows the focus instead. */
+#root .dchat .dchat-box textarea:focus,#root .dchat .dchat-box textarea:focus-visible{outline:none;box-shadow:none}
+.dchat-box textarea::placeholder{color:var(--faint)}
+.dchat-row{display:flex;align-items:center;gap:2px}
+.dchat-row button{height:42px;min-width:42px;border-radius:21px}
+.dchat-tools{display:flex}
+.dchat-tools button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.dchat-row .dchat-plus{display:none}
+.dchat-gap{flex:1}
+.dchat-row .dchat-deep{padding:0 13px;font-size:13px;border:1px solid var(--line);height:36px;margin-left:5px}
+.dchat-row .dchat-deep[aria-pressed=true]{background:color-mix(in oklab,var(--accent,var(--brand-accent)) 20%,transparent);border-color:var(--accent,var(--brand-accent))}
+.dchat-row [data-on=true]{background:var(--ink);color:var(--bg)}
+.dchat-row .dchat-send{background:var(--ink);color:var(--bg);margin-left:4px}
+.dchat-tray{display:flex;flex-wrap:wrap;gap:8px;padding:4px 6px 6px}
+.dchat-thumb{position:relative}
+.dchat-thumb img{width:68px;height:68px;border-radius:14px;object-fit:cover}
+.dchat-thumb button{position:absolute;top:-7px;right:-7px;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg)}
+.dchat-chip button{width:28px;height:28px}
+.dchat-rec{display:flex;align-items:center;gap:11px;min-height:40px;padding:0 10px;font-size:14px}
+.dchat-rec time{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dchat-rec button{width:40px;height:40px}
+.dchat-level{--level:0;width:12px;height:12px;border-radius:50%;background:var(--bad);transform:scale(calc(.8 + var(--level)*1.4));transition:transform 80ms linear;flex:none;margin:6px}
+.dchat-cost{text-align:center;margin-top:7px}
+.dchat-notice{display:flex;align-items:center;gap:8px;margin-bottom:8px;border:1px solid var(--line);border-radius:14px;padding:5px 6px 5px 14px;font-size:13.5px;background:var(--raised);transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out)}
+@starting-style{.dchat-notice{opacity:0;transform:translateY(8px)}}
+.dchat-notice span{flex:1}.dchat-notice button{width:36px;height:36px}
+.dchat-agree{border:1px solid var(--rail);border-radius:22px;background:var(--panel);padding:18px}
+.dchat-agree h3{font-size:16px;font-weight:650}
+.dchat-agree p{font-size:14px;line-height:1.5;color:var(--soft);margin-top:6px}
+#root .dchat .dchat-main,.dcam .dchat-main,.dplug .dchat-main{margin-top:14px;min-height:44px;padding:0 20px;border-radius:22px;background:var(--ink);color:var(--bg);font-weight:600}
+@container dchat (max-width:620px){
+ .dchat-row .dchat-plus{display:inline-flex}
+ .dchat-row button{height:44px;min-width:44px}
+ .dchat-row .dchat-deep{height:40px;min-width:40px}
+ .dchat-acts button{min-width:44px;height:44px}
+ .dchat-drift .dchat-acts{margin-left:-6px}
+ /* Grows out of the + button, and leaves the same way a little faster. */
+ .dchat-tools{display:none;opacity:0;transform:scale(.95);transform-origin:18px 100%;transition:opacity 120ms var(--ease-out),transform 120ms var(--ease-out),display 120ms allow-discrete;position:absolute;left:8px;bottom:60px;z-index:5;width:210px;padding:6px;border:1px solid var(--rail);border-radius:18px;background:var(--panel);box-shadow:0 12px 34px #0006}
+ .dchat-tools[data-open=true]{display:grid;opacity:1;transform:none;transition-duration:180ms}
+ @starting-style{.dchat-tools[data-open=true]{opacity:0;transform:scale(.95)}}
+ .dchat-tools:not([data-open=true]){pointer-events:none}
+ .dchat-tools button{justify-content:flex-start;padding:0 13px;border-radius:12px;gap:12px}
+ .dchat-tools button span{position:static;width:auto;height:auto;clip-path:none;font-size:15px}
+}
+@container dchat (max-width:400px){.dchat-row .dchat-deep{padding:0}.dchat-row .dchat-deep span{display:none}}
+
+.dcall{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;background:radial-gradient(circle at 50% 36%,color-mix(in oklab,var(--accent,#818cf8) 22%,var(--bg)),var(--bg) 62%);color:var(--ink);text-align:center;padding:24px 20px max(24px,env(safe-area-inset-bottom))}
+.dcall[open]{display:flex;flex-direction:column;align-items:center;gap:12px}
+.dcall-title{font-weight:600}
+.dcall-ring{position:relative;margin:auto 0 40px;display:grid;place-items:center;width:210px;height:210px;flex:none;border-radius:50%;background:color-mix(in oklab,var(--accent,#818cf8) 14%,transparent)}
+.dcall-ring>i{position:absolute;inset:0;border-radius:50%;background:color-mix(in oklab,var(--accent,#818cf8) 16%,transparent);transition:transform 90ms linear}
+.dcall-ring>.drift-avatar{position:relative}
+.dcall-ring:not([data-phase=listening])>i{transform:none!important;transition:transform 200ms var(--ease-out)}
+.dcall-ring[data-phase=speaking]{animation:dcall-talk .75s var(--ease-in-out) infinite alternate}
+.dcall-phase{font-size:19px;font-weight:600}
+.dcall-said{max-width:560px;min-height:3em;max-height:24svh;overflow-y:auto;font-size:16px;line-height:1.5;color:var(--soft)}
+.dcall-problem{max-width:460px;border-radius:14px;background:var(--raised);padding:10px 16px;font-size:14px}
+.dcall-buttons{display:flex;gap:26px;margin-top:auto;padding-top:10px}
+.dcall-buttons div{display:grid;justify-items:center;gap:6px;font-size:13px;color:var(--soft);min-width:62px}
+.dcall-buttons button{width:62px;height:62px;border-radius:50%;background:var(--raised);color:var(--ink)}
+.dcall-buttons button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.dcall-buttons .dcall-end{background:#c92a3b;color:#fff}
+
+.dcam{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;background:#000;color:#fff}
+.dcam[open]{display:flex;flex-direction:column}
+.dcam video{flex:1;min-height:0;width:100%;object-fit:contain}
+.dcam video[data-mirror=true]{transform:scaleX(-1)}
+.dcam-row{display:flex;justify-content:space-around;align-items:center;padding:18px 20px max(22px,env(safe-area-inset-bottom))}
+.dcam-row button{width:52px;height:52px;border-radius:50%;background:#ffffff24}
+.dcam-row .dcam-take{width:72px;height:72px;background:#fff;box-shadow:0 0 0 4px #000,0 0 0 7px #fff}
+.dcam-problem{position:absolute;inset:0 0 110px;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px}
+.dcam .dchat-main{background:#fff;color:#000}
+
+.dplug{margin:auto;width:min(440px,calc(100% - 24px));max-height:calc(100dvh - 24px);border:1px solid var(--rail);border-radius:22px;background:var(--panel);color:var(--ink);padding:0}
+.dplug,.dplug::backdrop,.dcall{transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out)}
+@starting-style{.dplug[open]{opacity:0;transform:scale(.97)}.dplug[open]::backdrop,.dcall[open]{opacity:0}}
+.dplug::backdrop{background:#0009}
+.dplug-in{padding:16px 18px 20px}
+.dplug header{display:flex;align-items:center;gap:6px}
+.dplug h2{flex:1;font-size:18px;font-weight:650}
+.dplug header button{width:44px;height:44px;border-radius:50%}
+.dplug p{font-size:14px;color:var(--soft);line-height:1.5}
+.dplug .dplug-item{display:flex;width:100%;justify-content:space-between;text-align:left;margin-top:10px;padding:13px 14px;border:1px solid var(--line);border-radius:14px}
+.dplug-item strong,.dplug-item small{display:block}.dplug-item small{color:var(--soft);font-size:13px;margin-top:2px}
+.dplug label{display:block;font-size:13.5px;margin-top:11px}
+.dplug input{display:block;width:100%;height:44px;margin-top:4px;padding:0 12px;border:1px solid var(--rail);border-radius:12px;background:var(--bg);color:var(--ink);font-size:16px}
+.dplug .dplug-result{margin-top:14px;border-radius:12px;background:var(--raised);padding:11px 13px}
+@keyframes dchat-in{from{opacity:0;transform:translateY(8px)}}
+@keyframes dchat-dot{50%{opacity:.25;transform:translateY(-3px)}}
+@keyframes dchat-hi{0%{transform:scale(.92) rotate(-6deg);opacity:0}55%{transform:scale(1.06) rotate(6deg)}100%{transform:none}}
+@keyframes dcall-talk{to{transform:scale(1.045)}}
+/* A tap on a phone leaves hover stuck on, so only a real pointer gets it. */
+@media (hover:hover) and (pointer:fine){
+ .dchat-acts button:hover{background:var(--raised);color:var(--ink)}
+ .dchat-row button:not(:disabled,[data-on=true],.dchat-send,[aria-pressed=true]):hover{background:var(--raised)}
+ .dplug .dplug-item:hover{background:var(--raised)}
+}
+@media (prefers-reduced-motion:reduce){.dchat *,.dcall,.dcall *,.dcam *,.dplug,.dplug::backdrop,.dplug *{animation:none!important;transition:none!important}}
+.dchat .dchat-cost button{text-decoration:underline;text-underline-offset:3px;min-height:36px;padding:0 8px;margin-left:4px}
+.dchat .dchat-file{max-width:min(240px,46cqw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dchat-drift>p.dchat-used{display:flex;align-items:baseline;gap:6px;margin-top:2px;overflow-wrap:anywhere}.dchat-used svg{flex:none;transform:translateY(2px)}
+.dproj-files{margin-top:14px}.dproj-files h3{font-size:13.5px;font-weight:400}
+.dproj-files li{display:flex;align-items:center;gap:9px;min-height:44px;margin-top:6px;padding-left:12px;border:1px solid var(--line);border-radius:12px;font-size:14px}
+.dproj-files li>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dproj-files li svg{flex:none}
+.dproj-files li button{display:grid;place-items:center;flex:none;width:44px;height:44px}
+.dplug .dproj-add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin:8px 0;border:1px dashed var(--rail);border-radius:12px;font-size:14px}
+.dplug button:disabled{opacity:.45;cursor:default}
+.dchat-rich{font-size:15.5px;line-height:1.62;margin-top:6px;overflow-wrap:anywhere}
+.dchat-rich>*+*{margin-top:10px}.dchat-rich p,.dchat-rich li{white-space:pre-wrap}.dchat-rich h3{font-size:16.5px;font-weight:650}.dchat-rich strong{font-weight:650}
+.dchat-rich ul,.dchat-rich ol{padding-left:22px;display:grid;gap:5px}.dchat-rich ul{list-style:disc}.dchat-rich ol{list-style:decimal}.dchat-rich li::marker{color:var(--soft)}
+.dchat-rich li[data-deep]{margin-left:18px;list-style:circle}
+.dchat-rich code{font-size:.92em;padding:1px 5px;border-radius:6px;background:var(--raised)}
+.dchat-rich pre{overflow-x:auto;padding:12px 14px;border-radius:12px;background:var(--raised);font-size:13.5px}.dchat-rich pre code{padding:0;background:none;overflow-wrap:normal}
+.dchat-table{overflow-x:auto;border:1px solid var(--line);border-radius:12px}.dchat-table table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.45}
+.dchat-table th,.dchat-table td{min-width:84px;padding:8px 12px;text-align:left;vertical-align:top;overflow-wrap:normal}.dchat-table th{font-weight:600;background:var(--raised)}.dchat-table tr+tr td{border-top:1px solid var(--line)}
+.dchat-starters{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:620px;margin:20px auto 0}
+.dchat-starters button,.dchat .dchat-more{min-height:42px;padding:8px 15px;border:1px solid var(--line);border-radius:21px;font-size:14px;color:var(--ink)}
+.dchat .dchat-more{margin-top:8px}
+.dchat-cost button{display:inline;min-height:0;padding:4px 2px;color:inherit;font-size:inherit;text-decoration:underline;text-underline-offset:3px}
+@media(hover:hover) and (pointer:fine){.dchat-starters button:hover,.dchat .dchat-more:hover{background:var(--raised)}}
