@@ -24,6 +24,8 @@ const IN_FLIGHT_MS = 3 * 60_000
  *  Its neurons stay counted for the day, because the model may have run. */
 const STALE_MS = 10 * 60_000
 const PER_MINUTE = 6
+/** Speech is counted apart from answers, so talking (a recording, then its answer) isn't cut to half speed. */
+export const VOICE = 'voice'
 /** What a website request costs when the reply is a question or an answer instead of a draft. Such
  *  a reply can't be "corrected" for free, or it would buy a whole draft for one credit. */
 export const SHORT_REPLY_CREDITS = 1
@@ -70,7 +72,7 @@ const RESERVE = `INSERT INTO drift_ai_jobs (id, token, user_hash, period, create
     AND NOT EXISTS (SELECT 1 FROM drift_ai_flags WHERE day = ?11 AND name = 'stop')
     AND NOT EXISTS (SELECT 1 FROM drift_ai_trials WHERE user_hash = ?3 AND started_at < ?15)
     AND NOT EXISTS (SELECT 1 FROM drift_ai_jobs WHERE user_hash = ?3 AND status = 'reserved' AND created_at > ?5 - ${IN_FLIGHT_MS})
-    AND (SELECT COUNT(*) FROM drift_ai_jobs WHERE user_hash = ?3 AND created_at > ?5 - 60000) < ${PER_MINUTE}
+    AND (SELECT COUNT(*) FROM drift_ai_jobs WHERE user_hash = ?3 AND (task = '${VOICE}') = (?6 = '${VOICE}') AND created_at > ?5 - 60000) < ${PER_MINUTE}
     AND (SELECT COALESCE(SUM(neurons), 0) FROM drift_ai_usage WHERE day = ?11) + ?9 <= ?12
     AND (SELECT COALESCE(SUM(neurons), 0) FROM drift_ai_usage WHERE day = ?11 AND user_hash = ?3) + ?9 <= ?13
     AND ${USED} + ?8 <= ?14
@@ -88,14 +90,14 @@ export function creditLedger(db, env, now = () => new Date()) {
   // Monthly credits end with the month, so the expiry in days applies only to a one-time trial.
   const expires = settings.reset === 'none' && settings.expiryDays > 0
 
-  async function read(user, t) {
+  async function read(user, t, task = 'advisor') {
     const [used, trial, usage, flags, busy, minute] = await db.batch([
       db.prepare(`SELECT COALESCE(SUM(credits), 0) AS n FROM drift_ai_jobs WHERE user_hash = ?1 AND period = ?2 AND NOT (status = 'reserved' AND created_at < ?3)`).bind(user, periodOf(t), t.getTime() - STALE_MS),
       db.prepare('SELECT started_at AS n FROM drift_ai_trials WHERE user_hash = ?1').bind(user),
       db.prepare('SELECT COALESCE(SUM(neurons), 0) AS total, COALESCE(SUM(CASE WHEN user_hash = ?2 THEN neurons END), 0) AS mine FROM drift_ai_usage WHERE day = ?1').bind(dayOf(t), user),
       db.prepare('SELECT name FROM drift_ai_flags WHERE day = ?1').bind(dayOf(t)),
       db.prepare(`SELECT COUNT(*) AS n FROM drift_ai_jobs WHERE user_hash = ?1 AND status = 'reserved' AND created_at > ?2`).bind(user, t.getTime() - IN_FLIGHT_MS),
-      db.prepare('SELECT COUNT(*) AS n FROM drift_ai_jobs WHERE user_hash = ?1 AND created_at > ?2').bind(user, t.getTime() - 60_000),
+      db.prepare('SELECT COUNT(*) AS n FROM drift_ai_jobs WHERE user_hash = ?1 AND created_at > ?2 AND (task = ?3) = (?4 = ?3)').bind(user, t.getTime() - 60_000, VOICE, task),
     ])
     const one = r => r.results[0]
     const startedAt = one(trial) ? Number(one(trial).n) : null
@@ -179,7 +181,7 @@ export function creditLedger(db, env, now = () => new Date()) {
       if (out[out.length - 1].results.length === 1) return { ok: true, job: { id, token } }
 
       // Refused, and nothing was written. This second read only explains why.
-      const s = await read(user, t)
+      const s = await read(user, t, task)
       const seen = await db.prepare('SELECT id FROM drift_ai_jobs WHERE id = ?1').bind(id).first()
       const reason = seen ? 'duplicate'
         : s.expired ? 'credits_expired'

@@ -5,7 +5,7 @@ import { CalendarDays, MessageCircle, ArrowRight, ArrowUp, ChartSpline, FilePenL
 import { Sky } from './Sky'
 import Onboarding from './Onboarding.tsx'
 import { addressAfter, deskAt } from './deskAddress'
-import { Ellipsis, CalendarPlus, ChevronLeft, Menu, RotateCcw, SlidersHorizontal, X } from 'lucide-react'
+import { Ellipsis, CalendarPlus, ChevronLeft, Menu, RotateCcw, SlidersHorizontal, SquarePen, X } from 'lucide-react'
 import { lazy, Suspense, useLayoutEffect, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import * as account from './account.ts'
 import * as api from './api.ts'
@@ -17,6 +17,7 @@ import BusinessPicker from './BusinessPicker'
 import Composer from './Composer.tsx'
 import { lastBasis } from './supplied'
 import CompareStrip from './CompareStrip.tsx'
+import { fetchAiStatus, type AiStatus } from './intelligence/workersAi.ts'
 import type { Brief } from './DecisionBriefModal.tsx'
 import ErrorBoundary from './ErrorBoundary.tsx'
 import { BOTS } from './fallbackBots.ts'
@@ -26,6 +27,11 @@ import LandingPage from './LandingPage.tsx'
 import { MoneyFlow, SalesSwing } from './MoneyCharts.tsx'
 import { linesOf, runRecipe, searchNotes, NOTE_TEMPLATES, RECIPES, type Note, type NotesReply, type RecipeId } from './notes.ts'
 import Sidebar from './Sidebar.tsx'
+import AdvisorPicker from './chat/AdvisorPicker.tsx'
+import { keeping, type ChatLine as PastChat } from './chat/history.ts'
+import { begin, forget, lastOpen, linesOf as chatLines, setLastOpen } from './chat/open.ts'
+import { filled, type Numbers } from './chat/numbers.ts'
+import { useHistory } from './chat/useHistory.ts'
 import SimulationChart from './SimulationChart.tsx'
 import type {
   AppView,
@@ -48,12 +54,12 @@ import { usd } from './ui.tsx'
 const IntelligenceStudio = import.meta.env.VITE_DRIFT_INTELLIGENCE_ENABLED === 'true' ? page(() => import('./intelligence/IntelligenceStudio.tsx')) : null
 const CalendarView = page(() => import('./CalendarView.tsx'))
 import HowItWorksPage from './HowItWorksPage.tsx'
-import SiteMotion from './motion/SiteMotion.tsx'
 import { BotRace } from './BotLoader.tsx'
 import { page, whenIdle } from './pages.ts'
 const DecisionBriefModal = lazy(() => import('./DecisionBriefModal.tsx'))
 const NotePage = page(() => import('./NotePage.tsx'))
 const Desk = page(() => import('./Desk.tsx'))
+const DriftChat = lazy(() => import('./chat/DriftChat.tsx'))
 
 
 const LINK_TEXT: Record<api.Link, string> = {
@@ -212,6 +218,10 @@ export default function App({ scope, signedIn, justCreated=false, opening }: { s
   const { plans, type, comparing } = doc, active = comparing ? doc.active : 'A'
   const inputs = plans[active], sim = results[active]
   const business = doc.name.trim() || 'My business'
+  const numbers = useMemo<Numbers | null>(() => {
+    const list = (comparing ? ['A', 'B'] as const : ['A'] as const).filter(k => filled(plans[k])).map(k => ({ label: comparing ? `Plan ${k}` : 'Current plan', inputs: plans[k], sim: results[k] }))
+    return list.length ? { business, type, plans: list } : null
+  }, [plans, results, comparing, business, type])
 
   useEffect(() => {
     void api.getTemplates().then(setTemplates)
@@ -542,6 +552,46 @@ export default function App({ scope, signedIn, justCreated=false, opening }: { s
     requestAnimationFrame(() => mainPane.current?.querySelector('textarea')?.focus())
   }
 
+  // Drift's AI chat, only when the server says it is on and this person is signed in. Otherwise the team
+  // answers on this device by rules, and says so. Those conversations stay one click away in the menu.
+  const [aiChat, setAiChat] = useState<AiStatus | null>(null)
+  useEffect(() => {
+    if (!signedIn || aiChat) return
+    let gone = false
+    void fetchAiStatus().then(s => { if (!gone && s.ready && s.signedIn) setAiChat(s) })
+    return () => { gone = true }
+  }, [signedIn, aiChat])
+  const [onDevice, setOnDevice] = useState(false)
+  const aiHere = onDevice ? null : aiChat
+  const [placed, setPlaced] = useState('')
+  // The AI chat on screen. `project` is only for a chat that isn't saved yet.
+  const [chat, setChat] = useState<{ id: string; project: string | null }>(() => ({ id: lastOpen(scope) ?? begin(), project: null }))
+  const [plugins, setPlugins] = useState(false)
+  const pluginsShown = useCallback(() => setPlugins(false), [])
+  const placedUsed = useCallback(() => setPlaced(''), [])
+  const kept = useHistory(scope, !!aiChat)
+  const line = kept.chats.find(c => c.id === chat.id)
+  const project = kept.projects.find(p => p.id === (line ? line.project : chat.project)) ?? null
+  function showChat() { setMore(false); setMenu(false); setOpenId(null); setOnDevice(false); setWorkspace('chat') }
+  function newAiChat(inProject: string | null) {
+    // An empty chat is already a new chat.
+    if (line || chatLines(chat.id).length || lastOpen(scope) === chat.id) { setChat({ id: begin(), project: inProject }); setLastOpen(scope, null) }
+    else setChat(c => ({ ...c, project: inProject }))
+    showChat()
+  }
+  /** A question from the dashboard starts its own chat, unless leaving the old one would lose it. */
+  function freshChat() { if (keeping()) newAiChat(null) }
+  function openChat(c: PastChat) {
+    setChat({ id: c.id, project: null })
+    setLastOpen(scope, c.id)
+    setTarget(c.target)
+    showChat()
+  }
+  function chatsDeleted(id: string | null) {
+    for (const x of id ? [id] : [...kept.chats.map(c => c.id), chat.id]) forget(x)
+    if (!id || id === chat.id) { setChat({ id: begin(), project: null }); setLastOpen(scope, null) }
+  }
+
   function openWebsite() {
     setView('landing')
     requestAnimationFrame(() => document.getElementById('site-request')?.focus())
@@ -549,6 +599,7 @@ export default function App({ scope, signedIn, justCreated=false, opening }: { s
 
   function selectBot(t: Recipient) {
     setMore(false)
+    if (workspace !== 'chat') { setOnDevice(false); if (aiChat) freshChat() }
     setTarget(t)
     setWorkspace('chat')
     setOpenId(null)
@@ -556,7 +607,9 @@ export default function App({ scope, signedIn, justCreated=false, opening }: { s
     if (menu) requestAnimationFrame(() => mainPane.current?.querySelector<HTMLSelectElement>('.workspace-recipient select')?.focus())
   }
 
+  /** Notes are searched on this device, so the answer appears with the conversations kept here. */
   function addNotes(text: string, reply: NotesReply) {
+    setOnDevice(true)
     updateLog(appendTurn(log, { id: nextId.current++, from: 'owner', text }, { id: nextId.current++, from: 'notes', reply }))
   }
 
@@ -566,6 +619,8 @@ export default function App({ scope, signedIn, justCreated=false, opening }: { s
       const written = notes.filter(n => n.title.trim() || linesOf(n.body).length)
       if (written.length) return addNotes(text, searchNotes(text, written))
     }
+    // Placed in the box, not sent: an AI answer uses credits, so the person presses Send.
+    if (aiChat && !(onDevice && workspace === 'chat')) return setPlaced(text)
     const { question, reply } = businessTurn({ text, target: recipient, ...previousTurn(log), inputs, nameOf })
     const basis = lastBasis(reply) === 'plan'
       ? { plan: comparing ? `Plan ${active}` : business, price: inputs.avg_price, dailyProfit: sim.net_daily_profit, demand: sim.demand }
@@ -626,7 +681,7 @@ export default function App({ scope, signedIn, justCreated=false, opening }: { s
       </ErrorBoundary>
     </div>}
   </>
-  if (view === 'landing' || (view === 'intelligence' && IntelligenceStudio)) return <>{sites}{view === 'landing' && <SiteMotion view={view} />}</>
+  if (view === 'landing' || (view === 'intelligence' && IntelligenceStudio)) return sites
   if (view === 'how-it-works'||view === 'questions') {
     return (<>
       {sites}
@@ -692,13 +747,20 @@ export default function App({ scope, signedIn, justCreated=false, opening }: { s
           onHide={() => {setMenu(false); requestAnimationFrame(()=>menuOpener.current?.focus())}}
           calendarCount={calendarEvents.length}
           isDashboard={workspace === 'dashboard'}
+          onChat={() => selectBot('auto')}
+          chat={aiChat && { scope, history: kept, bots, now: workspace === 'chat' && !onDevice ? chat.id : null, project: workspace === 'chat' && !onDevice ? project?.id ?? null : null, onOpen: openChat, onNew: newAiChat, onDeleted: chatsDeleted, onPlugins: () => { showChat(); setPlugins(true) },
+            onTeam: () => { selectBot(target); setOnDevice(true) }, teamOpen: workspace === 'chat' && onDevice }}
           team={workspace === 'chat' && <BotSelector bots={bots} target={target} onTarget={selectBot} />}
         />
 
         <main ref={mainPane} className="relative flex min-w-0 flex-col lg:min-h-0">
           <div className="workspace-mobile-frame" onKeyDown={e=>{
             if(e.key==='Escape' && workspace==='chat' && more) {setMore(false);chatTools.current?.focus()}
-          }}><header className="workspace-topbar">
+          }}>{workspace === 'chat' && aiHere ? <header className="dtop">
+            <button type="button" ref={menuOpener} aria-expanded={menu} onClick={() => setMenu(true)} aria-label="Open the left sidebar" className="dtop-icon dtop-menu"><Menu size={20} aria-hidden /></button>
+            <div><h1 className="sr-only">{line?.title ?? 'New chat'}</h1>{project && <small>{project.name}</small>}<AdvisorPicker bots={bots} target={target} onTarget={setTarget} /></div>
+            <button type="button" aria-label="New chat" title="New chat" className="dtop-icon" onClick={() => newAiChat(project?.id ?? null)}><SquarePen size={19} aria-hidden /></button>
+          </header> : <header className="workspace-topbar">
             <div className="workspace-heading">
               <button type="button" ref={menuOpener} aria-expanded={menu} onClick={() => setMenu(true)} aria-label="Open the left sidebar" className="workspace-icon workspace-menu"><Menu size={20} /></button>
               <div className="min-w-0">
@@ -732,11 +794,13 @@ export default function App({ scope, signedIn, justCreated=false, opening }: { s
               {workspace === 'dashboard' && <button type="button" className="workspace-secondary workspace-ask-team" onClick={() => selectBot('auto')}>Ask team</button>}
               <button type="button" onClick={() => editDialog.current?.showModal()} className="workspace-primary"><SlidersHorizontal size={16} aria-hidden /> Edit numbers</button>
             </div>
-          </header>
-          {workspace === 'chat' && <MobileRecipient bots={bots} target={target} onTarget={selectBot} />}</div>
+          </header>}
+          {workspace === 'chat' && !aiHere && <MobileRecipient bots={bots} target={target} onTarget={selectBot} />}</div>
           {historyError&&<p role="alert">Conversation history could not be saved on this device.</p>}
           <div className={`workspace-scroll scroll-thin flex min-w-0 flex-1 flex-col lg:min-h-0 lg:overflow-y-auto ${workspace === 'chat' ? 'workspace-chat-scroll' : ''}`}>
-            {workspace === 'chat' ? (
+            {workspace === 'chat' && aiHere ? (
+              <Suspense fallback={<ViewSkeleton label="Loading chat…" />}><DriftChat key={chat.id} id={chat.id} project={project} numbers={numbers} ready={kept.ready} status={aiHere} bots={bots} target={target} scope={scope} draft={placed} onDraftUsed={placedUsed} onTarget={setTarget} showPlugins={plugins} onPluginsShown={pluginsShown} /></Suspense>
+            ) : workspace === 'chat' ? (
               <BotBoardDock bots={bots} log={log} archives={archives} target={target} inputs={inputs} planName={comparing ? `Plan ${active}` : 'your plan'} ask={ask} onAction={reviewAction} onOpenNote={go} onWebsite={openWebsite} />
             ) : openNote ? (
               <Suspense fallback={<ViewSkeleton label="Loading note…" />}>
@@ -808,7 +872,7 @@ export default function App({ scope, signedIn, justCreated=false, opening }: { s
             )}
           </div>
 
-          {(workspace === 'chat' || openNote || toast || deleted || notSaved) && <div className="no-print pointer-events-none inset-x-0 bottom-0 z-30 bg-linear-to-t from-bg from-55% to-transparent px-3 pb-3 pt-6 *:pointer-events-auto max-lg:fixed lg:absolute lg:px-4 lg:pb-4">
+          {((workspace === 'chat' && !aiHere) || openNote || toast || deleted || notSaved) && <div className="no-print pointer-events-none inset-x-0 bottom-0 z-30 bg-linear-to-t from-bg from-55% to-transparent px-3 pb-3 pt-6 *:pointer-events-auto max-lg:fixed lg:absolute lg:px-4 lg:pb-4">
             {toast && (
               <p role="status" className="pop mx-auto mb-2 flex w-fit items-center gap-3 rounded-lg border border-rail bg-surface-2 px-4 py-2 text-[12.5px] text-ink shadow-xl">
                 {toast}
@@ -817,7 +881,7 @@ export default function App({ scope, signedIn, justCreated=false, opening }: { s
             )}
             {deleted && <p role="status" className="pop mx-auto mb-2 flex w-fit items-center gap-3 rounded-full bg-cta px-4 text-[13px] text-cta-ink">Note deleted <button type="button" onClick={() => { setNotes(all => [...all, deleted]); setOpenId(deleted.id); setDeleted(null) }} className="h-10 font-semibold underline underline-offset-4">Undo</button></p>}
             {notSaved && <p role="alert" className="mx-auto mb-2 w-fit rounded-full bg-bad-bg px-4 py-2 text-[13px] text-bad">Your browser is not saving notes. Copy anything you need before closing this page.</p>}
-            {(workspace === 'chat' || openNote) && <Composer text={draft} setText={setDraft} placeholder={bot ? `Message ${nameOf(bot.bot_id)}` : 'Ask about your business or notes'} busy={false} onAsk={ask} onRecipe={recipe} />}
+            {((workspace === 'chat' && !aiHere) || openNote) && <Composer text={draft} setText={setDraft} placeholder={bot ? `Message ${nameOf(bot.bot_id)}` : 'Ask about your business or notes'} busy={false} onAsk={ask} onRecipe={recipe} />}
           </div>}
         </main>
 

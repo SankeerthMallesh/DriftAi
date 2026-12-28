@@ -20,7 +20,7 @@ const deskView = (v: string): v is DeskView => v === 'dashboard' || v === 'skill
 // The public route never mounts App, loads a plan or sends scenario data.
 export default function PublicTour({onWorkspace}:{onWorkspace?:(view?:'calendar')=>void}) {
   function route(): AppView {
-    if(['#main','#example','#advisors'].includes(location.hash))return 'landing'
+    if(['#main','#example','#websites','#numbers','#advisors','#promise'].includes(location.hash))return 'landing'
     const desk=deskAt(location.hash)
     if(desk)return desk
     if(onWorkspace)return 'landing'
@@ -63,8 +63,8 @@ export default function PublicTour({onWorkspace}:{onWorkspace?:(view?:'calendar'
   const desk=deskView(view)
   const reading=view==='how-it-works'||view==='questions'
   if(view==='signin')return <><SignIn light={light} toggle={toggle} back={()=>navigate('landing')} demo={()=>navigate('simulator')}/><SiteMotion view={view}/></>
-  return <><div hidden={reading||desk}><LandingPage bots={BOTS} light={light} onToggleTheme={toggle} onStart={()=>navigate('simulator')} onNavigate={navigate}/></div>
+  return <><div hidden={reading||desk}><LandingPage bots={BOTS} light={light} onToggleTheme={toggle} onStart={()=>navigate('simulator')} active={!reading&&!desk} onNavigate={navigate}/></div>
   {reading&&<HowItWorksPage questions={view==='questions'} onBack={()=>navigate('landing')} onNavigate={navigate}/>}
   {desk&&<Suspense fallback={<div className="desk-wait"><BotRace label="Opening the page"/></div>}><Desk view={view} onBack={()=>navigate('landing')} onNavigate={navigate}/></Suspense>}
-  <SiteMotion view={view}/></>
+  {(reading||desk)&&<SiteMotion view={view}/>}</>
 }

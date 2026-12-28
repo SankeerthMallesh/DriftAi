@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import ts from 'typescript'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { MODELS } from '../server/intelligence/workersAi/models.js'
+import { MODELS, TASKS, canDo } from '../server/intelligence/workersAi/models.js'
 import { workersAiLine, workersAiOn, setWorkersAiOn } from '../src/intelligence/workersAiTurn.ts'
 import { mapEngineError } from '../src/intelligence/localProvider.ts'
 import { SITE_SYSTEM_PROMPT } from '../src/intelligence/site/prompt.ts'
@@ -28,7 +28,7 @@ const status={
   credits:{remaining:50,grant:60,expired:false},
   shared:{state:'ok'},
   autoCredits:{site:{medium:{usual:10,most:13}}},
-  models:Object.entries(MODELS).map(([id,m])=>({id,label:m.label,note:m.note,available:true,credits:{site:{easy:6,medium:10,hard:13}}}))
+  models:Object.entries(MODELS).map(([id,m])=>({id,label:m.label,note:m.note,available:true,tasks:TASKS.filter(t=>canDo(id,t)),credits:{site:{easy:6,medium:10,hard:13}}}))
 }
 function render(p={}){
   const controls=[]
@@ -50,7 +50,7 @@ test('Auto plus four catalog entries require separate confirmation with disclose
   const view=render()
   const radios=view.controls.filter(c=>c.type==='radio')
   assert.deepEqual(radios.map(x=>x.value),['auto','gpt-oss-120b','qwen2.5-coder-32b','gpt-oss-20b','llama-3.3-70b'])
-  assert.deepEqual([...radios.map(x=>x.value)].sort(),['auto',...Object.keys(MODELS)].sort(),'nothing the server offers is left out')
+  assert.deepEqual([...radios.map(x=>x.value)].sort(),['auto',...Object.keys(MODELS).filter(id=>canDo(id,'site'))].sort(),'nothing the server offers for websites is left out')
   assert.deepEqual([...view.html.matchAll(/<strong>([^<]+)<\/strong> <em>/g)].map(x=>x[1]),['Auto','Spark','Flow','Deep','Alternative'])
   assert.equal(radios.length,5)
   assert.match(view.html,/current site and recent website conversation/)
