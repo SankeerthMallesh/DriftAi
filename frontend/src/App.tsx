@@ -622,7 +622,7 @@ export default function App({ scope, signedIn, justCreated=false }: { scope: str
           {historyError&&<p role="alert">Conversation history could not be saved on this device.</p>}
           <div className={`workspace-scroll scroll-thin flex min-w-0 flex-1 flex-col lg:min-h-0 lg:overflow-y-auto ${workspace === 'chat' ? 'workspace-chat-scroll' : ''}`}>
             {workspace === 'chat' && aiChat ? (
-              <Suspense fallback={<ViewSkeleton label="Loading chat…" />}><DriftChat key={target} status={aiChat} bots={bots} target={target} scope={scope} draft={draft} onDraftUsed={() => setDraft('')} /></Suspense>
+              <Suspense fallback={<ViewSkeleton label="Loading chat…" />}><DriftChat key={target} status={aiChat} bots={bots} target={target} scope={scope} draft={draft} onDraftUsed={() => setDraft('')} onTarget={selectBot} /></Suspense>
             ) : workspace === 'chat' ? (
               <BotBoardDock key={target} bots={bots} log={log} waiting={waiting} target={target} inputs={inputs} planName={comparing ? `Plan ${active}` : 'your plan'} ask={t => void ask(t)} onAction={reviewAction} onOpenNote={go} status={LINK_TEXT[link]} />
             ) : openNote ? (

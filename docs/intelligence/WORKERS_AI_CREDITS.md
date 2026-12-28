@@ -166,6 +166,8 @@ turns recordings into text. New optional POST fields: `photo` (a JPEG data URL, 
   Keynote (their saved preview). Recordings and videos: the first minute of speech, plus one still.
 - One message has room for 8,000 bytes of a file. From a longer one, `passages()` sends the start and
   the parts that share the most words with the question, and tells the AI it isn't the whole file.
+- Past chats are kept by `src/chat/history.ts` in IndexedDB (`drift-chats`), per account, latest 100, only
+  after an answer arrives. A refresh reopens the tab's chat; a new visit starts fresh. The server stores none.
 - PDFs use `pdfjs-dist` (Apache 2.0), loaded only when needed. `vite.config.ts` copies its letter tables
   and picture decoders to `dist/pdf/`.
 

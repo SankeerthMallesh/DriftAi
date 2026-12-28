@@ -1,0 +1,124 @@
+/**
+ * Saved chats. They live in this browser's own database and are never sent anywhere by being saved.
+ * Each account sees only its own.
+ */
+import type { Speaker } from '../intelligence/workersAi.ts'
+import type { BotId } from '../types.ts'
+
+export interface Item {
+  id: string
+  from: 'you' | 'drift'
+  text: string
+  /** What the AI was sent, when that is more than the visible words (a file). */
+  sent?: string
+  photo?: string
+  file?: string
+  who?: Speaker
+  role?: string
+  avatar?: BotId
+  model?: string
+  cut?: boolean
+}
+export interface Chat { id: string; scope: string; target: BotId | 'auto'; title: string; items: Item[]; at: number }
+/** One line in the list, with the words that search looks through. */
+export interface ChatLine { id: string; target: BotId | 'auto'; title: string; at: number; words: string }
+
+export const MAX_CHATS = 100
+const MAX_ITEMS = 400
+const OFF_KEY = 'drift-chat-keep:v1'
+
+export const titleOf = (items: Item[]) => {
+  const first = items.find(i => i.from === 'you')
+  const t = (first?.text ?? '').replace(/\s+/g, ' ').trim() || first?.file || 'Chat'
+  return t.length > 60 ? `${t.slice(0, 59).trimEnd()}…` : t
+}
+
+/** Adds what is new. Two tabs can hold the same chat, so nothing already saved is dropped. */
+export function merge(old: Chat | undefined, next: Omit<Chat, 'title'>): Chat {
+  if (!old || old.scope !== next.scope) return { ...next, title: titleOf(next.items) }
+  const have = new Set(old.items.map(i => i.id))
+  return { ...old, at: next.at, items: [...old.items, ...next.items.filter(i => !have.has(i.id))].slice(-MAX_ITEMS) }
+}
+
+export const matches = (c: ChatLine, search: string) => {
+  const all = `${c.title}\n${c.words}`.toLowerCase()
+  return search.toLowerCase().split(/\s+/).every(w => all.includes(w))
+}
+
+/** "Today", "Yesterday", "This week", then the month. */
+export function when(at: number, now = Date.now()): string {
+  const day = (n: number) => { const d = new Date(n); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000 }
+  const ago = day(now) - day(at)
+  if (ago <= 0) return 'Today'
+  if (ago === 1) return 'Yesterday'
+  if (ago < 7) return 'Last 7 days'
+  const d = new Date(at)
+  return d.toLocaleDateString('en-US', { month: 'long', ...(d.getFullYear() === new Date(now).getFullYear() ? {} : { year: 'numeric' }) })
+}
+
+export const keeping = () => { try { return localStorage.getItem(OFF_KEY) !== 'no' } catch { return true } }
+export const setKeeping = (on: boolean) => { try { if (on) localStorage.removeItem(OFF_KEY); else localStorage.setItem(OFF_KEY, 'no') } catch { /* stays as it was */ } }
+
+let opened: Promise<IDBDatabase> | null = null
+function db(): Promise<IDBDatabase> {
+  opened ??= new Promise<IDBDatabase>((yes, no) => {
+    const r = indexedDB.open('drift-chats', 1)
+    r.onupgradeneeded = () => { r.result.createObjectStore('chats', { keyPath: 'id' }).createIndex('scope', ['scope', 'at']) }
+    r.onsuccess = () => {
+      // Browsers can close it by themselves. The next use opens it again.
+      r.result.onclose = () => { opened = null }
+      r.result.onversionchange = () => { r.result.close(); opened = null }
+      yes(r.result)
+    }
+    r.onerror = () => no(r.error)
+  }).catch(e => { opened = null; throw e })
+  return opened
+}
+/** Runs one transaction. It is done only when the browser says everything is written. */
+async function run<T>(mode: IDBTransactionMode, work: (s: IDBObjectStore, done: (v: T) => void) => void): Promise<T> {
+  const tx = (await db()).transaction('chats', mode)
+  return new Promise<T>((yes, no) => {
+    let out: T
+    tx.oncomplete = () => yes(out)
+    tx.onabort = tx.onerror = () => no(tx.error ?? new Error('Not saved'))
+    work(tx.objectStore('chats'), v => { out = v })
+  })
+}
+const mine = (scope: string) => IDBKeyRange.bound([scope, 0], [scope, Infinity])
+
+export const saveChat = (next: Omit<Chat, 'title'>) => run<void>('readwrite', s => {
+  const r = s.get(next.id)
+  r.onsuccess = () => {
+    s.put(merge(r.result as Chat | undefined, next))
+    let n = 0
+    const old = s.index('scope').openKeyCursor(mine(next.scope), 'prev')
+    old.onsuccess = () => { const c = old.result; if (!c) return; if (++n > MAX_CHATS) s.delete(c.primaryKey); c.continue() }
+  }
+})
+export const readChat = (scope: string, id: string) => run<Chat | null>('readonly', (s, done) => {
+  const r = s.get(id)
+  r.onsuccess = () => done(r.result && (r.result as Chat).scope === scope ? r.result as Chat : null)
+})
+export const listChats = (scope: string) => run<ChatLine[]>('readonly', (s, done) => {
+  const out: ChatLine[] = []
+  done(out)
+  const r = s.index('scope').openCursor(mine(scope), 'prev')
+  r.onsuccess = () => {
+    if (!r.result) return
+    const c = r.result.value as Chat
+    out.push({ id: c.id, target: c.target, title: c.title, at: c.at, words: c.items.map(i => `${i.file ?? ''} ${i.text}`).join('\n') })
+    r.result.continue()
+  }
+})
+export const renameChat = (scope: string, id: string, title: string) => run<void>('readwrite', s => {
+  const r = s.get(id)
+  r.onsuccess = () => { const c = r.result as Chat | undefined; if (c?.scope === scope) s.put({ ...c, title }) }
+})
+export const deleteChat = (scope: string, id: string) => run<void>('readwrite', s => {
+  const r = s.get(id)
+  r.onsuccess = () => { if ((r.result as Chat | undefined)?.scope === scope) s.delete(id) }
+})
+export const deleteAllChats = (scope: string) => run<void>('readwrite', s => {
+  const r = s.index('scope').openKeyCursor(mine(scope))
+  r.onsuccess = () => { if (r.result) { s.delete(r.result.primaryKey); r.result.continue() } }
+})
