@@ -3,6 +3,8 @@
  * One hue (264) from the page to the buttons: only lightness changes. The accent is the same hue, turned up.
  */
 :root:root:root:root{
+ /* Motion: things arrive on --out and travel on --move. */
+ --out:cubic-bezier(.23,1,.32,1);--move:cubic-bezier(.77,0,.175,1);
  --display:'Gabarito','Inter',system-ui,sans-serif;
  --bg:oklch(.135 .008 264);--panel:oklch(.178 .01 264);--raised:oklch(.232 .013 264);--line:oklch(.272 .014 264);--rail:oklch(.4 .018 264);
  --ink:oklch(.97 .004 264);--soft:oklch(.775 .014 264);--faint:oklch(.7 .016 264);
@@ -25,9 +27,9 @@ code,pre,kbd,.num{font-variant-numeric:tabular-nums slashed-zero;font-feature-se
 
 /* Moving between pages */
 @media(prefers-reduced-motion:no-preference){
- ::view-transition-old(root){animation:page-out .16s ease-in both}
- ::view-transition-new(root){animation:page-in .42s cubic-bezier(.22,1,.36,1) both}
+ ::view-transition-old(root){animation:page-out .12s var(--out) both}
+ ::view-transition-new(root){animation:page-in .3s var(--out) both}
  @keyframes page-out{to{opacity:0}}
- @keyframes page-in{from{opacity:0;transform:translateY(14px)}}
+ @keyframes page-in{from{opacity:0;transform:translateY(8px)}}
 }
 @media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}

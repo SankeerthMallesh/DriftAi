@@ -45,14 +45,14 @@ const FAQ = [
 ]
 const PLACES = [['Websites', '#websites'], ['Numbers', '#numbers'], ['Advisors', '#advisors']]
 
-/** A heading whose words rise into place one after another. It reads as ordinary text. */
-const Words = ({ children }: { children: string }) => <>{children.split(' ').map((word, i) => <Fragment key={i}>{i > 0 && ' '}<span className="word"><span style={{ transitionDelay: `${i * 55}ms`, animationDelay: `${i * 70}ms` }}>{word}</span></span></Fragment>)}</>
+/** The opening headline: its words rise into place one after another. It reads as ordinary text. */
+const Words = ({ children }: { children: string }) => <>{children.split(' ').map((word, i) => <Fragment key={i}>{i > 0 && ' '}<span className="word"><span style={{ animationDelay: `${i * 60}ms` }}>{word}</span></span></Fragment>)}</>
 
 export default function LandingPage({ bots, light, onToggleTheme, onStart, onNavigate }: Props) {
   const { user } = useAuth(), member = !!user?.verified
   const root = useRef<HTMLDivElement>(null), glide = useRef<HTMLElement>(null)
   const [paused, setPaused] = useState(false), [building, setBuilding] = useState(false), [menu, setMenu] = useState(false)
-  const [selected, setSelected] = useState<BotId>('ops_bot')
+  const [selected, setSelected] = useState<BotId>('ops_bot'), [quiet, setQuiet] = useState(false)
   const reduced = useReducedMotion(), still = paused || reduced
   const onVisibility = useCallback((active: boolean) => setBuilding(active), [])
   useLandingMotion(root, still)
@@ -71,11 +71,11 @@ export default function LandingPage({ bots, light, onToggleTheme, onStart, onNav
   }
   const open = (view: AppView) => { setMenu(false); onNavigate(view) }
   const begin = member ? onStart : startFree
-  /** The soft highlight that slides between links. */
+  /** The soft highlight that slides between links. The keyboard has its own focus ring, so this follows the pointer only. */
   const slide = (el: EventTarget) => {
-    const link = (el as Element).closest<HTMLElement>('a,button'), bar = glide.current
-    if (!link || !bar) return
-    bar.style.setProperty('--x', `${link.offsetLeft}px`); bar.style.setProperty('--w', `${link.offsetWidth}px`)
+    const link = (el as Element).closest<HTMLElement>('a,button'), bar = glide.current, light = bar?.querySelector('i')
+    if (!link || !bar || !light) return
+    light.style.clipPath = `inset(0 ${bar.clientWidth - link.offsetLeft - link.offsetWidth}px 0 ${link.offsetLeft}px round 99px)`
     bar.dataset.on = 'true'
   }
   const rest = () => { if (glide.current) glide.current.dataset.on = 'false' }
@@ -88,12 +88,12 @@ export default function LandingPage({ bots, light, onToggleTheme, onStart, onNav
 
   return <div className="site" ref={root} data-still={still}>
     <a className="site-skip" href="#main">Skip to content</a>
-    <i className="site-ring" data-on="hide" aria-hidden="true" />
+    <i className="site-ring" aria-hidden="true" />
     <header className="site-nav" onKeyDown={e => { if (menu && e.key === 'Escape') { setMenu(false); root.current?.querySelector<HTMLButtonElement>('.site-burger')?.focus() } }}>
       <i className="site-read" aria-hidden="true" />
       <div className="site-nav-in">
         <a className="site-logo" href="#main" aria-label="Drift home"><DriftLogo size={26} showWordmark={false} />Drift</a>
-        <nav aria-label="Main navigation" className="site-links" ref={glide} onPointerOver={e => slide(e.target)} onPointerLeave={rest} onFocus={e => slide(e.target)} onBlur={rest}>{pages}</nav>
+        <nav aria-label="Main navigation" className="site-links" ref={glide} onPointerOver={e => slide(e.target)} onPointerLeave={rest}><i className="site-glide" aria-hidden="true" />{pages}</nav>
         <div className="site-acts">
           <button type="button" className="site-icon" aria-label={light ? 'Use dark mode' : 'Use light mode'} onClick={onToggleTheme}>{light ? <Moon size={18} /> : <Sun size={18} />}</button>
           {!member && <button type="button" className="site-in" onClick={() => open('signin')}>Sign in</button>}
@@ -110,25 +110,25 @@ export default function LandingPage({ bots, light, onToggleTheme, onStart, onNav
         <div className="hero-in" data-clear>
           <h1><Words>What will you build?</Words></h1>
           <p className="hero-lead">Describe your business. Get a website you can edit, and eight advisors for the hard decisions.</p>
-          <div className="cast" aria-hidden="true">{bots.map((b, i) => <span key={b.bot_id} style={{ animationDelay: `${420 + i * 60}ms` }}><BotAvatar bot={b} size={200} /></span>)}</div>
+          <div className="cast" aria-hidden="true">{bots.map((b, i) => <span key={b.bot_id} style={{ animationDelay: `${Math.round(260 + Math.abs(i - 3.5) ** .7 * 70)}ms` }}><BotAvatar bot={b} size={200} /></span>)}</div>
           <TemplateStudio onVisibility={onVisibility} onSignIn={member ? undefined : () => onNavigate('signin')} />
         </div>
         {!reduced && <button type="button" className="site-icon hero-pause" title={paused ? 'Resume motion' : 'Pause motion'} aria-label={paused ? 'Resume motion' : 'Pause motion'} onClick={() => setPaused(v => !v)}>{paused ? <Play size={16} /> : <Pause size={16} />}</button>}
       </section>
 
-      <Showcase title={<Words>Ask for a page. Then ask for changes.</Words>} />
+      <Showcase title="Ask for a page. Then ask for changes." />
 
       <section id="numbers" className="numbers" tabIndex={-1}>
-        <PricePlay title={<Words>One cent can change your whole day.</Words>}>
+        <PricePlay title="One cent can change your whole day.">
           <p className="part-note">A fictional café with $3,600 rent and $15 an hour wages. Figures are estimates. <button type="button" className="link" onClick={() => open('how-it-works')}>See how they are worked out <ArrowRight size={15} /></button></p>
         </PricePlay>
       </section>
 
-      {bot && <section id="advisors" className="sheet team" tabIndex={-1} style={{ '--field': FIELD[bot.bot_id]?.[0], '--on': FIELD[bot.bot_id]?.[1] } as CSSProperties}>
+      {bot && <section id="advisors" className="sheet team" data-quiet={quiet} tabIndex={-1} style={{ '--field': FIELD[bot.bot_id]?.[0], '--on': FIELD[bot.bot_id]?.[1] } as CSSProperties}>
         <div className="sheet-in">
-          <h2 data-rise><Words>Eight advisors. One job each.</Words></h2>
+          <h2>Eight advisors. One job each.</h2>
           <div className="team-pick" role="group" aria-label="Choose an advisor">
-            {bots.map(b => <button key={b.bot_id} type="button" aria-pressed={b.bot_id === bot.bot_id} onClick={() => setSelected(b.bot_id)}><BotAvatar bot={b} size={56} /><span>{SHORT_ROLE[b.bot_id] ?? b.name}</span></button>)}
+            {bots.map(b => <button key={b.bot_id} type="button" aria-pressed={b.bot_id === bot.bot_id} onClick={e => { setQuiet(e.detail === 0); setSelected(b.bot_id) }}><BotAvatar bot={b} size={56} /><span>{SHORT_ROLE[b.bot_id] ?? b.name}</span></button>)}
           </div>
           <div className="team-now" aria-live="polite" key={bot.bot_id}>
             <blockquote>“{ASK[bot.bot_id] ?? 'What should I do next?'}”</blockquote>
@@ -140,19 +140,19 @@ export default function LandingPage({ bots, light, onToggleTheme, onStart, onNav
       </section>}
 
       <section className="part where" aria-labelledby="where-title">
-        <h2 id="where-title" data-rise><Words>You can see where everything goes.</Words></h2>
-        <dl>{WHERE.map(([what, how]) => <div key={what} data-rise><dt>{what}</dt><dd>{how}</dd></div>)}</dl>
+        <h2 id="where-title">You can see where everything goes.</h2>
+        <dl>{WHERE.map(([what, how]) => <div key={what}><dt>{what}</dt><dd>{how}</dd></div>)}</dl>
         <p className="part-note"><a href="/privacy">Read the privacy policy</a></p>
       </section>
 
       <section className="part faq">
-        <div data-rise><h2><Words>Common questions</Words></h2><button type="button" className="link" onClick={() => open('questions')}>All questions <ArrowRight size={16} /></button></div>
-        <div data-rise>{FAQ.map(([q, a]) => <details key={q} name="faq"><summary>{q}<Plus size={18} aria-hidden /></summary><p>{a}</p></details>)}</div>
+        <div><h2>Common questions</h2><button type="button" className="link" onClick={() => open('questions')}>All questions <ArrowRight size={16} /></button></div>
+        <div>{FAQ.map(([q, a]) => <details key={q} name="faq"><summary>{q}<Plus size={18} aria-hidden /></summary><p>{a}</p></details>)}</div>
       </section>
 
       <section className="last">
         <Transit light={light} paused={paused || building} reduced={reduced} />
-        <div className="last-in" data-clear data-rise><h2><Words>Start with one sentence.</Words></h2><p>No account and no payment. Keep the file when you like it.</p><button type="button" className="btn" data-pull onClick={begin}>{member ? 'Open your workspace' : 'Start free'} <ArrowRight size={17} /></button></div>
+        <div className="last-in" data-clear><h2>Start with one sentence.</h2><p>No account and no payment. Keep the file when you like it.</p><button type="button" className="btn" data-pull onClick={begin}>{member ? 'Open your workspace' : 'Start free'} <ArrowRight size={17} /></button></div>
       </section>
     </main>
 
