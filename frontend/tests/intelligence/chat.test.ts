@@ -52,7 +52,7 @@ function world(run: (id: string, input: Json) => Promise<unknown> = async id => 
   const deps = { now: () => new Date('2026-12-27T10:00:00Z'), verifySession: async () => (w.user ? { userId: w.user } : null), timeoutMs: { advisor: 40, site: 40, voice: 40 } }
   const net = (async (url: string, init: RequestInit = {}) => {
     const r = new Request(`https://drift.example${url}`, { ...init, headers: { ...(init.headers as Json), origin: 'https://drift.example' } })
-    if (url.endsWith('/speech')) return transcribe(r, env, deps)
+    if (url.endsWith('/dictate')) return transcribe(r, env, deps)
     return init.method === 'POST' ? workersAiAnswer(r, env, deps) : workersAiStatus(r, env, deps)
   }) as unknown as typeof fetch
   return Object.assign(w, { env, deps, net })
@@ -172,7 +172,7 @@ describe('voice', () => {
     w.user = null
     const r = await transcribeSpeech(sound(1), true, undefined, w.net)
     assert.equal(!r.ok && r.error, 'sign_in_required')
-    const noConsent = await w.net('/api/intelligence/speech', { method: 'POST', body: sound(1), headers: { 'content-type': 'audio/wav', 'x-drift-request': 'intelligence', 'x-drift-request-id': 'v_12345678', 'x-drift-consent': `${WORKERS_AI_CONSENT}x` } })
+    const noConsent = await w.net('/api/intelligence/dictate', { method: 'POST', body: sound(1), headers: { 'content-type': 'audio/wav', 'x-drift-request': 'intelligence', 'x-drift-request-id': 'v_12345678', 'x-drift-consent': `${WORKERS_AI_CONSENT}x` } })
     assert.equal(noConsent.status, 403)
     assert.equal(w.calls.length, 0)
   })

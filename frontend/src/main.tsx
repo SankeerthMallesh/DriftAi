@@ -27,6 +27,6 @@ createRoot(document.getElementById('root')!).render(
 
 import './horizon.css'
 import './focus.css'
+import './theme.css'
 
 requestAnimationFrame(leaveBoot)
-import './theme.css'

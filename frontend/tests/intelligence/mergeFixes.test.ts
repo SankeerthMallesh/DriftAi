@@ -1,3 +1,4 @@
+import { runPlugin } from '../../src/intelligence/chat/plugins.ts'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
@@ -46,7 +47,31 @@ test('the homepage only glides for people who allow motion', () => {
 })
 
 test('the deploy check looks for text the build really has', () => {
-  const text = /grep -rq '([^']+)' dist\/assets/.exec(read('../.github/workflows/deploy-drift.yml'))?.[1]
-  assert.equal(text, '/api/intelligence/ai')
-  assert.match(read('src/api.ts') + read('src/intelligence/workersAi.ts'), new RegExp(text))
+  const text = /grep -rqF '([^']+)' dist\/assets/.exec(read('../.github/workflows/deploy-drift.yml'))?.[1]
+  // Checked with real builds: with Drift Intelligence off this text is gone, while /api/intelligence/ai stays.
+  assert.equal(text, '/api/intelligence/capabilities')
+  assert.match(read('src/intelligence/cloudProvider.ts'), new RegExp(text))
+})
+
+test('there is one branch background, and both pages use it', () => {
+  for (const page of ['src/LandingPage.tsx', 'src/SignIn.tsx']) assert.match(read(page), /from '\.\/landing\/Branches'/)
+  assert.doesNotMatch(read('src/Sky.tsx'), /<canvas/)
+})
+
+test('the two voice routes stay apart, and the browser and server agree on the new one', () => {
+  assert.match(read('functions/api/intelligence/dictate.js'), /workersAi\/speech\.js/)
+  assert.match(read('src/intelligence/workersAi.ts'), /'\/api\/intelligence\/dictate'/)
+  assert.doesNotMatch(read('functions/api/intelligence/transcribe.js'), /workersAi\/speech\.js/)
+})
+
+test('switching My numbers off covers the homepage chat too', () => {
+  const chat = read('src/AdvisorChat.tsx')
+  assert.match(chat, /const myPlan = \(\) => sharing\(scope\) \? readPlan\(scope\) : null/)
+  assert.equal(chat.match(/readPlan\(scope\)/g)?.length, 1, 'the plan is only read through the switch')
+  assert.throws(() => runPlugin('my_numbers', {}, null, 'auto', 'x'))
+  assert.throws(() => runPlugin('what_if', { avg_price: 5 }, null, 'asked', 'x'))
+})
+
+test('the homepage rests while a visitor reads another page', () => {
+  assert.match(read('src/PublicTour.tsx'), /<LandingPage [^\n]*active=\{!reading&&!desk\}/)
 })

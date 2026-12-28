@@ -152,7 +152,7 @@ The landing-page website chat (`src/TemplateStudio.tsx`) is connected this way:
 `DriftChat.tsx` is the whole chat: messages, the box, Copy, Paste, Read aloud with pause, Stop, Photo,
 Camera, Attach file, Plugins, Microphone, Call and Deep think. `App.tsx` shows it in place of the
 rule-based board when the status route says `ready` and `signedIn`. The other files in the folder are
-its parts, and `functions/api/intelligence/transcribe.js` with `server/intelligence/workersAi/speech.js`
+its parts, and `functions/api/intelligence/dictate.js` with `server/intelligence/workersAi/speech.js`
 turns recordings into text. New optional POST fields: `photo` (a JPEG data URL, 300 KB at most) and
 `spoken` (`true` on a call, for a short reply that can be read aloud).
 
@@ -189,7 +189,7 @@ turns recordings into text. New optional POST fields: `photo` (a JPEG data URL, 
 Files to bring over together:
 
 - `frontend/functions/api/intelligence/ai.js` and `image.js`
-- `frontend/server/intelligence/workersAi/` (six files), and `transcribe.js` next to `ai.js`
+- `frontend/server/intelligence/workersAi/` (six files), and `dictate.js` next to `ai.js`
 - `frontend/src/chat/`, `frontend/public/_headers` and `frontend/tests/intelligence/chat.test.ts`
 - `frontend/server/intelligence/freeCloudDeps.js` and `freeChat.js`
 - `frontend/src/intelligence/workersAi.ts` and `workersAiTurn.ts`

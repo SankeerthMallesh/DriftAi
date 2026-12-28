@@ -29,6 +29,10 @@ test('the header has six working tabs and a settings menu, and no Methodology en
   // What Drift does, asks for and can't do is still on the page, and each advisor can still be talked to.
   assert.match(sections,/id="promise"/)
   assert.match(page,/<SettingsMenu [^\n]*onCustomize=\{setEditing\}/)
+  assert.match(page,/<SettingsMenu [^>]*onToggleTheme=\{onToggleTheme\}/)
+  assert.match(page,/onConnections=\{\(\) => open\('connections'\)\}/)
+  assert.doesNotMatch(page,/<(Moon|Sun)\b/)
+  assert.match(page,/<Socials \/>/);assert.match(page,/<ShareDrift \/>/)
   assert.match(page,/onClick=\{\(\) => openTeam\(bot\.bot_id\)\}>Talk to/)
   assert.ok([...page.matchAll(/open\('how-it-works'\)/g)].length>=2,'the methodology page is still reachable')
 })

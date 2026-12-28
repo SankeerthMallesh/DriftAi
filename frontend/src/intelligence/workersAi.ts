@@ -167,7 +167,7 @@ export type HeardResult = { ok: true; text: string; credits?: Partial<Credits> &
 export async function transcribeSpeech(wav: Blob, approved: boolean, signal?: AbortSignal, fetchImpl: typeof fetch = (...a) => fetch(...a)): Promise<HeardResult> {
   if (!approved) return { ok: false, error: 'consent_required', message: 'Sending a recording needs your approval.' }
   try {
-    const res = await fetchImpl('/api/intelligence/speech', {
+    const res = await fetchImpl('/api/intelligence/dictate', {
       method: 'POST', credentials: 'same-origin', body: wav, signal,
       headers: { 'content-type': 'audio/wav', 'x-drift-request': 'intelligence', 'x-drift-request-id': `v_${crypto.randomUUID()}`, 'x-drift-consent': WORKERS_AI_CONSENT },
     })

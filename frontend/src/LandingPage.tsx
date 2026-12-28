@@ -8,7 +8,7 @@ import type { ChatTarget } from './intelligence/chat/contract.ts'
 import { ContactDock } from './motion/parts'
 import SettingsMenu from './SettingsMenu'
 import TemplateStudio from './TemplateStudio'
-import { Transit } from './Sky'
+import { Transit } from './landing/Branches'
 import DriftLogo from './DriftLogo'
 import { useAuth } from './auth'
 import type { AppView, Bot, BotId } from './types'
@@ -188,7 +188,8 @@ export default function LandingPage({ bots, light, onToggleTheme, onStart, onNav
       </section>
 
       <section className="last">
-        <Transit light={light} paused={paused || busy} reduced={reduceMotion} />
+        {/* Starts further down the list, so together the two networks show every brand, even on a small phone. */}
+        <Transit light={light} paused={paused || busy} reduced={reduceMotion} from={36} />
         <div className="last-in" data-clear><h2>Start with one sentence.</h2><p>No account and no payment. Keep the file when you like it.</p><button type="button" className="btn" data-pull onClick={begin}>{member ? 'Open your workspace' : 'Start free'} <ArrowRight size={17} /></button></div>
       </section>
     </main>

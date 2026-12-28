@@ -7,6 +7,8 @@ import { defineConfig, type Plugin } from 'vite'
 const SWAPS: Record<string, [string | RegExp, string][]> = {
   // Tailwind looks for class names in the build's root, which is this folder. The app's are in src.
   'src/index.css': [["@import 'tailwindcss'", `@import 'tailwindcss' source(".")`]],
+  // Only the workspace chat is connected to Claude here, so every chat button on the homepage opens that one.
+  'src/LandingPage.tsx': [['setMenu(false); setChatting(id) }', 'setMenu(false); void id; onStart() }']],
   'src/App.tsx': [['onStart={() => go(null)}', "onStart={() => { go(null); setWorkspace('chat') }}"], ["useState<AppView>(signedIn ? (opening ?? deskAt(location.hash) ?? 'simulator') : 'landing')", "useState<AppView>(sessionStorage.getItem('drift-demo-in') ? 'simulator' : 'landing')"], ["useState<'dashboard' | 'chat'>('dashboard')", "useState<'dashboard' | 'chat'>('chat')"]],
   'src/chat/DriftChat.tsx': [
     ['useAuth().user?.name.trim()', "''"],

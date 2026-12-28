@@ -9,7 +9,7 @@ import ts from 'typescript'
 import {galaxyMarks} from '../src/galaxyMarks.ts'
 import {markPositions} from '../src/markPositions.ts'
 import {BOTS} from '../src/fallbackBots.ts'
-import {MARKS} from '../src/brandMarks.ts'
+import {branchLogos} from '../src/landing/logos.ts'
 import * as skills from '../src/skills/library.ts'
 import * as skillStore from '../src/skills/store.ts'
 const require=createRequire(import.meta.url)
@@ -47,7 +47,7 @@ function compile(name,env,deps={},browser={}){
   const exports={}
   new Function('require','exports','window','document','requestAnimationFrame',...Object.keys(browser),code)(
     load,exports,{innerWidth:400,addEventListener(){},removeEventListener(){}},
-    {hidden:false,activeElement:null,addEventListener(){},removeEventListener(){},createElement:()=>browser.layer},browser.raf??(()=>0),...Object.values(browser))
+    {hidden:false,activeElement:null,addEventListener(){},removeEventListener(){},createElement:()=>browser.canvases?.()??browser.layer},browser.raf??(()=>0),...Object.values(browser))
   return exports
 }
 function all(tree){
@@ -236,7 +236,6 @@ test('host, heading, composer and expanded restore controls have room through ev
 
 // Which logos are drawn, and that none sit under the words, is checked in logoUniqueness.test.mjs.
 test('the moving background draws one still frame when paused or motion is reduced, and has no shadows',()=>{
-  class Path{constructor(d){this.d=d}}
   for(const settings of [{},{light:true},{paused:true},{reduced:true},{access:true},{access:true,reduced:true}]){
     const env=host()
     let raf,frames=0,maxShadow=0,made=0
@@ -246,9 +245,9 @@ test('the moving background draws one still frame when paused or motion is reduc
       setTransform(){frames++}
     },{get:(obj,key)=>obj[key]??(()=>{})})
     class Observer{constructor(f){this.f=f}observe(){this.f([{isIntersecting:true}])}disconnect(){}}
-    class Shape extends Path{constructor(d){super(d);made++}}
-    const {Network}=compile('Sky',env,{'./brandMarks':{MARKS}},
-      {layer:{},Path2D:Shape,devicePixelRatio:2,ResizeObserver:Observer,IntersectionObserver:Observer,
+    class Picture{set src(v){made++}}
+    const {Network}=compile('landing/Branches',env,{'./logos':{branchLogos}},
+      {canvases:()=>({getContext:()=>null}),Image:Picture,devicePixelRatio:2,ResizeObserver:Observer,IntersectionObserver:Observer,
         cancelAnimationFrame(){},raf:f=>{raf=f;return 1}})
     const canvas=env.render(Network,{light:false,paused:false,reduced:false,...settings})
     canvas.ref.current={getContext:()=>ctx,clientWidth:400,clientHeight:780,isConnected:false,getBoundingClientRect:()=>({left:0,top:0}),
@@ -262,7 +261,7 @@ test('the moving background draws one still frame when paused or motion is reduc
       raf(performance.now()+500)
       assert.equal(frames,before+1)
     }
-    assert.equal(made,MARKS.length,'each logo shape is made once and reused')
+    assert.equal(made,branchLogos(true).length,'each logo is painted once and reused')
     cleanup()
   }
 })

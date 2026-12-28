@@ -1,5 +1,5 @@
 /**
- * POST /api/intelligence/speech: one short recording to text, for the microphone and call buttons.
+ * POST /api/intelligence/dictate: one short recording to text, for the microphone and call buttons.
  *
  * The browser sends a plain WAV (16 kHz, one channel, 16-bit). Its length in seconds can be worked
  * out exactly from its size, so the price and the shared budget are known before the model runs.

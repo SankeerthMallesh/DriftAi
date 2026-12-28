@@ -62,7 +62,7 @@ export default function PublicTour({onWorkspace}:{onWorkspace?:(view?:'calendar'
   const desk=deskView(view)
   const reading=view==='how-it-works'||view==='questions'
   if(view==='signin')return <><SignIn light={light} toggle={toggle} back={()=>navigate('landing')} demo={()=>navigate('simulator')}/><SiteMotion view={view}/></>
-  return <><div hidden={reading||desk}><LandingPage bots={BOTS} light={light} onToggleTheme={toggle} onStart={()=>navigate('simulator')} onNavigate={navigate}/></div>
+  return <><div hidden={reading||desk}><LandingPage bots={BOTS} light={light} onToggleTheme={toggle} onStart={()=>navigate('simulator')} onNavigate={navigate} active={!reading&&!desk}/></div>
   {reading&&<HowItWorksPage questions={view==='questions'} onBack={()=>navigate('landing')} onNavigate={navigate}/>}
   {desk&&<Suspense fallback={<div className="desk-wait"><BotRace label="Opening the page"/></div>}><Desk view={view} onBack={()=>navigate('landing')} onNavigate={navigate}/></Suspense>}
   {view!=='landing'&&<SiteMotion view={view}/>}</>

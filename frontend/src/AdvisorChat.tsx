@@ -11,13 +11,14 @@ import { Composer, type MicState } from './intelligence/chat/Composer'
 import { getStatus, nextStep, NOT_READY, sendClip, sendMessage } from './intelligence/chat/chatApi.ts'
 import { MAX_CHARS, MAX_PLUGINS_PER_MESSAGE, PLUGIN_IDS, type ChatRequest, type ChatResult, type ChatStatus, type ChatTarget, type Credits, type PluginCard, type PluginId } from './intelligence/chat/contract.ts'
 import { intensityFor } from './intelligence/chat/intensity.ts'
-import { choosePlugins, PluginProblem, runPlugin } from './intelligence/chat/plugins.ts'
+import { choosePlugins, pluginOf, PluginProblem, runPlugin } from './intelligence/chat/plugins.ts'
 import { canRecord, startRecording, type Recording } from './intelligence/chat/recorder.ts'
 import { clock, closedWhy, credits as creditsText, standing } from './intelligence/chat/say.ts'
 import { byDay, loadAgreed, loadConversations, loadPrefs, loadShared, messagesFor, peek, readPlan, saveAgreed, saveConversations, savePrefs, saveTarget, titleFrom, type Agreed, type Conversation, type Item, type Prefs } from './intelligence/chat/store.ts'
 import { Thread, useStickToEnd, type Pending } from './intelligence/chat/Thread'
 import { PhotoProblem, prepareJpeg, type PreparedPhoto } from './sites/photo.ts'
 import { toBase64 } from './sites/client.ts'
+import { sharing } from './chat/numbers.ts'
 import { choose } from './skills/library.ts'
 import { readSkills, switchedOn } from './skills/store.ts'
 import { lastBasis } from './supplied'
@@ -191,14 +192,16 @@ function Room({ bots, target, select, onCustomize, onWebsite, onSignIn, scope = 
       previousQuestion: asked?.kind === 'you' ? asked.question : undefined, previousBot: was?.kind === 'local' ? was.reply.bot_id : undefined, evidence: lastBasis(was?.kind === 'local' ? was.reply : undefined),
     })
   }
+  /** "My numbers" in the workspace covers this chat too: switched off, the plan stays on this device, even when the AI asks for it. */
+  const myPlan = () => sharing(scope) ? readPlan(scope) : null
   function run(plugin: PluginId, args: Record<string, unknown>, origin: PluginCard['origin'], cardId = id()): PluginCard | null {
-    try { return runPlugin(plugin, args, readPlan(scope), origin, cardId) } catch (e) { if (e instanceof PluginProblem) return null; throw e }
+    try { return runPlugin(plugin, args, myPlan(), origin, cardId) } catch (e) { if (e instanceof PluginProblem) return null; throw e }
   }
   /** Puts the message on screen, then either answers here or asks the AI. */
   function begin(live: ChatStatus, turn: ReturnType<typeof businessTurn> | null) {
     const words = text.trim()
     // Without the AI, only a sum the person's own numbers settle gets a card. The reply beside it is the same sum in words.
-    const ran = choosePlugins(words, readPlan(scope), ALL_ON).filter(p => !turn || (p.plugin === 'break_even' && turn.reply.source === 'supplied')).slice(0, MAX_PLUGINS_PER_MESSAGE).map(p => run(p.plugin, p.args, 'auto')).filter((c): c is PluginCard => c !== null)
+    const ran = choosePlugins(words, myPlan(), ALL_ON).filter(p => !turn || (p.plugin === 'break_even' && turn.reply.source === 'supplied')).slice(0, MAX_PLUGINS_PER_MESSAGE).map(p => run(p.plugin, p.args, 'auto')).filter((c): c is PluginCard => c !== null)
     // The plan's own numbers go with every message, but their card is only worth showing once.
     const shown = ran.filter(c => c.plugin !== 'my_numbers' || !items.some(i => i.kind === 'card' && i.card.plugin === 'my_numbers' && JSON.stringify(i.card.figures) === JSON.stringify(c.figures)))
     const you: Item = { kind: 'you', id: id(), text: words, question: turn?.question ?? words, photos: turn ? 0 : photos.length, spoken, plugins: ran.map(c => c.plugin) }
@@ -269,7 +272,7 @@ function Room({ bots, target, select, onCustomize, onWebsite, onSignIn, scope = 
     agreeFirst(live, 'chat', () => {
       const cards = chat.items.slice(n + 1).filter((i): i is Extract<Item, { kind: 'card' }> => i.kind === 'card' && i.card.origin !== 'asked')
       const now = { ...chat, updated: Date.now(), items: [...chat.items.slice(0, n + 1), ...cards] }
-      const ran = you.plugins.map(p => cards.find(i => i.card.plugin === p)?.card ?? (p === 'my_numbers' ? run(p, {}, 'auto') : null)).filter((c): c is PluginCard => c !== null)
+      const ran = you.plugins.map(p => cards.find(i => i.card.plugin === p)?.card ?? (p === 'my_numbers' ? run(p, {}, 'auto') : null)).filter((c): c is PluginCard => c !== null && (sharing(scope) || !pluginOf(c.plugin).needsPlan))
       change(list => list.map(c => c.id === chat.id ? now : c))
       void ask(live, now, ran, with_, you.spoken ? 'voice' : 'typed', retry.current?.chat === chat.id ? retry.current : undefined)
     })

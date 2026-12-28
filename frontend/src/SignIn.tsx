@@ -6,7 +6,7 @@ import {useAuth} from './auth'
 import {useReducedMotion} from './HomeMotion'
 import './sign-in.css'
 
-import {Network} from './Sky'
+import {Network} from './landing/Branches'
 import SettingsMenu from './SettingsMenu'
 function Constellation({light,paused,reduce}:{light:boolean;paused:boolean;reduce:boolean}){
   return <div className="sky-map"><Network access light={light} paused={paused} reduced={reduce}/></div>
