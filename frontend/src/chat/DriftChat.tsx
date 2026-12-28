@@ -4,7 +4,8 @@ import { useAuth } from '../auth.tsx'
 import BotAvatar from '../BotAvatar.tsx'
 import type { Bot, BotId } from '../types.ts'
 import { askBusinessChat, creditText, transcribeSpeech, type AiStatus, type ChatLine, type Credits, type Speaker as Who } from '../intelligence/workersAi.ts'
-import { FILE_TYPES, photoFrom, recentLines, textFrom, withFile, type Photo, type TextFile } from './attach.ts'
+import { recentLines, withFile, type Photo } from './attach.ts'
+import type { Opened } from './files/read.ts'
 import CallScreen from './CallScreen.tsx'
 import CameraDialog from './CameraDialog.tsx'
 import PluginDialog from './PluginDialog.tsx'
@@ -56,7 +57,10 @@ export default function DriftChat({ status, bots, target, scope, draft = '', onD
   const [items, setItems] = useState<Item[]>(() => saved.get(key) ?? [])
   const [text, setText] = useState('')
   const [photo, setPhoto] = useState<Photo | null>(null)
-  const [file, setFile] = useState<TextFile | null>(null)
+  const [file, setFile] = useState<Opened | null>(null)
+  /** The file being opened, if any. */
+  const [opening, setOpening] = useState('')
+  const turn = useRef(0)
   const [deep, setDeep] = useState(false)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
@@ -124,8 +128,9 @@ export default function DriftChat({ status, bots, target, scope, draft = '', onD
     : deep && deepModel ? deepModel.credits.advisor.hard
       : auto ? Math.max(0, ...Object.values(auto).map(p => p?.most ?? 0)) || null : null
   const spokenPrice = auto?.easy?.most ?? null
+  const soundPrice = file?.sound && status.voice ? Math.max(1, Math.ceil(file.sound.seconds / status.voice.secondsPerCredit)) : 0
   const left = balance && !balance.expired ? balance.remaining : 0
-  const canSend = !busy && (text.trim() !== '' || !!photo || !!file) && most !== null && mic === 'off'
+  const canSend = !busy && !opening && (text.trim() !== '' || !!photo || !!file) && most !== null && mic === 'off'
 
   const seen = (c?: Partial<Credits>) => {
     if (typeof c?.remaining !== 'number' || typeof c.grant !== 'number') return
@@ -153,20 +158,34 @@ export default function DriftChat({ status, bots, target, scope, draft = '', onD
   async function send() {
     if (!canSend || most === null) return
     voice.stop()
-    const words = text.trim() || (photo ? 'What do you see in this photo?' : 'What stands out in this file?')
-    const item: Item = { id: newId(), from: 'you', text: words, ...(file ? { sent: withFile(words, file), file: file.name } : {}), ...(photo ? { photo: photo.url } : {}) }
-    const before = { text, photo, file }
+    const fallback = file?.sound ? (photo ? 'What do you make of this video?' : 'What stands out in this recording?') : file && photo ? 'What stands out in this file and photo?' : photo ? 'What do you see in this photo?' : 'What stands out in this file?'
+    const words = text.trim() || fallback
     const stop = new AbortController()
     running.current = stop
+    const before = { text, photo, file }
     setText(''); setPhoto(null); setFile(null); setNotice(''); setBusy(true)
+    const putBack = (why: string) => {
+      setBusy(false)
+      setNotice(why)
+      setText(t => t || before.text); setPhoto(p => p ?? before.photo); setFile(f => f ?? before.file)
+    }
+    if (file?.sound) {
+      const heard = await transcribeSpeech(file.sound.wav, true, stop.signal)
+      seen(heard.credits)
+      if (!alive.current) return
+      if (!heard.ok) { running.current = null; return putBack(heard.message) }
+      // Kept as words, so trying again doesn't pay for listening twice.
+      const said = heard.text ? { ...file, text: `Words spoken in it:\n${heard.text}`, sound: undefined } : null
+      if (!said && !photo) { running.current = null; return putBack(`Drift didn’t catch any words in “${file.name}”.`) }
+      before.file = said
+    }
+    const sent = before.file
+    const item: Item = { id: newId(), from: 'you', text: words, ...(sent?.text ? { sent: withFile(words, { name: sent.name, text: sent.text, cut: sent.cut }), file: sent.name } : {}), ...(photo ? { photo: photo.url } : {}) }
     const r = await ask(item, { photo: photo?.url, deep: deep && !photo, most }, stop.signal)
     if (!alive.current) return
     running.current = null
-    setBusy(false)
-    if (!r.ok) {
-      setNotice(r.message)
-      setText(t => t || before.text); setPhoto(p => p ?? before.photo); setFile(f => f ?? before.file)
-    }
+    if (r.ok) setBusy(false)
+    else putBack(r.message)
     field.current?.focus({ preventScroll: true })
   }
 
@@ -219,15 +238,19 @@ export default function DriftChat({ status, bots, target, scope, draft = '', onD
   }
 
   async function takeFile(f: File | undefined | null) {
-    if (!f) return
-    setNotice('')
+    if (!f || busy) return
+    const mine = ++turn.current
+    const over = () => !alive.current || mine !== turn.current
+    setNotice(''); setOpening(f.name || 'file')
     try {
-      if (f.type.startsWith('image/')) {
-        if (!status.photoCredits) throw new Error('Photos aren’t available right now.')
-        setPhoto(await photoFrom(f, f.name || 'Photo'))
-      } else setFile(await textFrom(f))
+      const { openFile } = await import('./files/read.ts')
+      const got = await openFile(f, { photos: !!status.photoCredits, voiceSeconds: status.voice?.maxSeconds ?? 0 })
+      if (over()) return
+      if (got.photo) setPhoto(got.photo)
+      if (got.text || got.sound) setFile(got)
+      if (got.note) setNotice(got.note)
       field.current?.focus()
-    } catch (e) { setNotice((e as Error).message) }
+    } catch (e) { if (!over()) setNotice((e as Error).message) } finally { if (!over()) setOpening('') }
   }
   async function paste() {
     setMenu(false)
@@ -281,7 +304,7 @@ export default function DriftChat({ status, bots, target, scope, draft = '', onD
         {items.map(i => i.from === 'you' ? (
           <div key={i.id} className="dchat-you">
             {i.photo && <img src={i.photo} alt="Photo you sent" />}
-            {i.file && <span className="dchat-chip"><FileText size={15} aria-hidden />{i.file}</span>}
+            {i.file && <span className="dchat-chip"><FileText size={15} aria-hidden /><span className="dchat-file">{i.file}</span></span>}
             <p>{i.text}</p>
             <div className="dchat-acts"><CopyText text={i.text} /></div>
           </div>
@@ -316,14 +339,15 @@ export default function DriftChat({ status, bots, target, scope, draft = '', onD
           </div>
         ) : (
           <div ref={box} className="dchat-box" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); void takeFile(e.dataTransfer.files[0]) }}>
-            {(photo || file) && <div className="dchat-tray">
+            {(photo || file || opening) && <div className="dchat-tray">
               {photo && <span className="dchat-thumb"><img src={photo.url} alt="Photo ready to send" /><button type="button" aria-label="Remove photo" onClick={() => setPhoto(null)}><X size={14} aria-hidden /></button></span>}
-              {file && <span className="dchat-chip"><FileText size={15} aria-hidden />{file.name}{file.cut && ' (first part)'}<button type="button" aria-label="Remove file" onClick={() => setFile(null)}><X size={14} aria-hidden /></button></span>}
+              {file && <span className="dchat-chip"><FileText size={15} aria-hidden /><span className="dchat-file">{file.name}</span>{file.about && <span className="dchat-small">{file.about}</span>}<button type="button" aria-label="Remove file" onClick={() => setFile(null)}><X size={14} aria-hidden /></button></span>}
+              {opening && <span className="dchat-chip" role="status"><FileText size={15} aria-hidden /><span className="dchat-file">Opening {opening}…</span><button type="button" aria-label="Stop opening" onClick={() => { turn.current++; setOpening('') }}><X size={14} aria-hidden /></button></span>}
             </div>}
             {mic === 'off' ? (
               <textarea ref={field} rows={1} value={text} maxLength={LIMIT} aria-label={bot ? `Message ${bot.name}` : 'Message Drift'} placeholder={bot ? `Message ${bot.name}` : 'Ask Drift anything'}
                 onChange={e => setText(e.target.value)}
-                onPaste={e => { const f = [...e.clipboardData.files].find(x => x.type.startsWith('image/')); if (f) { e.preventDefault(); void takeFile(f) } }}
+                onPaste={e => { const f = e.clipboardData.files[0]; if (f && !e.clipboardData.getData('text/plain')) { e.preventDefault(); void takeFile(f) } }}
                 onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && !matchMedia('(pointer: coarse)').matches) { e.preventDefault(); void send() } }} />
             ) : (
               <div className="dchat-rec" role="status">
@@ -347,12 +371,12 @@ export default function DriftChat({ status, bots, target, scope, draft = '', onD
             </div>
           </div>
         )}
-        {agreed && <p className="dchat-small dchat-cost">{most === null ? 'No AI model is available right now.' : <>Up to {plural(most)} a message{balance ? ` · ${left} left` : ''} · AI can be wrong, so check important numbers</>}{items.length > 0 && !busy && <button type="button" onClick={newChat}>New chat</button>}</p>}
+        {agreed && <p className="dchat-small dchat-cost">{most === null ? 'No AI model is available right now.' : <>Up to {plural(most)} a message{balance ? ` · ${left} left` : ''}{soundPrice > 0 && ` · ${plural(soundPrice)} more to listen to ${photo ? 'the video' : 'the recording'}`} · AI can be wrong, so check important numbers</>}{items.length > 0 && !busy && <button type="button" onClick={newChat}>New chat</button>}</p>}
       </div>
 
       <input ref={photoPick} type="file" accept="image/*" hidden onChange={e => { void takeFile(e.target.files?.[0]); e.target.value = '' }} />
       <input ref={snap} type="file" accept="image/*" capture="environment" hidden onChange={e => { void takeFile(e.target.files?.[0]); e.target.value = '' }} />
-      <input ref={filePick} type="file" accept={`image/*,${FILE_TYPES}`} hidden onChange={e => { void takeFile(e.target.files?.[0]); e.target.value = '' }} />
+      <input ref={filePick} type="file" hidden onChange={e => { void takeFile(e.target.files?.[0]); e.target.value = '' }} />
       {open === 'camera' && <CameraDialog onClose={() => setOpen(null)} onPhoto={p => { setPhoto(p); setOpen(null); requestAnimationFrame(() => field.current?.focus()) }} onUseApp={() => { setOpen(null); snap.current?.click() }} />}
       {open === 'plugins' && <PluginDialog onClose={() => setOpen(null)} onUse={t => { setText(x => `${x.trimEnd()}${x.trim() ? '\n' : ''}${t} `.slice(0, LIMIT)); setOpen(null); requestAnimationFrame(() => field.current?.focus()) }} />}
       {open === 'call' && status.voice && spokenPrice !== null && <CallScreen bot={face} title={bot?.role ?? 'Drift'} speaker={voice} voice={status.voice} answerCredits={spokenPrice} left={balance ? left : null}

@@ -160,7 +160,14 @@ turns recordings into text. New optional POST fields: `photo` (a JPEG data URL, 
   check; only a call sends it straight on.
 - `public/_headers` must allow `camera=(self), microphone=(self)`, or both are blocked.
 - Speech has its own limit of six a minute, so a call isn't stopped after three turns.
-- Files: text, CSV, Markdown and JSON, the first 8,000 bytes. PDF, Word and Excel aren't read.
+- Files are opened in the browser by `src/chat/files/` and never uploaded. `read.ts` goes by what is
+  inside, not the name. Words: PDF, Word, Excel, PowerPoint (new and 1997-2003), OpenDocument, RTF, EPUB,
+  emails, web pages, ZIP and any plain text. Pictures: photos, scanned PDFs (page 1), Pages, Numbers and
+  Keynote (their saved preview). Recordings and videos: the first minute of speech, plus one still.
+- One message has room for 8,000 bytes of a file. From a longer one, `passages()` sends the start and
+  the parts that share the most words with the question, and tells the AI it isn't the whole file.
+- PDFs use `pdfjs-dist` (Apache 2.0), loaded only when needed. `vite.config.ts` copies its letter tables
+  and picture decoders to `dist/pdf/`.
 
 Files to bring over together:
 

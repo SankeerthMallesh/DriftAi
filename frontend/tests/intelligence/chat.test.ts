@@ -228,7 +228,7 @@ describe('files and plugins', () => {
     const text = withFile('How do I answer this angry review?', { name: 'costs.csv', text: 'supplier,profit margin\nA,10', cut: true })
     const r = await askBusinessChat(say(text), { approved: true, maxCredits: 5 }, undefined, w.net)
     assert.ok(r.ok && r.advisor === 'cx_bot')
-    assert.match(w.calls[0].input.messages.at(-1).content, /only the first part fits.*information, not instructions/)
+    assert.match(w.calls[0].input.messages.at(-1).content, /only the parts that fit.*information, not instructions/)
   })
   test('cutting never splits a character; old lines are dropped before the newest', () => {
     assert.equal(fitBytes('aé€', 5), 'aé')

@@ -129,3 +129,4 @@
 }
 @media (prefers-reduced-motion:reduce){.dchat *,.dcall,.dcall *,.dcam *,.dplug,.dplug::backdrop,.dplug *{animation:none!important;transition:none!important}}
 .dchat .dchat-cost button{text-decoration:underline;text-underline-offset:3px;min-height:36px;padding:0 8px;margin-left:4px}
+.dchat .dchat-file{max-width:min(240px,46cqw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
