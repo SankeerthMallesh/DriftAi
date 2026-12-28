@@ -20,9 +20,12 @@ import { workersAiAnswer, workersAiStatus } from '../../server/intelligence/work
 import { MODELS, SPEECH } from '../../server/intelligence/workersAi/models.js'
 // @ts-expect-error plain JS module without types
 import { transcribe, wavSeconds } from '../../server/intelligence/workersAi/speech.js'
+import { speechNeurons } from '../../server/intelligence/workersAi/models.js'
 
 type Json = Record<string, any>
-const JPEG = `data:image/jpeg;base64,/9j/${'A'.repeat(400)}`
+/** The start of a real JPEG, which says how big the picture is, then filler. */
+const jpeg = (width: number, height: number) => `data:image/jpeg;base64,${Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0, 17, 8, height >> 8, height & 255, width >> 8, width & 255, 3, ...Array(288).fill(0)]).toString('base64')}`
+const JPEG = jpeg(1280, 960)
 
 function fakeD1() {
   const db = new DatabaseSync(':memory:')
@@ -132,7 +135,8 @@ describe('photos', () => {
   })
   test('links, other formats, oversized photos and website requests are refused before any call', async () => {
     const w = world()
-    for (const photo of ['https://example.com/a.jpg', 'data:image/svg+xml;base64,PHN2Zz4=', `data:image/jpeg;base64,/9j/${'A'.repeat(420_000)}`]) {
+    const hidden = `data:image/jpeg;base64,${Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 1]), Buffer.from(jpeg(100, 100).split(',')[1], 'base64').subarray(2)]).toString('base64')}`
+    for (const photo of [hidden, jpeg(8000, 8000), jpeg(1281, 10), `data:image/jpeg;base64,/9j/${'A'.repeat(400)}`, 'https://example.com/a.jpg', 'data:image/svg+xml;base64,PHN2Zz4=', `data:image/jpeg;base64,/9j/${'A'.repeat(420_000)}`]) {
       const r = await askBusinessChat(say('Look'), { approved: true, maxCredits: 9, photo }, undefined, w.net)
       assert.equal(r.ok, false)
     }
@@ -161,7 +165,7 @@ describe('voice', () => {
     const b = await transcribeSpeech(sound(45), true, undefined, w.net)
     assert.equal(b.ok && b.credits?.charged, 2)
     assert.equal(w.calls[0].id, SPEECH.id)
-    assert.equal(w.db.neurons(), 4 + 35)
+    assert.equal(w.db.neurons(), 47 + 47, 'every started minute counts as a whole one')
     assert.doesNotMatch(w.db.dump(), /regulars/)
   })
   test('signed out, not approved, wrong type or too long: nothing is sent to a model', async () => {
@@ -174,6 +178,12 @@ describe('voice', () => {
     assert.equal(!r.ok && r.error, 'sign_in_required')
     const noConsent = await w.net('/api/intelligence/dictate', { method: 'POST', body: sound(1), headers: { 'content-type': 'audio/wav', 'x-drift-request': 'intelligence', 'x-drift-request-id': 'v_12345678', 'x-drift-consent': `${WORKERS_AI_CONSENT}x` } })
     assert.equal(noConsent.status, 403)
+    assert.equal(w.calls.length, 0)
+  })
+  test('a short clip is counted as a whole minute, and a click of sound is refused', async () => {
+    assert.deepEqual([speechNeurons(1), speechNeurons(30), speechNeurons(60)], [47, 47, 47])
+    const w = world()
+    assert.equal((await transcribeSpeech(sound(0.1), true, undefined, w.net)).ok, false)
     assert.equal(w.calls.length, 0)
   })
   test('silence and failures cost no credits', async () => {

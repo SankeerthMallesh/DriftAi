@@ -96,7 +96,10 @@ function db(): Promise<IDBDatabase> {
 }
 const listeners = new Set<() => void>()
 /** Other tabs hear about changes too, so their lists stay right. */
-const tabs = typeof window !== 'undefined' && 'BroadcastChannel' in window ? new BroadcastChannel('drift-chats') : null
+const tabs = (() => {
+  // Some browsers refuse this when site data is blocked. The page must still open.
+  try { return typeof window !== 'undefined' && 'BroadcastChannel' in window ? new BroadcastChannel('drift-chats') : null } catch { return null }
+})()
 const tell = () => { for (const f of listeners) f() }
 if (tabs) tabs.onmessage = tell
 const changed = () => { tell(); tabs?.postMessage(1) }

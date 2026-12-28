@@ -48,7 +48,8 @@ export const canDo = (alias, task) => task === 'advisor' || !MODELS[alias].chatO
 
 /** Speech to text. Cloudflare bills it by the minute of sound, on the same free allowance. */
 export const SPEECH = Object.freeze({ id: '@cf/openai/whisper-large-v3-turbo', label: 'Voice', neuronsPerMinute: 46.63, maxSeconds: 60 })
-export const speechNeurons = seconds => Math.max(1, Math.ceil((seconds / 60) * SPEECH.neuronsPerMinute))
+/** Every started minute counts as a whole one, as in the homepage chat, so the count never runs below Cloudflare's. */
+export const speechNeurons = seconds => Math.ceil(Math.max(1, Math.ceil(seconds / 60)) * SPEECH.neuronsPerMinute)
 /** One credit per 30 seconds of recording, started. */
 export const speechCredits = seconds => Math.max(1, Math.ceil(seconds / 30))
 

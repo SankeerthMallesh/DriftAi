@@ -1,3 +1,4 @@
+import { AI_STATUS_OFF, chatCanAnswer, type AiStatus } from '../../src/intelligence/workersAi.ts'
 import { runPlugin } from '../../src/intelligence/chat/plugins.ts'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -74,4 +75,29 @@ test('switching My numbers off covers the homepage chat too', () => {
 
 test('the homepage rests while a visitor reads another page', () => {
   assert.match(read('src/PublicTour.tsx'), /<LandingPage [^\n]*active=\{!reading&&!desk\}/)
+})
+
+test('an unsaved website stays put while a signed-in person visits other pages', () => {
+  const app = read('src/App.tsx')
+  assert.match(app, /IntelligenceStudio\)\) return <>\{sites\}\{null\}<\/>/)
+  assert.doesNotMatch(app, /return sites\b/)
+})
+
+test('questions go to the free team when the AI has nothing left to answer with', () => {
+  const status = (over: Partial<AiStatus>): AiStatus => ({ ...AI_STATUS_OFF, ready: true, signedIn: true, autoCredits: { advisor: { easy: { usual: 1, most: 1 }, medium: null, hard: null }, site: { easy: null, medium: null, hard: null } }, ...over })
+  const credits = (remaining: number, expired = false) => ({ grant: 60, used: 60 - remaining, remaining, expired, expiresAt: null, resetsAt: null })
+  assert.equal(chatCanAnswer(status({ credits: credits(12) })), true)
+  assert.equal(chatCanAnswer(status({ credits: null })), true, 'credits start with the first message')
+  assert.equal(chatCanAnswer(status({ credits: credits(0) })), false)
+  assert.equal(chatCanAnswer(status({ credits: credits(12, true) })), false)
+  assert.equal(chatCanAnswer(status({ credits: credits(12), shared: { state: 'used_up', resetsAt: '' } })), false)
+  assert.equal(chatCanAnswer(status({ autoCredits: { advisor: { easy: null, medium: null, hard: null }, site: { easy: null, medium: null, hard: null } } })), false)
+})
+
+test('the page still opens in a browser that blocks site data', async () => {
+  const g = globalThis as Record<string, unknown>, had = g.window
+  class Blocked { constructor() { throw new Error('The operation is insecure.') } }
+  g.window = { BroadcastChannel: Blocked }
+  const real = g.BroadcastChannel; g.BroadcastChannel = Blocked
+  try { await import('../../src/chat/history.ts?blocked' as string) } finally { g.window = had; if (had === undefined) delete g.window; g.BroadcastChannel = real }
 })

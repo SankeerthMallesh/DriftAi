@@ -17,7 +17,7 @@ import BusinessPicker from './BusinessPicker'
 import Composer from './Composer.tsx'
 import { lastBasis } from './supplied'
 import CompareStrip from './CompareStrip.tsx'
-import { fetchAiStatus, type AiStatus } from './intelligence/workersAi.ts'
+import { fetchAiStatus, type AiStatus, chatCanAnswer, type Credits } from './intelligence/workersAi.ts'
 import type { Brief } from './DecisionBriefModal.tsx'
 import ErrorBoundary from './ErrorBoundary.tsx'
 import { BOTS } from './fallbackBots.ts'
@@ -226,6 +226,9 @@ export default function App({ scope, signedIn, justCreated=false, opening }: { s
   }, [signedIn, aiChat])
   const [onDevice, setOnDevice] = useState(false)
   const ai = onDevice ? null : aiChat
+  /** Without credits or an open model, questions go to the team on this device, which always answers. */
+  const aiAnswers = !!aiChat && chatCanAnswer(aiChat)
+  const creditsSeen = useCallback((credits: Credits) => setAiChat(s => s && { ...s, credits }), [])
   /** Words handed to the AI chat's box. Kept apart from the team chat's own unfinished message. */
   const [aiDraft, setAiDraft] = useState('')
   const draftUsed = useCallback(() => setAiDraft(''), [])
@@ -590,7 +593,7 @@ export default function App({ scope, signedIn, justCreated=false, opening }: { s
   /** Inside a chat this only changes who answers. From anywhere else it opens the AI chat, when there is one. */
   function selectBot(t: Recipient) {
     setMore(false)
-    if (workspace !== 'chat') { setOnDevice(!aiChat); if (aiChat) freshChat() }
+    if (workspace !== 'chat') { setOnDevice(!aiAnswers); if (aiAnswers) freshChat() }
     setTarget(t)
     setWorkspace('chat')
     setOpenId(null)
@@ -626,7 +629,7 @@ export default function App({ scope, signedIn, justCreated=false, opening }: { s
     // Notes stay on this device and the AI never sees them, so a question about them is searched here, for free.
     const written = recipient === 'auto' && wantsNotes(text) ? notes.filter(n => n.title.trim() || linesOf(n.body).length) : []
     if (written.length) { openTeam('auto'); return addNotes(text, searchNotes(text, written)) }
-    const toAi = !!aiChat && !(workspace === 'chat' && onDevice)
+    const toAi = aiAnswers && !(workspace === 'chat' && onDevice)
     selectBot(recipient)
     // Placed in the box, not sent: an AI answer uses credits, so the person presses Send.
     if (toAi) return setAiDraft(text)
@@ -692,7 +695,9 @@ export default function App({ scope, signedIn, justCreated=false, opening }: { s
       </ErrorBoundary>
     </div>}
   </>
-  if (view === 'landing' || (view === 'intelligence' && IntelligenceStudio)) return sites
+  // `sites` must sit in the same place in every return below. Returned bare, React would rebuild it on the way
+  // in and out of Overview, and an unsaved website and its chat would be gone.
+  if (view === 'landing' || (view === 'intelligence' && IntelligenceStudio)) return <>{sites}{null}</>
   if (view === 'how-it-works'||view === 'questions') {
     return (<>
       {sites}
@@ -811,7 +816,7 @@ export default function App({ scope, signedIn, justCreated=false, opening }: { s
           {historyError&&<p role="alert">Conversation history could not be saved on this device.</p>}
           <div className={`workspace-scroll scroll-thin flex min-w-0 flex-1 flex-col lg:min-h-0 lg:overflow-y-auto ${workspace === 'chat' ? 'workspace-chat-scroll' : ''}`}>
             {workspace === 'chat' && ai ? (
-              <Suspense fallback={<ViewSkeleton label="Loading chat…" />}><DriftChat key={chat.id} id={chat.id} project={project} numbers={numbers} ready={kept.ready} status={ai} bots={bots} target={target} scope={scope} draft={aiDraft} onDraftUsed={draftUsed} onTarget={setTarget} showPlugins={plugins} onPluginsShown={pluginsShown} /></Suspense>
+              <Suspense fallback={<ViewSkeleton label="Loading chat…" />}><DriftChat key={chat.id} id={chat.id} project={project} numbers={numbers} ready={kept.ready} status={ai} bots={bots} target={target} scope={scope} draft={aiDraft} onDraftUsed={draftUsed} onCredits={creditsSeen} onTeam={words => { openTeam(target); if (words.trim()) setDraft(d => !d.trim() || d === words ? words : `${d.trimEnd()}\n${words}`) }} onTarget={setTarget} showPlugins={plugins} onPluginsShown={pluginsShown} /></Suspense>
             ) : workspace === 'chat' ? (
               <BotBoardDock bots={bots} log={log} archives={archives} target={target} inputs={inputs} planName={comparing ? `Plan ${active}` : 'your plan'} ask={ask} onAction={reviewAction} onOpenNote={go} onWebsite={openWebsite} />
             ) : openNote ? (

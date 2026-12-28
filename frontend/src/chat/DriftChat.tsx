@@ -47,6 +47,10 @@ export interface DriftChatProps {
   /** Words to start the box with, for example a question asked on the dashboard. */
   draft?: string
   onDraftUsed?: () => void
+  /** The newest credit count, so the rest of the workspace knows when the AI can't answer. */
+  onCredits?: (credits: Credits) => void
+  /** Hands the unsent words to the team that answers on this device, for free. */
+  onTeam?: (words: string) => void
   /** A chat brought back by a refresh says who it was with. */
   onTarget: (target: BotId | 'auto') => void
   /** Asked for from the side panel. */
@@ -54,7 +58,9 @@ export interface DriftChatProps {
   onPluginsShown: () => void
 }
 
-export default function DriftChat({ status, bots, target, scope, id, project, numbers, ready, draft = '', onDraftUsed, onTarget, showPlugins, onPluginsShown }: DriftChatProps) {
+const REFUSALS = ['credits_used_up', 'credits_expired', 'shared_limit', 'personal_daily_limit', 'model_unavailable']
+
+export default function DriftChat({ status, bots, target, scope, id, project, numbers, ready, draft = '', onDraftUsed, onCredits, onTeam, onTarget, showPlugins, onPluginsShown }: DriftChatProps) {
   const name = useAuth().user?.name.trim().split(/\s+/)[0].slice(0, 24)
   const { nameOf } = useTeamLooks()
   const [items, setItems] = useState<Item[]>(() => linesOf(id))
@@ -71,6 +77,8 @@ export default function DriftChat({ status, bots, target, scope, id, project, nu
   const [editing, setEditing] = useState(false)
   const [busy, setBusy] = useState(() => !!runningOf(id))
   const [notice, setNotice] = useState('')
+  /** The last answer was refused for a reason the free team on this device doesn't have. */
+  const [refused, setRefused] = useState(false)
   const [agreed, setAgreed] = useState(() => readConsent(scope))
   const [balance, setBalance] = useState<Credits | null>(() => balances.get(scope) ?? status.credits)
   const [menu, setMenu] = useState(false)
@@ -156,6 +164,7 @@ export default function DriftChat({ status, bots, target, scope, id, project, nu
     if (typeof c?.remaining !== 'number' || typeof c.grant !== 'number') return
     const now: Credits = { grant: c.grant, remaining: c.remaining, used: c.used ?? c.grant - c.remaining, expired: c.expired ?? false, expiresAt: c.expiresAt ?? null, resetsAt: c.resetsAt ?? null }
     balances.set(scope, now)
+    onCredits?.(now)
     if (alive.current) setBalance(now)
   }
 
@@ -181,6 +190,7 @@ export default function DriftChat({ status, bots, target, scope, id, project, nu
     const r: ChatResult = !files ? { ok: false, error: 'files', message: 'This project’s files couldn’t be opened, so nothing was sent. Try again, or refresh the page.' }
       : signal.aborted ? { ok: false, error: 'canceled', message: 'Stopped. Nothing was sent.' } : await askBusinessChat(history, { approved: true, maxCredits: how.most, advisor: target, photo: how.photo, spoken: how.spoken, ...(how.deep ? { model: DEEP, difficulty: 'hard' as const } : how.spoken ? { difficulty: 'easy' as const } : {}) }, signal)
     seen(r.credits)
+    if (alive.current) setRefused(!r.ok && REFUSALS.includes(r.error))
     if (r.ok) {
       const reply = newId()
       setLines(id, [...linesOf(id), { id: reply, from: 'drift', text: r.text, who: r.advisor, role: r.advisorRole, avatar: r.avatar, model: r.modelLabel, cut: r.finishReason === 'length', ...(newest.used.length ? { used: newest.used } : {}), ...(newest.sent[1] ? { numbers: true } : {}) }])
@@ -409,7 +419,7 @@ export default function DriftChat({ status, bots, target, scope, id, project, nu
       </div>
 
       <div className="dchat-foot">
-        {notice && <p className="dchat-notice" role="alert"><span>{notice}</span><button type="button" aria-label="Dismiss" onClick={() => setNotice('')}><X size={16} aria-hidden /></button></p>}
+        {notice && <p className="dchat-notice" role="alert"><span>{notice}{onTeam && (refused || (balance && left < 1)) && <> <button type="button" className="dchat-toteam" onClick={() => onTeam(text)}>Ask the team on this device, free</button></>}</span><button type="button" aria-label="Dismiss" onClick={() => setNotice('')}><X size={16} aria-hidden /></button></p>}
         {!agreed ? (
           <div className="dchat-agree">
             <h3>Before we chat</h3>

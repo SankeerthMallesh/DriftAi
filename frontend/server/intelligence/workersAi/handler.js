@@ -12,6 +12,7 @@ import { builderTurnSchema } from '../../../src/intelligence/site/schema.ts'
 import { normalizeTurnShape, parseBuilderTurn, SCHEMA_GUIDE } from '../../../src/intelligence/site/document.ts'
 import { SITE_SYSTEM_PROMPT } from '../../../src/intelligence/site/prompt.ts'
 import { safeParseJson } from '../../../src/intelligence/json.ts'
+import { jpegSides, PHOTO_LIMITS } from '../chat/media.js'
 import { json } from '../freeChat.js'
 import { googleClientId } from '../../auth/googleIdToken.js'
 import { readLimited, sessionVerifier } from '../../auth/session.js'
@@ -67,6 +68,11 @@ export function validate(body) {
   if (body.repairOf !== undefined && (body.task !== 'site' || !isId(body.repairOf) || body.repairOf === body.requestId)) bad.push('repairOf')
   // A small JPEG, or nothing. `spoken` says the reply will be read aloud, so it stays short.
   if (body.photo !== undefined && (body.task !== 'advisor' || typeof body.photo !== 'string' || body.photo.length > Math.ceil(MAX_PHOTO_BYTES / 3) * 4 + 32 || !PHOTO.test(body.photo))) bad.push('photo')
+  // A huge picture can hide in a small file and cost far more than was set aside for it.
+  else if (body.photo !== undefined) {
+    const sides = jpegSides(PHOTO.exec(body.photo)[1])
+    if (!sides || Math.max(sides.width, sides.height) > PHOTO_LIMITS.maxSide || Math.min(sides.width, sides.height) < 1) bad.push('photo')
+  }
   if (body.spoken !== undefined && (body.task !== 'advisor' || typeof body.spoken !== 'boolean')) bad.push('spoken')
   if (!(Number.isInteger(body.maxCredits) && body.maxCredits >= 0 && body.maxCredits <= 1000)) bad.push('maxCredits')
   if (!Array.isArray(body.messages) || body.messages.length < 1 || body.messages.length > MAX_MESSAGES) bad.push('messages')
