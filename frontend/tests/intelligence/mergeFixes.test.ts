@@ -101,3 +101,7 @@ test('the page still opens in a browser that blocks site data', async () => {
   const real = g.BroadcastChannel; g.BroadcastChannel = Blocked
   try { await import('../../src/chat/history.ts?blocked' as string) } finally { g.window = had; if (had === undefined) delete g.window; g.BroadcastChannel = real }
 })
+
+test('the top menu gives its buttons their full width, so the settings icon never covers a link', () => {
+  assert.match(read('src/landing/landing.css'), /\.site-nav-in\{[^}]*grid-template-columns:minmax\(max-content,1fr\) auto minmax\(max-content,1fr\)/)
+})
