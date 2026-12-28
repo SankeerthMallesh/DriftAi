@@ -1,4 +1,4 @@
-import { CalendarDays, ChartSpline, Check, ChevronRight, Ellipsis, FilePlus2, Folder, FolderOpen, FolderPlus, HelpCircle, Home, LogIn, LogOut, Moon, Pencil, Puzzle, Search, Sparkles, SquarePen, Sun, Trash2, X } from 'lucide-react'
+import { Brain, CalendarDays, ChartSpline, Check, ChevronRight, Ellipsis, FilePlus2, Folder, FolderOpen, FolderPlus, HelpCircle, Home, LogIn, LogOut, Moon, Pencil, Puzzle, Search, Sparkles, SquarePen, Sun, Trash2, X } from 'lucide-react'
 import { Fragment, lazy, Suspense, useState, type ReactNode } from 'react'
 import { useAuth, UserAvatar } from './auth.tsx'
 import BotAvatar from './BotAvatar.tsx'
@@ -12,6 +12,7 @@ import './sidebar.css'
 
 // Loaded when needed, so the chat's styles keep coming after the site's own.
 const ProjectDialog = lazy(() => import('./chat/ProjectDialog.tsx'))
+const AboutDialog = lazy(() => import('./chat/AboutDialog.tsx'))
 const INTELLIGENCE_ENABLED = import.meta.env.VITE_DRIFT_INTELLIGENCE_ENABLED === 'true'
 
 /** Everything the side panel needs for AI chats. Missing when the AI chat isn't available. */
@@ -53,6 +54,7 @@ export default function Sidebar({ notes, openId, onOpen, onNew, onNavigate, ligh
   const [editing, setEditing] = useState<Project | 'new' | null>(null)
   const [naming, setNaming] = useState<{ id: string; title: string } | null>(null)
   const [moving, setMoving] = useState(false)
+  const [about, setAbout] = useState(false)
   const [keep, setKeep] = useState(keeping)
   const [problem, setProblem] = useState('')
   const q = query.trim()
@@ -166,6 +168,7 @@ export default function Sidebar({ notes, openId, onOpen, onNew, onNavigate, ligh
               <button type="button" onClick={() => onNavigate('landing')}><i><Home size={17} aria-hidden /></i><span>Overview</span></button>
               <button type="button" onClick={() => onNavigate('how-it-works')}><i><HelpCircle size={17} aria-hidden /></i><span>How it works</span></button>
               {chat && <>
+                <button type="button" onClick={() => { close(); setAbout(true) }}><i><Brain size={17} aria-hidden /></i><span>What Drift remembers</span></button>
                 <button type="button" role="switch" aria-checked={keep} onClick={() => { setKeeping(!keep); setKeep(!keep) }}><i><Check size={17} aria-hidden style={{ opacity: keep ? 1 : 0 }} /></i><span>Save my chats<small>{keep ? 'Latest 100, in this browser only, even after you sign out' : 'New messages aren’t saved'}</small></span></button>
                 {chats.length > 0 && <button type="button" className="dmenu-bad" onClick={() => { close(); if (window.confirm('Delete all your past chats on this device? Projects are kept. This can’t be undone.')) void attempt(deleteAllChats(chat.scope), () => chat.onDeleted(null)) }}><i><Trash2 size={16} aria-hidden /></i><span>Delete all chats</span></button>}
               </>}
@@ -176,6 +179,7 @@ export default function Sidebar({ notes, openId, onOpen, onNew, onNavigate, ligh
           <button type="button" className="dside-new" onClick={() => chat ? chat.onNew(null) : onChat()}><SquarePen size={17} aria-hidden />New chat</button>
         </div>
       </aside>
+      {about && chat && <Suspense fallback={null}><AboutDialog scope={chat.scope} onClose={() => setAbout(false)} /></Suspense>}
       {editing && chat && <Suspense fallback={null}><ProjectDialog scope={chat.scope} project={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={p => { const isNew = editing === 'new'; setEditing(null); setExpanded(e => ({ ...e, [p.id]: true })); if (isNew) chat.onNew(p.id) }} /></Suspense>}
     </>
   )

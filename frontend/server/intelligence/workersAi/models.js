@@ -99,6 +99,8 @@ export function creditPrice(alias, task, difficulty, photo = false) {
 export const outputCap = (alias, task, difficulty) => PROFILE[task][difficulty].cap + (MODELS[alias].reasoning ? PROFILE[task][difficulty].think : 0)
 
 const HARD_WORDS = /\b(compare|trade-?offs?|scenario|forecast|projection|strateg\w+|prioriti[sz]e|negotiat\w+|business plan|pros and cons|step[- ]by[- ]step|what if|worst case|lease|loan|expand\w*|second (?:shop|store|location))\b/gi
+/** Everyday words for a real decision. These deserve the stronger model, not the quick one. */
+const DECISION = /\b(?:should (?:i|we)|(?:is|would) it (?:be )?worth|can (?:i|we) afford|what happens if|how (?:can|do|could|should) (?:i|we) (?:raise|increase|grow|improve|cut|lower|reduce|boost|price|make more))\b/i
 const HARD_SITE = /\b(rebuild|start over|from scratch|redesign|restructure|calculator|pricing table)\b/i
 
 /** Rule-based difficulty, so choosing a model never costs a model call. */
@@ -114,7 +116,7 @@ export function classify(task, text, { hasSite = false, advisor = null } = {}) {
   const questions = (t.match(/\?/g) ?? []).length
   if (signals >= 2 || t.length > 700 || questions >= 3 || (signals >= 1 && numbers >= 3)) return 'hard'
   // The Virtual CFO weighs several areas at once, so it never gets the short treatment.
-  if (signals || t.length > 160 || numbers >= 3 || questions === 2 || advisor === 'cfo_bot') return 'medium'
+  if (signals || DECISION.test(t) || t.length > 160 || numbers >= 3 || questions === 2 || advisor === 'cfo_bot') return 'medium'
   return 'easy'
 }
 

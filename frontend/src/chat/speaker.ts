@@ -10,6 +10,10 @@ export function forVoice(text: string): string {
   return text
     .replace(/https?:\/\/\S+/g, 'a link')
     .replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}\u200d\ufe0f\u20e3]/gu, '')
+    .replace(/^[ \t|:-]*-[ \t|:-]*\n?$/gm, '')
+    .replace(/^[ \t]*[-•][ \t]+/gm, '')
+    .replace(/^[ \t]*\|[ \t]*|[ \t]*\|[ \t]*$/gm, '')
+    .replace(/[ \t]*\|[ \t]*/g, ', ')
     .replace(/[*_`#>]+/g, '')
     .replace(/[ \t]+/g, ' ')
     .trim()

@@ -96,6 +96,29 @@ describe('how Drift sounds', () => {
   })
 })
 
+describe('what the AI is told', () => {
+  test('today’s date and how to use the background', async () => {
+    const w = world()
+    await askBusinessChat(say('When is the next bank holiday?'), { approved: true, maxCredits: 5 }, undefined, w.net)
+    const system = w.calls[0].input.messages[0].content
+    assert.match(system, /Today is \w+, \d+ \w+ 20\d\d/)
+    assert.match(system, /already checked/)
+  })
+  test('real decisions go to the stronger model, small talk doesn’t', async () => {
+    const w = world()
+    await askBusinessChat(say('How can I raise my profit?'), { approved: true, maxCredits: 5 }, undefined, w.net)
+    assert.equal(w.calls[0].id, MODELS['gpt-oss-120b'].id)
+  })
+  test('Deep think still fits one person’s day with the largest message the chat sends', async () => {
+    const w = world()
+    const price = (await fetchAiStatus(w.net)).models.find(m => m.id === 'qwen3.8-27b')!.credits.advisor.hard
+    for (const advisor of ['auto', 'finance_bot'] as const) {
+      const r = await askBusinessChat(say('x'.repeat(9000)), { approved: true, maxCredits: price, model: 'qwen3.8-27b', difficulty: 'hard', advisor }, undefined, world().net)
+      assert.ok(r.ok, JSON.stringify(r))
+    }
+  })
+})
+
 describe('photos', () => {
   test('go only to a model that can see, on the last message', async () => {
     const w = world()

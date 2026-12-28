@@ -20,6 +20,10 @@ export interface Item {
   cut?: boolean
   /** Project files the answer had parts of. */
   used?: string[]
+  /** The answer had the owner's Workspace numbers. */
+  numbers?: boolean
+  /** Lines this one took the place of, after "Try again" or an edit. */
+  replaces?: string[]
 }
 export interface Chat { id: string; scope: string; target: BotId | 'auto'; title: string; items: Item[]; at: number; project?: string }
 /** One line in the list, with the words that search looks through. */
@@ -46,7 +50,9 @@ export const titleOf = (items: Item[]) => {
 export function merge(old: Chat | undefined, next: Omit<Chat, 'title'>): Chat {
   if (!old || old.scope !== next.scope) return { ...next, title: titleOf(next.items) }
   const have = new Set(old.items.map(i => i.id))
-  return { ...old, target: next.target, at: next.at, items: [...old.items, ...next.items.filter(i => !have.has(i.id))].slice(-MAX_ITEMS) }
+  const all = [...old.items, ...next.items.filter(i => !have.has(i.id))]
+  const gone = new Set(all.flatMap(i => i.replaces ?? []))
+  return { ...old, target: next.target, at: next.at, items: all.filter(i => !gone.has(i.id)).slice(-MAX_ITEMS) }
 }
 
 export const matches = (c: ChatLine, search: string) => {

@@ -1,7 +1,11 @@
 /** Saved chats: the rules. The database itself is checked in a real browser. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { pick, withFile, withProject } from '../../src/chat/attach.ts'
+import { earlier, MAX_DEEP_MESSAGE, pick, recentLines, withFile, withProject } from '../../src/chat/attach.ts'
+import { changesIn, numbersText, smallTalk } from '../../src/chat/numbers.ts'
+import { blocks, MARK } from '../../src/chat/markdown.ts'
+import { forVoice } from '../../src/chat/speaker.ts'
+import { simulate, TEMPLATES } from '../../src/fallbackEngine.ts'
 import { matches, merge, titleOf, when, type Item } from '../../src/chat/history.ts'
 
 const you = (id: string, text: string, more = {}): Item => ({ id, from: 'you', text, ...more })
@@ -73,4 +77,62 @@ test('twenty large files with accents stay inside the server’s limit', () => {
   const got = withProject(withFile('Quel café ?', { name: 'big.txt', text: long('café', 2000), cut: false }), true, { name: 'é'.repeat(60), about: 'é'.repeat(1500) }, files)
   assert.ok(bytes(got.content) <= 15_500, String(bytes(got.content)))
   assert.ok(pick(files.map(f => f.text), 'crème', 6000).reduce((n, x) => n + bytes(x?.text ?? ''), 0) <= 6000)
+})
+test('trying again or editing takes the old pair out of the saved chat, in every tab', () => {
+  const old = merge(undefined, next([you('1', 'one'), you('2', 'two'), { id: '3', from: 'drift', text: 'old' }]))
+  const now = merge(old, next([you('1', 'one'), you('4', 'two!', { replaces: ['2', '3'] }), { id: '5', from: 'drift', text: 'new' }]))
+  assert.deepEqual(now.items.map(i => i.id), ['1', '4', '5'])
+  assert.deepEqual(merge(now, next([you('2', 'two'), { id: '3', from: 'drift', text: 'old' }, you('6', 'x')])).items.map(i => i.id), ['1', '4', '5', '6'])
+})
+const shop = { ...TEMPLATES[0].inputs, avg_price: 10, baseline_price: 10, unit_cost: 4, baseline_daily_demand: 100 }
+test('changes in a question are worked out by the calculator, for the right number', () => {
+  const c = (q: string) => changesIn(q, shop).map(x => [x.key, x.to])
+  assert.deepEqual(c('What if I raise prices 10%?'), [['avg_price', 11]])
+  assert.deepEqual(c('should we do 20% off?'), [['avg_price', 8]])
+  assert.deepEqual(c('What happens if sales drop 20%?'), [['baseline_daily_demand', 80]])
+  assert.deepEqual(c('my rent goes up 5% and I cut prices by 5%'), [['monthly_rent', 3780], ['avg_price', 9.5]])
+  assert.deepEqual(c('What happens if my costs go up 10%?'), [['unit_cost', 4.4]])
+  assert.deepEqual(c('Could I charge $12?'), [['avg_price', 12]])
+  assert.deepEqual(c('rent is going to $4,000'), [['monthly_rent', 4000]])
+  assert.deepEqual(c('I have 10% battery'), [])
+  assert.deepEqual(c('How do I get more customers?'), [])
+  assert.deepEqual(c('cut prices 100%'), [])
+})
+test('the AI gets the same figures the Workspace shows, and nothing for small talk', () => {
+  const plans = [{ label: 'Current plan', inputs: shop, sim: simulate(shop) }]
+  const s = numbersText({ business: 'Crumb', type: 'cafe', plans }, 'What if I raise prices 10%?')
+  const after = simulate({ ...shop, avg_price: 11 })
+  assert.match(s, /price \$10\.00; cost per sale \$4\.00/)
+  assert.ok(s.includes(`price were $11.00 (10% higher): about ${after.demand} sales`), s)
+  assert.match(s, /estimates, not records/)
+  assert.doesNotMatch(s, /example numbers/)
+  assert.match(numbersText({ business: 'x', type: 'cafe', plans: [{ label: 'Current plan', inputs: TEMPLATES[0].inputs, sim: simulate(TEMPLATES[0].inputs) }] }, 'hey'), /example numbers/)
+  assert.ok(bytes(s) < 1800, String(bytes(s)))
+  for (const x of ['Hi', 'hey there!', 'Thank you so much 😊', 'good morning']) assert.ok(smallTalk(x), x)
+  for (const x of ['Hi, how do I grow?', 'why?', 'ok do it for rent']) assert.ok(!smallTalk(x), x)
+})
+test('a long chat still brings back what was said at the start', () => {
+  const lines = [{ role: 'user', content: 'My oven supplier is called Brenner' }, ...Array.from({ length: 30 }, (_, i) => ({ role: i % 2 ? 'user' : 'assistant', content: `chat about topic ${i} `.repeat(10) }))]
+  const got = earlier(lines, 'who is my oven supplier?')
+  assert.match(got, /Owner: My oven supplier is called Brenner/)
+  assert.ok(bytes(got) < 1500)
+  assert.equal(earlier([], 'x'), '')
+  assert.equal(recentLines(lines.slice(0, 30).concat({ role: 'user', content: 'x' }))[0].role, 'user')
+})
+test('notes go in front only while they fit', () => {
+  const got = withProject('Q?', false, null, [], 'Q?', ['me', '', 'x'.repeat(20_000)])
+  assert.deepEqual(got.sent, [true, false, false])
+  assert.equal(got.content, 'me\n\nQuestion:\nQ?')
+  const deep = withProject(withFile('Compare', { name: 'big.txt', text: long('big', 2000), cut: false }, MAX_DEEP_MESSAGE), true, { name: 'S', about: 'y'.repeat(1500) }, [{ name: 'a.txt', text: long('a', 500), cut: false }], 'Compare', ['z'.repeat(800), 'n'.repeat(1500)], MAX_DEEP_MESSAGE)
+  assert.ok(bytes(deep.content) <= MAX_DEEP_MESSAGE, String(bytes(deep.content)))
+})
+test('formatting is read as lists, tables and bold, and a sum stays a sum', () => {
+  const b = blocks('Hi **there**\n\n1. One\n2. Two\n   - Deep\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n## Next\n```\n<b>x</b>\n```\nBye')
+  assert.deepEqual(b.map(x => x.kind), ['p', 'list', 'table', 'h', 'code', 'p'])
+  assert.deepEqual(b[1], { kind: 'list', ordered: true, start: 1, items: [{ text: 'One', deep: false }, { text: 'Two', deep: false }, { text: 'Deep', deep: true }] })
+  assert.deepEqual(b[2], { kind: 'table', head: ['A', 'B'], rows: [['1', '2']] })
+  assert.equal([...'5 * 3 * 2 = 30, or 5*3*2'.matchAll(MARK)].length, 0)
+  assert.equal([...'keep **$6.00** and *maybe* more'.matchAll(MARK)].length, 2)
+  assert.deepEqual(blocks('-5 is cold'), [{ kind: 'p', text: '-5 is cold' }])
+  assert.equal(forVoice('| A | B |\n|---|---|\n| 1 | 2 |\n- **Go**'), 'A, B\n\n1, 2\nGo')
 })

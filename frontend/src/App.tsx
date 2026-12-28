@@ -26,6 +26,7 @@ import Sidebar from './Sidebar.tsx'
 import AdvisorPicker from './chat/AdvisorPicker.tsx'
 import { keeping, type ChatLine as PastChat } from './chat/history.ts'
 import { begin, forget, lastOpen, linesOf as chatLines, setLastOpen } from './chat/open.ts'
+import { filled, type Numbers } from './chat/numbers.ts'
 import { useHistory } from './chat/useHistory.ts'
 import SimulationChart from './SimulationChart.tsx'
 import type {
@@ -233,6 +234,10 @@ export default function App({ scope, signedIn, justCreated=false }: { scope: str
   const { plans, type, comparing } = doc, active = comparing ? doc.active : 'A'
   const inputs = plans[active], sim = results[active]
   const business = doc.name.trim() || 'My business'
+  const numbers = useMemo<Numbers | null>(() => {
+    const list = (comparing ? ['A', 'B'] as const : ['A'] as const).filter(k => filled(plans[k])).map(k => ({ label: comparing ? `Plan ${k}` : 'Current plan', inputs: plans[k], sim: results[k] }))
+    return list.length ? { business, type, plans: list } : null
+  }, [plans, results, comparing, business, type])
 
   useEffect(() => {
     void api.getTemplates().then(setTemplates)
@@ -660,7 +665,7 @@ export default function App({ scope, signedIn, justCreated=false }: { scope: str
           {historyError&&<p role="alert">Conversation history could not be saved on this device.</p>}
           <div className={`workspace-scroll scroll-thin flex min-w-0 flex-1 flex-col lg:min-h-0 lg:overflow-y-auto ${workspace === 'chat' ? 'workspace-chat-scroll' : ''}`}>
             {workspace === 'chat' && aiChat ? (
-              <Suspense fallback={<ViewSkeleton label="Loading chat…" />}><DriftChat key={chat.id} id={chat.id} project={project} ready={kept.ready} status={aiChat} bots={bots} target={target} scope={scope} draft={draft} onDraftUsed={draftUsed} onTarget={setTarget} showPlugins={plugins} onPluginsShown={pluginsShown} /></Suspense>
+              <Suspense fallback={<ViewSkeleton label="Loading chat…" />}><DriftChat key={chat.id} id={chat.id} project={project} numbers={numbers} ready={kept.ready} status={aiChat} bots={bots} target={target} scope={scope} draft={draft} onDraftUsed={draftUsed} onTarget={setTarget} showPlugins={plugins} onPluginsShown={pluginsShown} /></Suspense>
             ) : workspace === 'chat' ? (
               <BotBoardDock key={target} bots={bots} log={log} waiting={waiting} target={target} inputs={inputs} planName={comparing ? `Plan ${active}` : 'your plan'} ask={t => void ask(t)} onAction={reviewAction} onOpenNote={go} status={LINK_TEXT[link]} />
             ) : openNote ? (

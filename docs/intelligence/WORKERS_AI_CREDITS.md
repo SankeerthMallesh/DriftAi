@@ -174,6 +174,15 @@ turns recordings into text. New optional POST fields: `photo` (a JPEG data URL, 
 - A project holds up to 20 files. Only their words are kept, in the `files` store, so photos, scans and
   recordings are turned away. Each message carries up to 6,000 bytes of them, chosen by `pick()` from the
   words in the question and the one before it. `used` on an answer lists the files that parts were sent from.
+- The newest message also carries, when they fit: what the owner asked Drift to remember (`about.ts`), their
+  Workspace numbers (`numbers.ts`), and matching parts of older lines (`earlier()`). `numbers.ts` works out
+  changes named in the question ("raise prices 10%") with Drift's own calculator, so the AI doesn't do the sum.
+  Small talk carries no numbers, and "My numbers" under the box switches them off. The server adds the date.
+- `MAX_DEEP_MESSAGE` keeps Deep think inside one person's daily neurons; a larger message would be refused.
+- "How can I raise…", "should I…" and similar questions are medium, not easy, so the stronger model answers.
+- "Try again" and editing replace the last pair (`replaces`) and are charged as a new answer.
+- `markdown.ts` reads simple formatting and `Rich.tsx` shows it as text only: no links, images or HTML.
+- Answers arrive whole, not word by word. Streaming needs checking against the real models first.
 - PDFs use `pdfjs-dist` (Apache 2.0), loaded only when needed. `vite.config.ts` copies its letter tables
   and picture decoders to `dist/pdf/`.
 

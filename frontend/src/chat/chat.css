@@ -137,3 +137,16 @@
 .dproj-files li button{display:grid;place-items:center;flex:none;width:44px;height:44px}
 .dplug .dproj-add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin:8px 0;border:1px dashed var(--rail);border-radius:12px;font-size:14px}
 .dplug button:disabled{opacity:.45;cursor:default}
+.dchat-rich{font-size:15.5px;line-height:1.62;margin-top:6px;overflow-wrap:anywhere}
+.dchat-rich>*+*{margin-top:10px}.dchat-rich p,.dchat-rich li{white-space:pre-wrap}.dchat-rich h3{font-size:16.5px;font-weight:650}.dchat-rich strong{font-weight:650}
+.dchat-rich ul,.dchat-rich ol{padding-left:22px;display:grid;gap:5px}.dchat-rich ul{list-style:disc}.dchat-rich ol{list-style:decimal}.dchat-rich li::marker{color:var(--soft)}
+.dchat-rich li[data-deep]{margin-left:18px;list-style:circle}
+.dchat-rich code{font-size:.92em;padding:1px 5px;border-radius:6px;background:var(--raised)}
+.dchat-rich pre{overflow-x:auto;padding:12px 14px;border-radius:12px;background:var(--raised);font-size:13.5px}.dchat-rich pre code{padding:0;background:none;overflow-wrap:normal}
+.dchat-table{overflow-x:auto;border:1px solid var(--line);border-radius:12px}.dchat-table table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.45}
+.dchat-table th,.dchat-table td{min-width:84px;padding:8px 12px;text-align:left;vertical-align:top;overflow-wrap:normal}.dchat-table th{font-weight:600;background:var(--raised)}.dchat-table tr+tr td{border-top:1px solid var(--line)}
+.dchat-starters{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:620px;margin:20px auto 0}
+.dchat-starters button,.dchat .dchat-more{min-height:42px;padding:8px 15px;border:1px solid var(--line);border-radius:21px;font-size:14px;color:var(--ink)}
+.dchat .dchat-more{margin-top:8px}
+.dchat-cost button{display:inline;min-height:0;padding:4px 2px;color:inherit;font-size:inherit;text-decoration:underline;text-underline-offset:3px}
+@media(hover:hover) and (pointer:fine){.dchat-starters button:hover,.dchat .dchat-more:hover{background:var(--raised)}}

@@ -260,7 +260,7 @@ async function answer(body, userId, env, d) {
   if (!models.length && photo && body.model !== 'auto' && !MODELS[body.model].vision) return json(409, { ok: false, error: 'photo_not_supported', message: `${MODELS[body.model].label} can’t look at photos. Pick “Auto” to send one. Nothing was sent or used.` })
   if (!models.length) return json(503, { ok: false, error: 'model_unavailable', message: body.model === 'auto' ? `No free model is available right now. ${NOT_AI_OPTION}` : `${MODELS[body.model].label} isn’t available today. Pick another model or “Auto”.` })
 
-  const system = task === 'site' ? `${SITE_SYSTEM_PROMPT}\n\n${SCHEMA_GUIDE}` : advisorPrompt(chosen.advisor, difficulty, { spoken: body.spoken === true, photo })
+  const system = task === 'site' ? `${SITE_SYSTEM_PROMPT}\n\n${SCHEMA_GUIDE}` : advisorPrompt(chosen.advisor, difficulty, { spoken: body.spoken === true, photo, today: dayInWords(d.now()) })
   const messages = [{ role: 'system', content: system }, ...body.messages.map(m => ({ role: m.role, content: m.advisor ? `[${profileOf(m.advisor).role}] ${m.content}` : m.content }))]
   const schema = task === 'site' ? builderTurnSchema(body.hasSite) : null
   // About three bytes per token, to keep the prompt and answer inside the model's window.
@@ -298,6 +298,8 @@ async function answer(body, userId, env, d) {
   const speaker = chosen && out.done ? { advisor: chosen.advisor, advisorRole: profileOf(chosen.advisor).role, avatar: chosen.advisor === TEAM ? TEAM_ASSISTANT.avatar : chosen.advisor, chosenBy: chosen.why } : {}
   return json(out.status, { ...out.reply, ...speaker, requestId: body.requestId, difficulty, credits: { price, charged, ...(balance ?? {}) } })
 }
+
+const dayInWords = t => t.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 
 /** Puts the photo on the last message, in the shape both photo models document. */
 function withPhoto(messages, url) {
