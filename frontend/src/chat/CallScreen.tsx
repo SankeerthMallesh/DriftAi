@@ -4,7 +4,7 @@ import BotAvatar from '../BotAvatar.tsx'
 import type { Bot } from '../types.ts'
 import { transcribeSpeech, type ChatResult, type Credits } from '../intelligence/workersAi.ts'
 import { micProblem, record, type Recording } from './recorder.ts'
-import type { Speaker } from './speaker.ts'
+import { forVoice, type Speaker } from './speaker.ts'
 
 type Phase = 'connecting' | 'listening' | 'thinking' | 'speaking' | 'muted' | 'stopped'
 const LABEL: Record<Phase, string> = { connecting: 'Connecting…', listening: 'I’m listening', thinking: 'Thinking…', speaking: 'Speaking', muted: 'Muted', stopped: 'Paused' }
@@ -85,7 +85,7 @@ export default function CallScreen({ bot, title, speaker, voice, answerCredits, 
         const reply = await latest.current.answer(heard.text, stop.signal)
         if (over()) return
         if (!reply.ok) { setPhase('stopped'); setProblem(reply.message); return }
-        setSaid(reply.text)
+        setSaid(forVoice(reply.text))
         await speak(reply.text)
       }
     }

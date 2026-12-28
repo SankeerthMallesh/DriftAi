@@ -3,15 +3,13 @@
   <head>
     <meta charset="utf-8">
     <title>Drift chat demo</title>
-    <meta name="claude:search" content="A private demo of the Drift app for small-business owners. Chat with a team of eight advisors about prices, staff and marketing, attach photos and files, keep chats in projects, and try business numbers in a planner. Dark, chat-style interface with a side panel, similar to other AI chat apps.">
+    <meta name="claude:search" content="A private demo of the Drift app for small-business owners. Chat with a team of eight advisors about prices, staff and marketing, talk by voice, attach photos and files, keep chats in projects, and try business numbers in a planner. Dark, chat-style interface with a side panel, similar to other AI chat apps.">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <style>
       html { color-scheme: dark; }
       html[data-theme="light"] { color-scheme: light; }
-      /* These need Drift's own server. */
-      .dchat-row button[aria-label="Speak instead of typing"], .dchat-row button[aria-label="Start a voice call"] { display: none !important; }
-      #demo-say { position: fixed; z-index: 2147483647; left: 50%; bottom: 24px; translate: -50% 0; width: max-content; max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 14px; background: #f4f6fb; color: #10162a; font: 500 15px/1.4 system-ui, sans-serif; box-shadow: 0 8px 30px #0008; }
-      #demo-say:popover-open { inset: auto auto 24px 50%; margin: 0; border: 0; }
+      #demo-say { position: fixed; z-index: 2147483647; left: 50%; top: 72px; translate: -50% 0; width: max-content; max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 14px; background: #f4f6fb; color: #10162a; font: 500 15px/1.4 system-ui, sans-serif; box-shadow: 0 8px 30px #0008; }
+      #demo-say:popover-open { inset: 72px auto auto 50%; margin: 0; border: 0; }
     </style>
   </head>
   <body>

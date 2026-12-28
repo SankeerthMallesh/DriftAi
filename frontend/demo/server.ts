@@ -3,9 +3,10 @@ import { ADVISORS, advisorPrompt, profileOf, TEAM_ASSISTANT } from '../server/in
 import { classify } from '../server/intelligence/workersAi/models.js'
 import { chooseAdvisor } from '../server/intelligence/workersAi/team.js'
 import { TEMPLATES } from '../src/fallbackEngine.ts'
+import { checkMic, micProblem } from './recorder.ts'
 
 interface Turn { role: 'user' | 'assistant'; content: string }
-type Sample = (input: Turn[], o: { cache: false; signal?: AbortSignal; modelTier: 'default' | 'complex'; images?: Blob[] }) => Promise<{ text: string; truncated: boolean }>
+type Sample = (input: Turn[], o: { cache: false; signal?: AbortSignal; modelTier: 'default' | 'complex'; effort?: 'low'; images?: Blob[] }) => Promise<{ text: string; truncated: boolean }>
 interface Body { advisor: string; model: string; difficulty: string; photo?: string; spoken?: boolean; messages: (Turn & { advisor?: string })[] }
 const claude = () => (window as unknown as { claude?: { use(name: 'sample'): Promise<Sample | null> } }).claude
 
@@ -14,7 +15,7 @@ const no = (error: string, message: string) => json(503, { ok: false, error, mes
 const each = { easy: 1, medium: 1, hard: 1 }
 const auto = { usual: 1, most: 1 }
 const STATUS = {
-  ok: true, ready: true, signedIn: true, shortReply: 1, trial: null, credits: null, shared: { state: 'ok', resetsAt: '' }, voice: null, photoCredits: each,
+  ok: true, ready: true, signedIn: true, shortReply: 1, trial: null, credits: null, shared: { state: 'ok', resetsAt: '' }, voice: { maxSeconds: 60, secondsPerCredit: 60, credits: 1 }, photoCredits: each,
   advisors: [['team', TEAM_ASSISTANT] as const, ...Object.entries(ADVISORS)].map(([id, a]) => ({ id, role: a.role, covers: a.covers, avatar: id === 'team' ? TEAM_ASSISTANT.avatar : id })),
   models: [{ id: 'qwen3.8-27b', label: 'Deep think', note: '', available: true, credits: { advisor: each, site: {} } }],
   autoCredits: { advisor: { easy: auto, medium: auto, hard: auto }, site: { easy: null, medium: null, hard: null } },
@@ -36,7 +37,7 @@ async function answer(b: Body, signal?: AbortSignal | null) {
   const chosen = chooseAdvisor(b.advisor, wording, previous)
   const difficulty = b.difficulty === 'auto' ? classify('advisor', wording, { advisor: chosen.advisor }) : b.difficulty
   const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
-  const rules = advisorPrompt(chosen.advisor, difficulty, { photo: b.photo !== undefined, today })
+  const rules = advisorPrompt(chosen.advisor, difficulty, { photo: b.photo !== undefined, spoken: b.spoken === true, today })
   const sample = await claude()?.use('sample')
   if (!sample) return no('not_configured', 'The demo can only answer when it’s open inside Claude. Open its link while signed in to Claude.')
   try {
@@ -44,7 +45,7 @@ async function answer(b: Body, signal?: AbortSignal | null) {
     const r = await sample([
       { role: 'user', content: `${rules}\n\nThe owner’s chat with you starts below. Reply only to their newest message, as this advisor.` },
       ...b.messages.map(m => ({ role: m.role, content: m.advisor ? `[${profileOf(m.advisor).role}] ${m.content}` : m.content })),
-    ], { cache: false, modelTier: b.model === 'auto' ? 'default' : 'complex', ...(signal ? { signal } : {}), ...(images ? { images } : {}) })
+    ], { cache: false, modelTier: b.model === 'auto' ? 'default' : 'complex', ...(b.spoken ? { effort: 'low' as const } : {}), ...(signal ? { signal } : {}), ...(images ? { images } : {}) })
     const role = profileOf(chosen.advisor).role
     return json(200, { ok: true, text: r.text.replace(`[${role}] `, ''), finishReason: r.truncated ? 'length' : 'stop', modelLabel: 'Claude (demo)', switchedFrom: null, advisor: chosen.advisor, advisorRole: role, avatar: chosen.advisor === 'team' ? TEAM_ASSISTANT.avatar : chosen.advisor, chosenBy: chosen.why, credits: {} })
   } catch (e) {
@@ -66,7 +67,21 @@ window.fetch = async (input, init) => {
     return json(200, { verified: true, user: { id: 'demo', name: 'Guest', email: 'Private demo' } })
   }
   if (path === '/api/intelligence/ai') return method === 'GET' ? json(200, STATUS) : answer(JSON.parse(String(init?.body)) as Body, init?.signal)
+  // The demo's recorder already has the words. See recorder.ts.
+  if (path === '/api/intelligence/transcribe') return json(200, JSON.parse(await (init!.body as Blob).text()))
   return json(503, { ok: false, error: 'not_configured' })
+}
+
+function say(text: string) {
+  document.getElementById('demo-say')?.remove()
+  const el = Object.assign(document.createElement('div'), { id: 'demo-say', textContent: text })
+  el.setAttribute('role', 'alert')
+  el.setAttribute('popover', 'manual')
+  el.onclick = () => el.remove()
+  document.body.append(el)
+  // Above an open dialog too.
+  el.showPopover?.()
+  setTimeout(() => el.remove(), 4000 + text.length * 50)
 }
 
 // Claude's page frame ignores confirm(), so a second tap confirms instead.
@@ -74,16 +89,33 @@ let asked = '', until = 0
 window.confirm = message => {
   if (asked === message && Date.now() < until) { asked = ''; return true }
   asked = message ?? ''; until = Date.now() + 8000
-  document.getElementById('demo-say')?.remove()
-  const say = Object.assign(document.createElement('div'), { id: 'demo-say', textContent: `${asked.replace(/ This can’t be undone\.$/, '')} Do it again to confirm.` })
-  say.setAttribute('role', 'alert')
-  say.setAttribute('popover', 'manual')
-  document.body.append(say)
-  // Above an open dialog too.
-  say.showPopover?.()
-  setTimeout(() => say.remove(), 8000)
+  say(`${asked.replace(/ This can’t be undone\.$/, '')} Do it again to confirm.`)
   return false
 }
+
+// The first tap on the microphone or on a call asks to use it. Claude may reload the page after "Allow".
+const ASKED = 'demo-mic-asked'
+let mic: 'new' | 'asking' | 'ready' = 'new'
+addEventListener('click', e => {
+  const button = (e.target as Element).closest?.<HTMLButtonElement>('button[aria-label="Speak instead of typing"], button[aria-label="Start a voice call"]')
+  if (!button || button.disabled || mic === 'ready') return
+  e.stopPropagation(); e.preventDefault()
+  if (mic === 'asking') return
+  mic = 'asking'
+  const from = Date.now()
+  try { sessionStorage.setItem(ASKED, String(from)) } catch { /* only the hint after a reload is lost */ }
+  checkMic().then(() => {
+    mic = 'ready'
+    // A phone only speaks soon after a tap, so after a long question it needs a new one.
+    if (Date.now() - from < 1500 && button.isConnected) button.click()
+    else say('The microphone is ready. Tap again to start.')
+  }, why => { mic = 'new'; say(micProblem(why)) })
+}, true)
+try {
+  if (Date.now() - Number(sessionStorage.getItem(ASKED)) < 60_000) setTimeout(() => say('If you allowed the microphone, tap it again to start.'), 1200)
+  sessionStorage.removeItem(ASKED)
+} catch { /* no hint */ }
+
 // Without this the Camera button opens a live preview the frame refuses. The phone's own camera works.
 try { Object.defineProperty(navigator, 'mediaDevices', { value: undefined, configurable: true }) } catch { /* the app says it can't */ }
 

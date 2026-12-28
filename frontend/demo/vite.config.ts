@@ -1,5 +1,6 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
+import { join } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 
 /** Words that would be untrue in the demo, and one build setting. A line that isn't found stops the build. */
@@ -9,11 +10,13 @@ const SWAPS: Record<string, [string | RegExp, string][]> = {
   'src/App.tsx': [["useState<'dashboard' | 'chat'>('dashboard')", "useState<'dashboard' | 'chat'>('chat')"]],
   'src/chat/DriftChat.tsx': [
     ['useAuth().user?.name.trim()', "''"],
-    [/What you send here \(messages.*?There is nothing to buy\./, 'This is a private demo. What you send here goes to Claude to be answered, through your own Claude account, and counts towards your Claude usage. Claude will ask you to allow it. On the real site, Drift’s own AI answers instead, so its answers will be different.'],
+    [/What you send here \(messages.*?There is nothing to buy\./, 'This is a private demo. What you send here goes to Claude to be answered, through your own Claude account, and counts towards your Claude usage. Claude will ask you to allow it. On the real site, Drift’s own AI answers instead, so its answers will be different. If you use the microphone, your browser turns your voice into text, and may use its maker’s speech service (such as Google’s or Apple’s) to do it.'],
+    ['voiceSeconds: status.voice?.maxSeconds ?? 0', 'voiceSeconds: 0'],
     [/Up to \{plural\(most\)\} a message\{balance \? [^}]*\{left\} left` : ''\}/, 'Demo answers come from Claude'],
     [', ${plural(deepModel.credits.advisor.hard)} each', ''],
     [', up to ${plural(mostFor(!!items[lastYou].photo) ?? 0)}', ''],
   ],
+  'src/chat/CallScreen.tsx': [[/About \{perTurn\} credits.*?(?=<\/p>)/, 'Demo answers come from Claude'], ['const perTurn = answerCredits + 1', 'void [answerCredits, left]']],
   'src/chat/AboutDialog.tsx': [['Cloudflare’s AI', 'Claude']],
   'src/chat/ProjectDialog.tsx': [['Cloudflare’s AI', 'Claude']],
 }
@@ -21,6 +24,7 @@ const words = (): Plugin => {
   const left = new Set(Object.keys(SWAPS))
   return {
     name: 'demo-words', enforce: 'pre',
+    resolveId(source, from) { if (/^\.\.?\/recorder\.ts$/.test(source) && from?.includes('/src/chat/')) return join(import.meta.dirname, 'recorder.ts') },
     transform(code, id) {
       const file = Object.keys(SWAPS).find(f => id.split('?')[0].endsWith(`/${f}`))
       if (!file) return
