@@ -8,7 +8,7 @@
 .access header button:first-child{font-size:25px;letter-spacing:-1.1px;font-weight:670;gap:3px}
 .access header button+button{width:44px;justify-content:center}
 .access-form{width:min(384px,100%);margin:0 auto 6vh;font-size:15px;line-height:1.5}
-.access-form h1{font-size:clamp(32px,3.4vw,42px);font-weight:560;line-height:1.1;letter-spacing:-.045em;outline:none}
+.access-form h1{font-size:clamp(32px,3.4vw,42px);font-weight:600;line-height:1.05;letter-spacing:-.03em;outline:none}
 .access-form p{color:var(--soft);margin:14px 0 28px;font-size:16px}
 .access-form p[role=alert]{color:var(--bad)}
 .google-slot{min-height:61px}

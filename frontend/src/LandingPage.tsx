@@ -1,5 +1,5 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowRight, Check, Hand, Menu, MessageCircle, Moon, Pause, Play, Plus, Sun, X, Ban } from 'lucide-react'
+import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { ArrowRight, Menu, Moon, MessageCircle, Pause, Play, Plus, Sun, X } from 'lucide-react'
 import TemplateStudio from './TemplateStudio'
 import { Transit } from './Sky'
 import DriftLogo from './DriftLogo'
@@ -25,10 +25,17 @@ const ASK: Record<string, string> = {
   risk_bot: 'How far can sales drop before I lose money?', supply_chain_bot: 'My supplier wants 8% more. What now?',
   cx_bot: 'Will my regulars mind a price rise?', cfo_bot: 'What should I fix first?',
 }
-const TRUST = [
-  { icon: Check, title: 'Kept in your browser', points: ['Plans, notes and saved chats', 'Projects and saved websites', 'Template drafts, while the page is open'] },
-  { icon: Hand, title: 'Sent when you ask the AI', points: ['Your message and business details', 'Photos, and the parts of files you ask about', 'Your voice, when you use the microphone'] },
-  { icon: Ban, title: 'Never done without you', points: ['Putting a website online', 'Posting or emailing in your name', 'Charging you. There is nothing to buy'] },
+/** Each advisor's section takes a paler shade of their own colour, with ink from the same hue. */
+const FIELD: Record<string, [field: string, ink: string]> = {
+  finance_bot: ['#d3f58f', '#1d2f05'], analyst_bot: ['#ffe07d', '#392500'], marketing_bot: ['#e5c6ff', '#33094f'], ops_bot: ['#aacdff', '#071f4d'],
+  risk_bot: ['#ffc49c', '#451602'], supply_chain_bot: ['#cbd8ea', '#14202f'], cx_bot: ['#ffc4d9', '#4b0a27'], cfo_bot: ['#a2ebff', '#00303f'],
+}
+const WHERE = [
+  ['Plans, notes, chats and projects', 'Kept in your browser'],
+  ['Messages, photos and file text', 'Sent to the AI when you press send'],
+  ['Your voice', 'Sent only while you use the microphone'],
+  ['Your calendar', 'Saved to Drift once you sign in'],
+  ['Putting a site online, posting or emailing', 'Never done for you'],
 ]
 const FAQ = [
   ['How does Start free work?', 'Describe a business or pick an example. Simple rules fill a template. A new request on the homepage starts fresh. Choose Continue conversation to edit the last draft. Try “Make it blue” or “Headline: Fresh every morning”.'],
@@ -36,7 +43,7 @@ const FAQ = [
   ['Does this put a site online?', 'No. Export HTML downloads a single file with its styles and illustrations. Open it in your browser to view it offline.'],
   ['Do I need an account?', 'No sign-in or payment is required for templates. Your business workspace is separate.'],
 ]
-const PLACES = [['Websites', '#websites'], ['Advisors', '#advisors'], ['Numbers', '#numbers']]
+const PLACES = [['Websites', '#websites'], ['Numbers', '#numbers'], ['Advisors', '#advisors']]
 
 /** A heading whose words rise into place one after another. It reads as ordinary text. */
 const Words = ({ children }: { children: string }) => <>{children.split(' ').map((word, i) => <Fragment key={i}>{i > 0 && ' '}<span className="word"><span style={{ transitionDelay: `${i * 55}ms`, animationDelay: `${i * 70}ms` }}>{word}</span></span></Fragment>)}</>
@@ -101,42 +108,41 @@ export default function LandingPage({ bots, light, onToggleTheme, onStart, onNav
       <section className="hero">
         <Transit light={light} paused={paused || building} reduced={reduced} />
         <div className="hero-in" data-clear>
-          <div className="hero-bot"><BotAvatar bot={bots.find(b => b.bot_id === 'cfo_bot') ?? bots[0]} size={96} /></div>
           <h1><Words>What will you build?</Words></h1>
           <p className="hero-lead">Describe your business. Get a website you can edit, and eight advisors for the hard decisions.</p>
+          <div className="cast" aria-hidden="true">{bots.map((b, i) => <span key={b.bot_id} style={{ animationDelay: `${420 + i * 60}ms` }}><BotAvatar bot={b} size={200} /></span>)}</div>
           <TemplateStudio onVisibility={onVisibility} onSignIn={member ? undefined : () => onNavigate('signin')} />
         </div>
         {!reduced && <button type="button" className="site-icon hero-pause" title={paused ? 'Resume motion' : 'Pause motion'} aria-label={paused ? 'Resume motion' : 'Pause motion'} onClick={() => setPaused(v => !v)}>{paused ? <Play size={16} /> : <Pause size={16} />}</button>}
       </section>
 
-      <section id="websites" className="part" tabIndex={-1}>
-        <div className="part-head" data-rise><h2><Words>Ask for a page. Then ask for changes.</Words></h2><p>Pick a business and try a change. This is the real builder, working on fictional examples.</p></div>
-        <div data-rise><Showcase /></div>
+      <Showcase title={<Words>Ask for a page. Then ask for changes.</Words>} />
+
+      <section id="numbers" className="numbers" tabIndex={-1}>
+        <PricePlay title={<Words>One cent can change your whole day.</Words>}>
+          <p className="part-note">A fictional café with $3,600 rent and $15 an hour wages. Figures are estimates. <button type="button" className="link" onClick={() => open('how-it-works')}>See how they are worked out <ArrowRight size={15} /></button></p>
+        </PricePlay>
       </section>
 
-      <section id="advisors" className="part" tabIndex={-1}>
-        <div className="part-head" data-rise><h2><Words>Eight advisors. One job each.</Words></h2><p>Ask a question and the one who knows it best answers.</p></div>
-        <div className="team" data-rise>
+      {bot && <section id="advisors" className="sheet team" tabIndex={-1} style={{ '--field': FIELD[bot.bot_id]?.[0], '--on': FIELD[bot.bot_id]?.[1] } as CSSProperties}>
+        <div className="sheet-in">
+          <h2 data-rise><Words>Eight advisors. One job each.</Words></h2>
           <div className="team-pick" role="group" aria-label="Choose an advisor">
-            {bots.map(b => <button key={b.bot_id} type="button" aria-pressed={b.bot_id === selected} onClick={() => setSelected(b.bot_id)}><BotAvatar bot={b} size={64} /><span>{SHORT_ROLE[b.bot_id] ?? b.name}</span></button>)}
+            {bots.map(b => <button key={b.bot_id} type="button" aria-pressed={b.bot_id === bot.bot_id} onClick={() => setSelected(b.bot_id)}><BotAvatar bot={b} size={56} /><span>{SHORT_ROLE[b.bot_id] ?? b.name}</span></button>)}
           </div>
-          {bot && <div className="team-now" aria-live="polite" key={bot.bot_id}>
-            <BotAvatar bot={bot} size={176} />
-            <div><blockquote>“{ASK[bot.bot_id] ?? 'What should I do next?'}”</blockquote><h3>{bot.role}</h3><p>{bot.focus}</p>
-              <button type="button" className="link" onClick={() => member ? onStart() : open('signin')}>{member ? 'Ask in your workspace' : 'Sign in to ask'} <ArrowRight size={16} /></button></div>
-          </div>}
+          <div className="team-now" aria-live="polite" key={bot.bot_id}>
+            <blockquote>“{ASK[bot.bot_id] ?? 'What should I do next?'}”</blockquote>
+            <h3>{bot.role}</h3><p>{bot.focus}</p>
+            <button type="button" className="btn" data-pull onClick={() => member ? onStart() : open('signin')}>{member ? 'Ask in your workspace' : 'Sign in to ask'} <ArrowRight size={17} /></button>
+          </div>
+          <div className="team-star" key={bot.bot_id + 'star'} aria-hidden="true"><BotAvatar bot={bot} size={560} /></div>
         </div>
-      </section>
+      </section>}
 
-      <section id="numbers" className="part" tabIndex={-1}>
-        <div className="part-head" data-rise><h2><Words>One cent can change your whole day.</Words></h2><p>Drag the price at our example café. Drift works out sales, staff and profit as you go.</p></div>
-        <div data-rise><PricePlay /></div>
-        <p className="part-note">A fictional café with $3,600 rent and $15 an hour wages. Figures are estimates. <button type="button" className="link" onClick={() => open('how-it-works')}>See how they are worked out <ArrowRight size={15} /></button></p>
-      </section>
-
-      <section className="part trust" aria-labelledby="trust-title">
-        <div className="part-head" data-rise><h2 id="trust-title"><Words>You can see where everything goes.</Words></h2><p>If you sign in, your calendar is also saved to Drift so your other devices can show it. <a href="/privacy">Read the privacy policy</a></p></div>
-        <div className="trust-in">{TRUST.map(({ icon: Icon, title, points }, i) => <div key={title} data-rise style={{ transitionDelay: `${i * 80}ms` }}><Icon size={22} aria-hidden /><h3>{title}</h3><ul>{points.map(p => <li key={p}>{p}</li>)}</ul></div>)}</div>
+      <section className="part where" aria-labelledby="where-title">
+        <h2 id="where-title" data-rise><Words>You can see where everything goes.</Words></h2>
+        <dl>{WHERE.map(([what, how]) => <div key={what} data-rise><dt>{what}</dt><dd>{how}</dd></div>)}</dl>
+        <p className="part-note"><a href="/privacy">Read the privacy policy</a></p>
       </section>
 
       <section className="part faq">
@@ -160,6 +166,6 @@ export default function LandingPage({ bots, light, onToggleTheme, onStart, onNav
       <p className="foot-word" aria-hidden="true">Drift</p>
       <p className="foot-small">Logos shown on this page belong to their owners and do not mean a partnership.</p>
     </footer>
-    <button type="button" className="site-float" onClick={begin}><MessageCircle size={20} aria-hidden />{member ? 'Workspace' : 'Start free'}</button>
+    <button type="button" className="site-float" aria-label={member ? 'Open your workspace' : 'Start free'} onClick={begin}><MessageCircle size={22} aria-hidden /></button>
   </div>
 }

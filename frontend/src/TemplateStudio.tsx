@@ -390,7 +390,7 @@ export default function TemplateStudio({onVisibility,onSignIn}:{onVisibility:(ac
       {cards.map((t,i)=><button key={t.id} aria-haspopup="dialog" aria-label={t.name+' · '+units[i]} title={t.prompt} onClick={()=>send(t.prompt,undefined,true)}>
         <img alt="" src={t.image} width="36" height="30"/>{units[i]}<ArrowUpRight size={14}/></button>)}
     </div>
-    <p className="talk-note" id="site-disclosure">{aiOn?(aiKind==='workers'?'Drift AI · Your messages go to Cloudflare’s AI and use trial credits · No publishing':aiKind==='cloud'?'Drift Cloud AI (free) · Your messages go to the cloud model · No publishing':'On-device AI · Your words stay on this device · No publishing'):'Local templates · Fictional examples · No AI or publishing'}</p>
+    <p className="talk-note" id="site-disclosure">{aiOn?(aiKind==='workers'?'Drift AI · Your messages go to Cloudflare’s AI and use trial credits · No publishing':aiKind==='cloud'?'Drift Cloud AI (free) · Your messages go to the cloud model · No publishing':'On-device AI · Your words stay on this device · No publishing'):'No account needed. Pages are made in your browser and nothing goes online.'}</p>
     {TemplateAiPanel&&!aiOn&&<button type="button" className="talk-return drift-ai-open" onClick={()=>{setAiPanel(true);open()}}>Use free Drift AI →</button>}
     {SiteBuilder&&<SiteBoundary><Suspense fallback={null}><SiteBuilder/></Suspense></SiteBoundary>}
     {!!lines.length&&<button className="talk-return" onClick={open}>Continue conversation →</button>}

@@ -19,6 +19,7 @@ const PALETTE={
 /**
  * Branches that join up brand logos. Decoration only: it never reads plans or accounts.
  * Anything in the same section marked data-clear is kept free of logos, and the lines fade around it.
+ * On wide screens the nearest logos also plug into the message box, and their light lands on its edge.
  */
 export function Network({light,paused,reduced,access}:Options){
   const ref=useRef<HTMLCanvasElement>(null)
@@ -32,6 +33,7 @@ export function Network({light,paused,reduced,access}:Options){
     const still=paused||reduced
     let frame=0,t=phase.current,last=-100,visible=true,w=0,h=0,scale=1,small=false
     let points:Point[]=[],links:number[][]=[],clear:number[][]=[]
+    let ports:{x:number;y:number;hub:number;out:number;at:number;lit:number}[]=[]
     let scroll=0,grown=0
     const mouse={x:-999,y:-999,dx:0,dy:0,tx:0,ty:0}
     let wash:CanvasGradient,glow:CanvasGradient
@@ -64,17 +66,28 @@ export function Network({light,paused,reduced,access}:Options){
       let seed=access?281:537
       const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
       // Logos first, each as far from the others as it can get. Then small joints between them.
-      const hubs=Math.round(Math.min(26,Math.max(access?9:12,w*h/(small?23000:46000)))),edge=small?20:34
+      const hubs=Math.round(Math.min(40,Math.max(access?12:18,w*h/(small?15500:30000)))),edge=small?20:34
       points=[]
       for(let i=0;i<hubs;i++){
         let best:Point|undefined,score=0
-        for(let k=0;k<60;k++){
+        for(let k=0;k<90;k++){
           const x=edge+rand()*(w-edge*2),y=(access?edge:92)+rand()*(h-edge-(access?edge:92))
           if(room(x,y)<(small?.6:.5))continue
           const gap=Math.min(1e6,...points.map(p=>Math.hypot(p.x-x,p.y-y)))
           if(gap>score){score=gap;best={x,y,phase:rand()*6.28,depth:.35+rand()*.65,lit:0,mark:i%MARKS.length}}
         }
-        if(best&&score>(small?44:74))points.push(best)
+        if(best&&score>(small?42:66))points.push(best)
+      }
+      ports=[]
+      const slot=scene.querySelector('.tpl-picker .talk-box')?.getBoundingClientRect()
+      if(slot&&w>=1000){
+        const free=points.map((p,i)=>({p,i})),home=canvas.getBoundingClientRect(),top=slot.top-home.top
+        for(const out of [-1,1]){
+          const x=(out<0?slot.left:slot.right)-home.left
+          // The five logos closest to this side, joined top to bottom so the lines never cross.
+          free.filter(({p})=>(p.x-x)*out>70).sort((a,b)=>Math.hypot(a.p.x-x,(a.p.y-top-slot.height/2)*.8)-Math.hypot(b.p.x-x,(b.p.y-top-slot.height/2)*.8))
+            .slice(0,5).sort((a,b)=>a.p.y-b.p.y).forEach(({i},n)=>ports.push({x,y:top+slot.height*(.24+n*.13),hub:i,out,at:rand(),lit:0}))
+        }
       }
       const joints=Math.min(150,Math.max(34,Math.floor(w*h/(small?7000:9200))))
       for(let i=0;i<joints;i++)points.push({x:(rand()*1.1-.05)*w,y:(rand()*1.1-.05)*h,phase:rand()*6.28,depth:rand(),lit:0})
@@ -124,6 +137,32 @@ export function Network({light,paused,reduced,access}:Options){
           }
         })
       })
+      for(const o of ports){
+        const [x,y,e]=at[o.hub],reach=Math.abs(x-o.x)*.5,ax=x-o.out*reach,bx=o.x+o.out*reach
+        const line=ctx.createLinearGradient(x,0,o.x,0)
+        line.addColorStop(0,tone.line+'66');line.addColorStop(1,tone.line+'cc')
+        ctx.globalAlpha=Math.max(.5,e);ctx.strokeStyle=line;ctx.lineWidth=1.2
+        ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(ax,y,bx,o.y,o.x,o.y);ctx.stroke()
+        const s=(t*.2+o.at)%1.5,color=shapes[points[o.hub].mark!].color
+        o.lit*=.94
+        if(s<1){
+          // A short tail of light in the logo's own colour.
+          for(let k=0;k<9;k++){
+            const f=Math.max(0,s-k*.012),g=1-f
+            const px=g*g*g*x+3*g*g*f*ax+3*g*f*f*bx+f*f*f*o.x,py=g*g*g*y+3*g*g*f*y+3*g*f*f*o.y+f*f*f*o.y
+            ctx.globalAlpha=(1-k/9)*.95;ctx.fillStyle=color;ctx.beginPath();ctx.arc(px,py,2.3-k*.17,0,6.29);ctx.fill()
+          }
+          if(s>.97)o.lit=1
+          if(s<.05)points[o.hub].lit=1
+        }
+        if(o.lit>.03){
+          const halo=ctx.createRadialGradient(o.x,o.y,0,o.x,o.y,34)
+          halo.addColorStop(0,color);halo.addColorStop(1,'transparent')
+          ctx.globalAlpha=o.lit*.55;ctx.fillStyle=halo;ctx.fillRect(o.x-34,o.y-34,68,68)
+        }
+        ctx.globalAlpha=1;ctx.fillStyle=o.lit>.3?color:tone.line
+        ctx.beginPath();ctx.arc(o.x,o.y,3.2,0,6.29);ctx.fill()
+      }
       points.forEach((p,i)=>{
         const [x,y,e]=at[i]
         if(p.mark===undefined){
@@ -152,6 +191,7 @@ export function Network({light,paused,reduced,access}:Options){
     const visibility=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;refresh()})
     const resize=new ResizeObserver(rebuild)
     resize.observe(canvas);visibility.observe(layer)
+    document.fonts?.ready.then(()=>{if(canvas.isConnected)rebuild()})
     scene.querySelectorAll('[data-clear]').forEach(el=>resize.observe(el))
     if(!still){
       window.addEventListener('scroll',readScroll,{passive:true})
