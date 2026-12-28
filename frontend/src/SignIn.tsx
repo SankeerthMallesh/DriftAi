@@ -6,11 +6,11 @@ import {useReducedMotion} from './HomeMotion'
 import './sign-in.css'
 
 import {Network} from './Sky'
-function Constellation(){
+function Constellation({light}:{light:boolean}){
   const [paused,setPaused]=useState(false)
   const reduce=useReducedMotion()
   return <div className="sky-map">
-    <Network access light={false} paused={paused} reduced={reduce}/>
+    <Network access light={light} paused={paused} reduced={reduce}/>
     {!reduce&&<button className="map-motion" onClick={()=>setPaused(v=>!v)}>{paused?<Play size={14}/>:<Pause size={14}/>}{paused?'Resume motion':'Pause motion'}</button>}
   </div>
 }
@@ -32,7 +32,7 @@ export default function SignIn({back,demo,toggle,light}:{back:()=>void;demo:()=>
     return ()=>resize.disconnect()
   },[googleReady,light,renderGoogleButton])
   return <main className="signin">
-    <Constellation/>
+    <Constellation light={light}/>
     <section className="access">
       <header><button onClick={back} aria-label="Back to Drift"><DriftLogo size={30} showWordmark={false}/>Drift</button>
         <button onClick={toggle} aria-label={light?'Use dark mode':'Use light mode'}>{light?<Moon size={18}/>:<Sun size={18}/>}</button></header>

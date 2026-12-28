@@ -17,7 +17,7 @@
 #root .talk-sendrow,#root .talk header,#root .talk-bar,#root .talk-tools,#root .talk-prompts,#root .talk-prompts button,#root .talk-fields,#root .talk-target,#root .talk-free,#root .talk-title,#root .talk-size,#root .talk-hints{display:flex;align-items:center;gap:8px}
 #root .talk-sendrow,#root .talk header,#root .talk-bar{justify-content:space-between}
 #root .talk-sendrow{font-size:13px;font-weight:500;color:var(--soft);min-height:44px}
-#root .talk-count{margin-left:auto;font-size:12px;white-space:nowrap}
+#root .talk-count{margin-left:auto;font-size:13px;white-space:nowrap}
 #root textarea[aria-invalid=true]+.talk-sendrow .talk-count{color:var(--bad)}
 #root .talk-send{background:var(--ink);color:var(--bg);display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:50%;box-shadow:0 3px 14px #03082226}
 #root .talk-send:enabled:hover{background:var(--petal)}
@@ -82,7 +82,7 @@ body:has(dialog.talk[open]){overflow:hidden}
 #root .talk-fields select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px}
 #root .talk-target{font-size:14px;color:var(--accent);padding:6px 3px;min-height:38px}
 #root .talk-hints{margin-bottom:10px;flex-wrap:wrap}
-#root #talk-disclosure{margin-top:8px;font-size:12px}
+#root #talk-disclosure{margin-top:8px;font-size:13px}
 @media(prefers-reduced-motion:no-preference){
  #root [data-still=false] .talk-loading div:before{animation:talk-render 1.2s ease-in-out infinite alternate}
  #root [data-still=false] :is(.talk-prompts,.talk[open],.talk-drift,.talk-me){animation:talk-rise .28s ease-out both}
@@ -127,9 +127,9 @@ body:has(dialog.talk[open]){overflow:hidden}
  #root .talk-bar select{padding-left:3px}
  #root .talk header{padding-left:6px}
  #root .talk-switch button{padding:0 7px}
- #root .talk-prompts button{font-size:12px}
+ #root .talk-prompts button{font-size:13px}
  #root .talk-title>span:first-child{gap:0}
- #root .talk-sendrow{font-size:12px;gap:4px}
+ #root .talk-sendrow{font-size:13px;gap:4px}
 }
 @media(max-height:560px){
  #root .talk[open]{height:100dvh;border-radius:0}

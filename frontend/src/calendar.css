@@ -14,7 +14,7 @@
 }
 .drift-cal :is(button,select,input,textarea):focus-visible{outline:3px solid var(--cal-tone);outline-offset:2px;z-index:2}
 .drift-cal button:hover{background:var(--raised)}
-.drift-cal .cal-primary{color:white;padding-inline:18px;background:linear-gradient(#3a72e0,#2352bd);box-shadow:0 4px 15px #205de52b,inset 0 1px 1px #ffffff4a}
+.drift-cal .cal-primary{color:var(--cta-ink);padding-inline:18px;background:var(--cta);box-shadow:var(--shade)}
 .drift-cal .cal-primary:hover{background:#2049b0}
 .drift-cal .cal-frame{margin:auto;width:min(1230px,92%)}
 .drift-cal header{position:sticky;top:0;background:color-mix(in srgb,var(--bg) 89%,transparent);backdrop-filter:blur(22px);border-bottom:1px solid var(--line);z-index:4}

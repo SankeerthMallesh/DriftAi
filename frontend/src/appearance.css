@@ -57,7 +57,7 @@ dialog.team-studio {
 .team-studio .studio-actions {border-top:1px solid var(--line);justify-content:flex-end;flex-wrap:wrap}
 .team-studio .studio-actions p {flex-basis:100%;color:var(--bad)}
 .team-studio .studio-actions button {font-weight:580;padding:0 18px;border-radius:13px}
-.team-studio .studio-actions button:last-child {background:#2553ca;color:#fff;box-shadow:inset 0 1px 0 #fff3}
+.team-studio .studio-actions button:last-child {background:var(--cta);color:var(--cta-ink)}
 .team-studio .studio-actions button:last-child:not(:disabled):hover {background:#1e44af}
 @media (prefers-reduced-motion:no-preference) {
   .team-studio[open]{animation:studio-arrive .2s ease-out}

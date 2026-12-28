@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, BookOpen, ChevronRight } from 'lucide-react'
 import DriftLogo from './DriftLogo'
 import {useAuth} from './auth'
 import type { AppView } from './types'
+import './reading.css'
 
 const equations = [
   { title: 'Demand at a given price', formula: 'ad_lift = min(k × √ad_spend, 3 × baseline_demand)\ndemand = round((baseline_demand + ad_lift) × (price / baseline_price)^(-elasticity))', detail: 'Advertising lift saturates at three times baseline demand. Both organic and advertising demand respond to price. The model rounds to whole sales and caps extreme extrapolation at one million daily sales; capped scenarios are flagged, not recommended.' },
@@ -33,7 +34,7 @@ export default function HowItWorksPage({onBack,onNavigate,questions=false}:{onBa
       <button className="guide-go" onClick={()=>onNavigate('simulator')}>{user?.verified?'Workspace':'Start free'} <ArrowRight size={15}/></button>
     </header>
     <main>
-      <nav aria-label="Drift questions"><small>Questions</small>
+      <nav aria-label="Drift questions">
         {topics.map(([name],i)=><button key={name} aria-current={questions&&index===i?'page':undefined} onClick={()=>{setIndex(i);if(!questions)swap()}}>{name}</button>)}
         <button className="guide-swap" aria-current={!questions?'page':undefined} onClick={()=>onNavigate('how-it-works')}><BookOpen size={17}/> Methodology</button>
       </nav>
@@ -42,7 +43,6 @@ export default function HowItWorksPage({onBack,onNavigate,questions=false}:{onBa
         else{setIndex(Number(e.target.value));if(!questions)swap()}
       }}>{topics.map(([name],i)=><option key={name} value={i}>{name}</option>)}<option value="method">Methodology</option></select></label>
       <article>
-        <span className="kicker">Drift / {questions?'Questions':'Methodology'}</span>
         <h1 tabIndex={-1} ref={title}>{questions?headline:'How Drift estimates profit'}</h1>
         {questions?<><p className="intro-copy">{answer}</p>
           <section className="example-box"><h2>{sub}</h2><p>{body}</p></section>

@@ -1,0 +1,31 @@
+/*
+ * Drift's colours. Loaded last, so every page uses these.
+ * One hue (264) from the page to the buttons: only lightness changes. The accent is the same hue, turned up.
+ */
+:root:root:root:root{
+ --bg:oklch(.135 .008 264);--panel:oklch(.178 .01 264);--raised:oklch(.232 .013 264);--line:oklch(.272 .014 264);--rail:oklch(.4 .018 264);
+ --ink:oklch(.97 .004 264);--soft:oklch(.775 .014 264);--faint:oklch(.7 .016 264);
+ --accent:oklch(.8 .1 264);--orchid:oklch(.8 .1 300);--cta:oklch(.97 .004 264);--cta-ink:oklch(.16 .012 264);
+ --space:var(--bg);--light:var(--panel);--haze:var(--raised);--nebula:var(--panel);--transit-top:var(--bg);--dawn:var(--bg);--zenith:var(--bg);--rimlight:var(--panel);
+ --rim:oklch(1 0 0/.07);--shadow:oklch(.05 .03 264/.6);--dots:transparent;--dot-sheet:linear-gradient(transparent,transparent);
+ --shade:0 10px 28px -10px var(--shadow),inset 0 1px var(--rim);--lift:0 30px 80px -24px var(--shadow),inset 0 1px var(--rim);
+}
+:root:root:root:root[data-theme=light]{
+ --bg:oklch(.99 .002 264);--panel:oklch(.965 .005 264);--raised:oklch(.925 .009 264);--line:oklch(.9 .01 264);--rail:oklch(.76 .016 264);
+ --ink:oklch(.2 .018 264);--soft:oklch(.44 .02 264);--faint:oklch(.5 .02 264);
+ --accent:oklch(.5 .17 264);--orchid:oklch(.48 .17 300);--cta:oklch(.2 .018 264);--cta-ink:oklch(.985 .002 264);
+ --rim:oklch(1 0 0/.8);--shadow:oklch(.4 .06 264/.2);
+}
+html{background:var(--bg)}
+/* Zeros with a slash wherever a figure or formula could be misread. */
+code,pre,kbd,.num{font-variant-numeric:tabular-nums slashed-zero;font-feature-settings:'zero'}
+#root :is(.home-primary,.workspace-primary,.tour-play){background:var(--cta);color:var(--cta-ink);border:0;border-radius:99px;box-shadow:inset 0 1px #fff8,0 6px 18px -6px var(--shadow);white-space:nowrap}
+
+/* Moving between pages */
+@media(prefers-reduced-motion:no-preference){
+ ::view-transition-old(root){animation:page-out .16s ease-in both}
+ ::view-transition-new(root){animation:page-in .42s cubic-bezier(.22,1,.36,1) both}
+ @keyframes page-out{to{opacity:0}}
+ @keyframes page-in{from{opacity:0;transform:translateY(14px)}}
+}
+@media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}

@@ -24,3 +24,4 @@ createRoot(document.getElementById('root')!).render(
 )
 
 import './horizon.css'
+import './theme.css'

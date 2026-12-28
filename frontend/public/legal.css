@@ -1,6 +1,6 @@
-/* Shared by privacy.html and terms.html. Colours match src/index.css. */
-:root { color-scheme: dark; --bg: #000; --ink: #f5f5f4; --soft: #c4c4cc; --line: #262626; --link: #a5b4fc; }
-:root[data-theme='light'] { color-scheme: light; --bg: #fafafa; --ink: #18181b; --soft: #52525b; --line: #d4d4d8; --link: #4338ca; }
+/* Shared by privacy.html and terms.html. Colours match src/theme.css. */
+:root { color-scheme: dark; --bg: oklch(.135 .008 264); --ink: oklch(.97 .004 264); --soft: oklch(.775 .014 264); --line: oklch(.272 .014 264); --link: oklch(.8 .1 264); }
+:root[data-theme='light'] { color-scheme: light; --bg: oklch(.99 .002 264); --ink: oklch(.2 .018 264); --soft: oklch(.44 .02 264); --line: oklch(.9 .01 264); --link: oklch(.5 .17 264); }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.65 system-ui, -apple-system, 'Segoe UI', sans-serif; overflow-wrap: break-word; }
 header, main, footer { max-width: 720px; margin: 0 auto; padding: 24px 20px; }

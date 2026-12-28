@@ -5,9 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>DriftAI — Website templates and business planning</title>
     <meta property="og:title" content="DriftAI — Website templates and business planning" />
-    <meta property="og:description" content="Try a fictional website template in chat, preview your changes and export HTML." />
+    <meta property="og:description" content="Describe your business. Get a website you can edit, and eight advisors for the hard decisions." />
     <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content="https://driftai.pages.dev/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Drift: What will you build? Logos joined by branches around the question." />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="description" content="Describe a site, edit a local template in chat and export a standalone HTML file. No account needed." />
     <script>
       // Apply only an explicit choice before the app or stylesheet loads.
@@ -18,8 +22,17 @@
       } catch { /* Storage may be blocked. Keep the dark default. */ }
     </script>
     <style>
-      html { color-scheme: dark; }
-      html[data-theme="light"] { color-scheme: light; }
+      html { color-scheme: dark; background: #06080c; color: #f3f5f8; }
+      html[data-theme="light"] { color-scheme: light; background: #fbfcfd; color: #10151f; }
+      /* Shown only while the app downloads. It adds no waiting of its own. */
+      .boot { min-height: 100vh; min-height: 100svh; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 24px; box-sizing: border-box; text-align: center; font: 500 16px/1.5 system-ui, sans-serif; }
+      .boot h1 { font-size: 17px; margin: 0; font-weight: 500; }
+      .boot path, .boot circle { animation: boot 1.6s ease-in-out infinite; }
+      .boot path { fill: none; stroke: currentColor; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 130 130; }
+      .boot path + path { animation-delay: .15s; }
+      .boot circle { fill: currentColor; animation-delay: .3s; }
+      @keyframes boot { 0% { stroke-dashoffset: 130; opacity: 0; } 45%, 75% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) { .boot path, .boot circle { animation: none; } }
     </style>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
@@ -29,7 +42,7 @@
     <meta name="robots" content="index, follow" />
   </head>
   <body>
-    <div id="root"><main style="max-width:760px;margin:12vh auto;padding:24px;font-family:system-ui,sans-serif"><h1>DriftAI — Website templates and business planning</h1><p>Loading Drift…</p><noscript><p>Enable JavaScript to edit a website template and sign in.</p></noscript></main></div>
+    <div id="root"><main class="boot"><svg width="64" height="64" viewBox="0 0 100 100" aria-hidden="true"><path d="M17 44 C 28 34, 41 44, 53 38 C 63 33, 62 19, 50 18 C 44 17.5, 40 22, 41 26" /><path d="M17 57 C 28 47, 46 46, 56 54 C 66 62, 62 77, 50 77 C 41 77, 39 65, 29 66 C 25 66.5, 23 69, 23 71" /><circle cx="77" cy="48" r="7.5" /></svg><h1>DriftAI — Website templates and business planning</h1><noscript><p>Enable JavaScript to edit a website template and sign in.</p></noscript></main></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

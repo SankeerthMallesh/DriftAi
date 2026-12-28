@@ -103,7 +103,7 @@ addEventListener('click', e => {
   if (mic === 'asking') return
   mic = 'asking'
   const from = Date.now()
-  try { sessionStorage.setItem(ASKED, String(from)) } catch { /* only the hint after a reload is lost */ }
+  try { sessionStorage.setItem(ASKED, String(from)); sessionStorage.setItem('drift-demo-in', String(Date.now())) } catch { /* only the hint after a reload is lost */ }
   checkMic().then(() => {
     mic = 'ready'
     // A phone only speaks soon after a tap, so after a long question it needs a new one.
@@ -126,3 +126,11 @@ try {
     localStorage.setItem('drift-plans:google:demo', JSON.stringify({ name: 'Example bakery', type: 'cafe', plans: { A: t, B: t }, comparing: false, active: 'A' }))
   }
 } catch { /* starts empty */ }
+
+// The demo opens on the homepage. After a tap on the microphone or a call, a reload goes back to the chat.
+if (Date.now() - Number(sessionStorage.getItem('drift-demo-in')) > 60_000) sessionStorage.removeItem('drift-demo-in')
+// Privacy and Terms are pages of the real site.
+document.addEventListener('click', e => {
+  const link = (e.target as Element).closest?.<HTMLAnchorElement>('a[href^="/"]')
+  if (link) { e.preventDefault(); say(`${link.textContent} is a page on the real site. It isn’t part of this demo.`) }
+})

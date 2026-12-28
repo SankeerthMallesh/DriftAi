@@ -7,7 +7,7 @@ import { defineConfig, type Plugin } from 'vite'
 const SWAPS: Record<string, [string | RegExp, string][]> = {
   // Tailwind looks for class names in the build's root, which is this folder. The app's are in src.
   'src/index.css': [["@import 'tailwindcss'", `@import 'tailwindcss' source(".")`]],
-  'src/App.tsx': [["useState<'dashboard' | 'chat'>('dashboard')", "useState<'dashboard' | 'chat'>('chat')"]],
+  'src/App.tsx': [['onStart={() => go(null)}', "onStart={() => { go(null); setWorkspace('chat') }}"], ["useState<AppView>(signedIn ? 'simulator' : 'landing')", "useState<AppView>(sessionStorage.getItem('drift-demo-in') ? 'simulator' : 'landing')"], ["useState<'dashboard' | 'chat'>('dashboard')", "useState<'dashboard' | 'chat'>('chat')"]],
   'src/chat/DriftChat.tsx': [
     ['useAuth().user?.name.trim()', "''"],
     [/What you send here \(messages.*?There is nothing to buy\./, 'This is a private demo. What you send here goes to Claude to be answered, through your own Claude account, and counts towards your Claude usage. Claude will ask you to allow it. On the real site, Drift’s own AI answers instead, so its answers will be different. If you use the microphone, your browser turns your voice into text, and may use its maker’s speech service (such as Google’s or Apple’s) to do it.'],

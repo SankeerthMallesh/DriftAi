@@ -149,7 +149,7 @@
 #root .ask-hub form:focus-within{outline:3px solid var(--accent)}
 #root .ask-hub input{font-size:16px;min-width:0;flex:1;outline:none}
 .ask-hub input::placeholder{color:var(--faint)}
-.ask-hub form button{width:44px;height:44px;display:grid;place-items:center;background:var(--cta);color:white;border-radius:14px}
+.ask-hub form button{width:44px;height:44px;display:grid;place-items:center;background:var(--cta);color:var(--cta-ink);border-radius:14px}
 .ask-options{justify-content:center}
 .ask-options button{font-weight:510;background:var(--glass);padding:8px 14px;min-height:42px;border:1px solid var(--rim);border-radius:25px;font-size:13px}
 .ask-options button:hover{background:var(--panel)}
@@ -201,7 +201,7 @@
 .launch-case .case-number{display:grid;gap:2px;padding:26px 0}
 .case-number b{font-size:54px;letter-spacing:-.07em;line-height:1.15;font-weight:570}
 .case-choices button{flex:1;padding:12px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
-.case-choices button[aria-pressed=true]{background:var(--cta);color:white}
+.case-choices button[aria-pressed=true]{background:var(--cta);color:var(--cta-ink)}
 .launch-case p{margin:16px 0;color:var(--soft);font-size:13px}
 .launch-case>button{display:flex;align-items:center;color:var(--accent);gap:8px;min-height:44px;font-weight:560}
 @media(max-width:1090px){

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 import SignIn from './SignIn'
 import LandingPage from './LandingPage'
 import HowItWorksPage from './HowItWorksPage'
@@ -8,7 +9,7 @@ import type { AppView } from './types'
 // The public route never mounts App, loads a plan or sends scenario data.
 export default function PublicTour({onWorkspace}:{onWorkspace?:()=>void}) {
   function route(): AppView {
-    if(['#main','#example','#advisors'].includes(location.hash))return 'landing'
+    if(['#main','#example','#websites','#advisors','#numbers'].includes(location.hash))return 'landing'
     if(onWorkspace)return 'landing'
     if(location.hash==='#questions')return 'questions'
     if(location.hash==='#methodology')return 'how-it-works'
@@ -21,23 +22,26 @@ export default function PublicTour({onWorkspace}:{onWorkspace?:()=>void}) {
     return ()=>window.removeEventListener('popstate',sync)
   },[])
   const [light,setLight] = useState(document.documentElement.dataset.theme==='light')
+  /** Fade between pages where the browser can. */
+  function change(update:()=>void,then?:()=>void){
+    const doc=document as Document&{startViewTransition?:(run:()=>void)=>unknown}
+    const run=()=>{flushSync(update);then?.()}
+    if(doc.startViewTransition&&!document.hidden)doc.startViewTransition(run)
+    else run()
+  }
   function navigate(next:AppView){
     if(next==='simulator'&&onWorkspace)return onWorkspace()
     const hash=next==='questions'?'#questions':next==='how-it-works'?'#methodology':next==='simulator'?'#example':'#main'
     if(!onWorkspace&&next!=='signin'&&location.hash!==hash&&['http:','https:'].includes(location.protocol))history.pushState(null,'',hash)
-    setView(next==='simulator'?'landing':next)
-    window.scrollTo(0,0)
-    if(next==='simulator') requestAnimationFrame(()=>{
-      const target=document.getElementById('example')
-      document.getElementById('site-request')?.focus({preventScroll:true})
-      target?.scrollIntoView()
+    change(()=>setView(next==='simulator'?'landing':next),()=>{
+      window.scrollTo({top:0,behavior:'instant'})
+      if(next==='simulator')document.getElementById('site-request')?.focus({preventScroll:true})
     })
   }
   function toggle(){
     const theme=light?'dark':'light'
-    document.documentElement.dataset.theme=theme
+    change(()=>{document.documentElement.dataset.theme=theme;setLight(!light)})
     try{localStorage.setItem('drift-theme',theme)}catch{ /* optional preference */ }
-    setLight(!light)
   }
   const reading=view==='how-it-works'||view==='questions'
   if(view==='signin')return <SignIn light={light} toggle={toggle} back={()=>navigate('landing')} demo={()=>navigate('simulator')}/>
