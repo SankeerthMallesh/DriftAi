@@ -78,7 +78,7 @@ jobs:
         run: |
           npm run build
           if [ -n "$VITE_GOOGLE_CLIENT_ID" ]; then grep -rq "$VITE_GOOGLE_CLIENT_ID" dist/assets || { echo "Build is missing the Google sign-in ID"; exit 1; }; fi
-          grep -rq 'Use free on-device AI' dist/assets || { echo "Build is missing Drift Intelligence"; exit 1; }
+          grep -rqF '/api/intelligence/capabilities' dist/assets || { echo "Build is missing Drift Intelligence"; exit 1; }
       - name: Find the Cloudflare project and production branch
         id: cf
         run: |
