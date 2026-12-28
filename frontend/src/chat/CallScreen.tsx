@@ -50,7 +50,7 @@ export default function CallScreen({ bot, title, speaker, voice, answerCredits, 
     async function listen(): Promise<Blob | null | 'nothing'> {
       let end: (why: 'limit' | 'quiet' | 'nothing') => void = () => {}
       const ended = new Promise<'limit' | 'quiet' | 'nothing' | 'over'>(done => { end = done; stop.signal.addEventListener('abort', () => done('over'), { once: true }) })
-      const r = await record({ maxSeconds: Math.min(30, voice.maxSeconds), untilQuiet: true, onEnd: end, onLevel: l => ring.current?.style.setProperty('--level', String(l)) })
+      const r = await record({ maxSeconds: Math.min(30, voice.maxSeconds), untilQuiet: true, onEnd: end, onLevel: l => { if (ring.current) ring.current.style.transform = `scale(${1 + l * 0.32})` } })
       if (over()) { r.cancel(); return null }
       rec = r
       setPhase('listening')
@@ -105,7 +105,7 @@ export default function CallScreen({ bot, title, speaker, voice, answerCredits, 
   return (
     <dialog ref={dialog} className="dcall" aria-label={`Voice call with ${title}`} onCancel={e => { e.preventDefault(); onClose() }}>
       <p className="dcall-title">{title}</p>
-      <span ref={ring} className="dcall-ring" data-phase={phase}><BotAvatar bot={bot} size={148} state={phase === 'thinking' ? 'thinking' : undefined} /></span>
+      <span className="dcall-ring" data-phase={paused ? 'paused' : phase}><i ref={ring} aria-hidden /><BotAvatar bot={bot} size={148} state={phase === 'thinking' ? 'thinking' : undefined} /></span>
       <p className="dcall-phase" role="status">{paused ? 'Paused' : LABEL[phase]}</p>
       <p className="dcall-said">{said}</p>
       {problem && <p className="dcall-problem" role="alert">{problem}</p>}
