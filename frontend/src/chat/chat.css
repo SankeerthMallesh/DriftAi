@@ -130,22 +130,3 @@
 @media (prefers-reduced-motion:reduce){.dchat *,.dcall,.dcall *,.dcam *,.dplug,.dplug::backdrop,.dplug *{animation:none!important;transition:none!important}}
 .dchat .dchat-cost button{text-decoration:underline;text-underline-offset:3px;min-height:36px;padding:0 8px;margin-left:4px}
 .dchat .dchat-file{max-width:min(240px,46cqw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dchat-top{display:flex;justify-content:flex-end;gap:4px;padding:6px 10px 0}
-.dchat-top button{min-height:40px;padding:0 12px;border-radius:20px;font-size:13px;color:var(--soft)}
-.dchat-top button:disabled{opacity:.45;cursor:default}
-.dpast h2:focus{outline:none}
-.dpast h3{font-size:12.5px;font-weight:600;color:var(--soft);margin:14px 4px 4px}
-.dpast .dpast-list{max-height:46dvh;overflow-y:auto;margin:6px -6px 0;padding:0 6px;scrollbar-width:thin}
-.dpast .dpast-row{display:flex;align-items:center;gap:2px;border-radius:14px}
-.dpast .dpast-row[data-now=true]{background:var(--raised)}
-.dpast .dpast-row input{flex:1;min-width:0;margin:4px 0}
-.dpast .dpast-row>button{flex:none;width:40px;height:44px;border-radius:12px;color:var(--soft)}
-.dpast .dpast-row>.dpast-open{flex:1;width:auto;min-width:0;height:auto;min-height:52px;justify-content:flex-start;text-align:left;gap:10px;padding:6px 8px;color:var(--ink)}
-.dpast-open>span:last-child{min-width:0}
-.dpast-open strong,.dpast-open small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dpast-open strong{font-size:14.5px;font-weight:550}.dpast-open small{font-size:12.5px;color:var(--soft)}
-.dpast .dpast-keep{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:12px;padding-top:6px;border-top:1px solid var(--line);font-size:14.5px;cursor:pointer}
-.dpast .dpast-keep input{width:20px;height:20px;margin:0;accent-color:var(--brand-accent)}
-.dpast p{font-size:13px}
-.dplug .dpast-all{min-height:44px;margin-top:6px;font-size:13.5px;text-decoration:underline;text-underline-offset:3px}
-@media (hover:hover) and (pointer:fine){.dchat-top button:not(:disabled):hover,.dpast .dpast-row>button:hover{background:var(--raised);color:var(--ink)}}

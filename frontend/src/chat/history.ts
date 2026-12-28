@@ -19,9 +19,12 @@ export interface Item {
   model?: string
   cut?: boolean
 }
-export interface Chat { id: string; scope: string; target: BotId | 'auto'; title: string; items: Item[]; at: number }
+export interface Chat { id: string; scope: string; target: BotId | 'auto'; title: string; items: Item[]; at: number; project?: string }
 /** One line in the list, with the words that search looks through. */
-export interface ChatLine { id: string; target: BotId | 'auto'; title: string; at: number; words: string }
+export interface ChatLine { id: string; target: BotId | 'auto'; title: string; at: number; words: string; project?: string }
+/** A folder for chats, with background the advisors get in every chat inside it. */
+export interface Project { id: string; scope: string; name: string; about: string; at: number }
+export const MAX_ABOUT = 1500
 
 export const MAX_CHATS = 100
 const MAX_ITEMS = 400
@@ -37,7 +40,7 @@ export const titleOf = (items: Item[]) => {
 export function merge(old: Chat | undefined, next: Omit<Chat, 'title'>): Chat {
   if (!old || old.scope !== next.scope) return { ...next, title: titleOf(next.items) }
   const have = new Set(old.items.map(i => i.id))
-  return { ...old, at: next.at, items: [...old.items, ...next.items.filter(i => !have.has(i.id))].slice(-MAX_ITEMS) }
+  return { ...old, target: next.target, at: next.at, items: [...old.items, ...next.items.filter(i => !have.has(i.id))].slice(-MAX_ITEMS) }
 }
 
 export const matches = (c: ChatLine, search: string) => {
@@ -62,8 +65,12 @@ export const setKeeping = (on: boolean) => { try { if (on) localStorage.removeIt
 let opened: Promise<IDBDatabase> | null = null
 function db(): Promise<IDBDatabase> {
   opened ??= new Promise<IDBDatabase>((yes, no) => {
-    const r = indexedDB.open('drift-chats', 1)
-    r.onupgradeneeded = () => { r.result.createObjectStore('chats', { keyPath: 'id' }).createIndex('scope', ['scope', 'at']) }
+    const r = indexedDB.open('drift-chats', 2)
+    r.onupgradeneeded = () => {
+      const has = r.result.objectStoreNames
+      if (!has.contains('chats')) r.result.createObjectStore('chats', { keyPath: 'id' }).createIndex('scope', ['scope', 'at'])
+      if (!has.contains('projects')) r.result.createObjectStore('projects', { keyPath: 'id' }).createIndex('scope', ['scope', 'at'])
+    }
     r.onsuccess = () => {
       // Browsers can close it by themselves. The next use opens it again.
       r.result.onclose = () => { opened = null }
@@ -74,14 +81,22 @@ function db(): Promise<IDBDatabase> {
   }).catch(e => { opened = null; throw e })
   return opened
 }
+const listeners = new Set<() => void>()
+/** Other tabs hear about changes too, so their lists stay right. */
+const tabs = typeof window !== 'undefined' && 'BroadcastChannel' in window ? new BroadcastChannel('drift-chats') : null
+const tell = () => { for (const f of listeners) f() }
+if (tabs) tabs.onmessage = tell
+const changed = () => { tell(); tabs?.postMessage(1) }
+export const watchChats = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f) } }
+
 /** Runs one transaction. It is done only when the browser says everything is written. */
-async function run<T>(mode: IDBTransactionMode, work: (s: IDBObjectStore, done: (v: T) => void) => void): Promise<T> {
-  const tx = (await db()).transaction('chats', mode)
+async function run<T>(mode: IDBTransactionMode, work: (s: IDBObjectStore, done: (v: T) => void, projects: IDBObjectStore) => void): Promise<T> {
+  const tx = (await db()).transaction(['chats', 'projects'], mode)
   return new Promise<T>((yes, no) => {
     let out: T
-    tx.oncomplete = () => yes(out)
+    tx.oncomplete = () => { if (mode === 'readwrite') changed(); yes(out) }
     tx.onabort = tx.onerror = () => no(tx.error ?? new Error('Not saved'))
-    work(tx.objectStore('chats'), v => { out = v })
+    work(tx.objectStore('chats'), v => { out = v }, tx.objectStore('projects'))
   })
 }
 const mine = (scope: string) => IDBKeyRange.bound([scope, 0], [scope, Infinity])
@@ -99,20 +114,23 @@ export const readChat = (scope: string, id: string) => run<Chat | null>('readonl
   const r = s.get(id)
   r.onsuccess = () => done(r.result && (r.result as Chat).scope === scope ? r.result as Chat : null)
 })
-export const listChats = (scope: string) => run<ChatLine[]>('readonly', (s, done) => {
-  const out: ChatLine[] = []
-  done(out)
+export const listChats = (scope: string) => run<{ chats: ChatLine[]; projects: Project[] }>('readonly', (s, done, p) => {
+  const out: ChatLine[] = [], projects: Project[] = []
+  done({ chats: out, projects })
+  const q = p.index('scope').getAll(mine(scope))
+  q.onsuccess = () => { projects.push(...(q.result as Project[]).reverse()) }
   const r = s.index('scope').openCursor(mine(scope), 'prev')
   r.onsuccess = () => {
     if (!r.result) return
     const c = r.result.value as Chat
-    out.push({ id: c.id, target: c.target, title: c.title, at: c.at, words: c.items.map(i => `${i.file ?? ''} ${i.text}`).join('\n') })
+    out.push({ id: c.id, target: c.target, title: c.title, at: c.at, project: c.project, words: c.items.map(i => `${i.file ?? ''} ${i.text}`).join('\n') })
     r.result.continue()
   }
 })
-export const renameChat = (scope: string, id: string, title: string) => run<void>('readwrite', s => {
+/** Renames a chat, or moves it in or out of a project. */
+export const changeChat = (scope: string, id: string, change: { title?: string; project?: string }) => run<void>('readwrite', s => {
   const r = s.get(id)
-  r.onsuccess = () => { const c = r.result as Chat | undefined; if (c?.scope === scope) s.put({ ...c, title }) }
+  r.onsuccess = () => { const c = r.result as Chat | undefined; if (c?.scope === scope) s.put({ ...c, ...change }) }
 })
 export const deleteChat = (scope: string, id: string) => run<void>('readwrite', s => {
   const r = s.get(id)
@@ -121,4 +139,16 @@ export const deleteChat = (scope: string, id: string) => run<void>('readwrite', 
 export const deleteAllChats = (scope: string) => run<void>('readwrite', s => {
   const r = s.index('scope').openKeyCursor(mine(scope))
   r.onsuccess = () => { if (r.result) { s.delete(r.result.primaryKey); r.result.continue() } }
+})
+export const saveProject = (p: Project) => run<void>('readwrite', (_s, _d, projects) => { projects.put(p) })
+/** The chats inside stay, outside any project. */
+export const deleteProject = (scope: string, id: string) => run<void>('readwrite', (s, _d, projects) => {
+  projects.delete(id)
+  const r = s.index('scope').openCursor(mine(scope))
+  r.onsuccess = () => {
+    if (!r.result) return
+    const c = r.result.value as Chat
+    if (c.project === id) r.result.update({ ...c, project: undefined })
+    r.result.continue()
+  }
 })

@@ -168,6 +168,9 @@ turns recordings into text. New optional POST fields: `photo` (a JPEG data URL, 
   the parts that share the most words with the question, and tells the AI it isn't the whole file.
 - Past chats are kept by `src/chat/history.ts` in IndexedDB (`drift-chats`), per account, latest 100, only
   after an answer arrives. A refresh reopens the tab's chat; a new visit starts fresh. The server stores none.
+- Each chat is one conversation. The advisor can change part way through. `src/chat/open.ts` keeps chats that
+  are open, so an answer still arrives after moving away. Projects group chats, and `withProject()` adds the
+  project's background to the newest message only.
 - PDFs use `pdfjs-dist` (Apache 2.0), loaded only when needed. `vite.config.ts` copies its letter tables
   and picture decoders to `dist/pdf/`.
 

@@ -1,21 +1,33 @@
-import { CalendarDays, ChartSpline, HelpCircle, Home, LogIn, LogOut, Moon, Search, Sparkles, SquarePen, Sun, X } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { CalendarDays, ChartSpline, Check, ChevronRight, Ellipsis, FilePlus2, Folder, FolderOpen, FolderPlus, HelpCircle, Home, LogIn, LogOut, Moon, Pencil, Puzzle, Search, Sparkles, SquarePen, Sun, Trash2, X } from 'lucide-react'
+import { Fragment, lazy, Suspense, useState, type ReactNode } from 'react'
 import { useAuth, UserAvatar } from './auth.tsx'
+import BotAvatar from './BotAvatar.tsx'
+import { changeChat, deleteAllChats, deleteChat, deleteProject, keeping, matches, setKeeping, when, type ChatLine, type Project } from './chat/history.ts'
+import type { History } from './chat/useHistory.ts'
 import DriftLogo from './DriftLogo.tsx'
+import Menu from './Menu.tsx'
 import { titleOf, type Note } from './notes.ts'
-import type { AppView } from './types.ts'
+import type { AppView, Bot } from './types.ts'
+import './sidebar.css'
 
+// Loaded when needed, so the chat's styles keep coming after the site's own.
+const ProjectDialog = lazy(() => import('./chat/ProjectDialog.tsx'))
 const INTELLIGENCE_ENABLED = import.meta.env.VITE_DRIFT_INTELLIGENCE_ENABLED === 'true'
 
-const day = (t: number) => new Date(t).toDateString()
-function groupOf(t: number) {
-  const now = new Date(), before = new Date(now)
-  before.setDate(now.getDate() - 1)
-  if (day(t) === now.toDateString()) return 'Today'
-  if (day(t) === before.toDateString()) return 'Yesterday'
-  return new Date(t).toLocaleDateString('en-US', { month: 'long', day: 'numeric', ...(new Date(t).getFullYear() !== now.getFullYear() && { year: 'numeric' }) })
+/** Everything the side panel needs for AI chats. Missing when the AI chat isn't available. */
+export interface ChatPanel {
+  scope: string
+  history: History
+  bots: Bot[]
+  /** The chat on screen, if a chat is on screen. */
+  now: string | null
+  project: string | null
+  onOpen: (c: ChatLine) => void
+  onNew: (project: string | null) => void
+  /** Null means all of them. */
+  onDeleted: (id: string | null) => void
+  onPlugins: () => void
 }
-
 interface Props {
   notes: Note[]
   openId: string | null
@@ -28,96 +40,143 @@ interface Props {
   onHide: () => void
   calendarCount: number
   isDashboard: boolean
+  /** Stands in for the chat list when there is no AI chat. */
   team: ReactNode
+  chat: ChatPanel | null
+  onChat: () => void
 }
 
-export default function Sidebar({ notes, openId, onOpen, onNew, onNavigate, light, onTheme, shown, onHide, calendarCount, team, isDashboard }: Props) {
+export default function Sidebar({ notes, openId, onOpen, onNew, onNavigate, light, onTheme, shown, onHide, calendarCount, team, isDashboard, chat, onChat }: Props) {
   const { user, signOut } = useAuth()
   const [query, setQuery] = useState('')
-  const q = query.trim().toLowerCase()
-  const found = notes.filter(n => !q || `${n.title}\n${n.body}`.toLowerCase().includes(q)).sort((a, b) => b.created - a.created)
-  const groups = new Map<string, Note[]>()
-  for (const n of found) groups.set(groupOf(n.created), [...(groups.get(groupOf(n.created)) ?? []), n])
-  const row = (on: boolean) => `flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] transition-colors pointer-coarse:min-h-11 ${on ? 'bg-surface-2 text-ink border border-line' : 'border border-transparent text-soft hover:bg-surface-2 hover:text-ink'}`
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+  const [editing, setEditing] = useState<Project | 'new' | null>(null)
+  const [naming, setNaming] = useState<{ id: string; title: string } | null>(null)
+  const [moving, setMoving] = useState(false)
+  const [keep, setKeep] = useState(keeping)
+  const [problem, setProblem] = useState('')
+  const q = query.trim()
+  const foundNotes = notes.filter(n => !q || `${n.title}\n${n.body}`.toLowerCase().includes(q.toLowerCase())).sort((a, b) => b.created - a.created)
+  const chats = chat?.history.chats ?? [], projects = chat?.history.projects ?? []
+  const inProject = (id: string) => chats.filter(c => c.project === id)
+  const loose = q ? chats.filter(c => matches(c, q)) : chats.filter(c => !projects.some(p => p.id === c.project))
+  const notesOpen = expanded.notes ?? (!chat || !!openId)
+  const toggle = (id: string, now: boolean) => setExpanded(e => ({ ...e, [id]: !now }))
+  const attempt = async (work: Promise<void>, then?: () => void) => { setProblem(''); try { await work; then?.() } catch { setProblem('That didn’t work. Try again.') } }
+
+  const rename = () => {
+    if (!naming || !chat) return
+    const title = naming.title.trim()
+    setNaming(null)
+    if (title) void attempt(changeChat(chat.scope, naming.id, { title }))
+  }
+  const chatRow = (c: ChatLine) => {
+    if (!chat) return null
+    const bot = chat.bots.find(b => b.bot_id === c.target) ?? chat.bots.find(b => b.bot_id === 'cfo_bot') ?? chat.bots[0]
+    if (naming?.id === c.id) return (
+      <form key={c.id} className="dside-row" onSubmit={e => { e.preventDefault(); rename() }} onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setNaming(null) } }}>
+        <input autoFocus aria-label="Chat name" maxLength={80} value={naming.title} onFocus={e => e.target.select()} onChange={e => setNaming({ id: c.id, title: e.target.value })} />
+        <button type="submit" className="dside-more" aria-label="Save name"><Check size={17} aria-hidden /></button>
+      </form>
+    )
+    return (
+      <div key={c.id} className="dside-row" data-now={chat.now === c.id}>
+        <button type="button" className="dside-item" aria-current={chat.now === c.id ? 'page' : undefined} onClick={() => chat.onOpen(c)}><BotAvatar bot={bot} size={22} /><span>{c.title}</span></button>
+        <Menu label={`Options for ${c.title}`} className="dside-more" button={<Ellipsis size={17} aria-hidden />}>
+          {close => moving ? <>
+            {projects.map(p => <button key={p.id} type="button" onClick={() => { void attempt(changeChat(chat.scope, c.id, { project: p.id })); setMoving(false); close() }}><i><Folder size={17} aria-hidden /></i><span>{p.name}</span>{c.project === p.id && <Check size={16} aria-hidden />}</button>)}
+            {c.project && <button type="button" onClick={() => { void attempt(changeChat(chat.scope, c.id, { project: undefined })); setMoving(false); close() }}><i><X size={17} aria-hidden /></i><span>Take out of project</span></button>}
+            {!projects.length && <button type="button" onClick={() => { setMoving(false); close(); setEditing('new') }}><i><FolderPlus size={17} aria-hidden /></i><span>Make a project first</span></button>}
+          </> : <>
+            <button type="button" onClick={() => { close(); setNaming({ id: c.id, title: c.title }) }}><i><Pencil size={16} aria-hidden /></i><span>Rename</span></button>
+            <button type="button" onClick={() => setMoving(true)}><i><Folder size={17} aria-hidden /></i><span>Move to project</span><ChevronRight size={16} aria-hidden /></button>
+            <button type="button" className="dmenu-bad" onClick={() => { close(); if (window.confirm(`Delete “${c.title}”? This can’t be undone.`)) void attempt(deleteChat(chat.scope, c.id), () => chat.onDeleted(c.id)) }}><i><Trash2 size={16} aria-hidden /></i><span>Delete</span></button>
+          </>}
+        </Menu>
+      </div>
+    )
+  }
+
   return (
     <>
       {shown && <div className="fixed inset-0 z-30 bg-black/60 lg:hidden" onClick={onHide} />}
-      <aside aria-label="Workspace navigation" className={`scroll-thin flex min-h-0 flex-col gap-1 overflow-y-auto border-r border-line bg-bg p-3 max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-40 max-lg:w-[min(340px,100vw)] ${shown ? 'pop' : 'max-lg:hidden'}`}>
-        <div className="flex h-11 shrink-0 items-center justify-between pl-1.5">
-          <button type="button" onClick={() => onNavigate('landing')} title="Back to Overview" className="focus-visible:outline-none">
-            <DriftLogo size={20} />
-          </button>
-          <div className="flex">
-            <button type="button" onClick={onTheme} aria-label={light ? 'Use dark mode' : 'Use light mode'} className="grid size-9 place-items-center rounded-lg text-soft hover:bg-surface-2 hover:text-ink">{light ? <Moon size={16} /> : <Sun size={16} />}</button>
-            <button type="button" onClick={onHide} aria-label="Close the menu" className="grid size-9 place-items-center rounded-lg text-soft hover:bg-surface-2 hover:text-ink lg:hidden"><X size={17} /></button>
-          </div>
+      <aside aria-label="Workspace navigation" className={`dside max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-40 max-lg:w-[min(330px,88vw)] ${shown ? 'dside-in' : 'max-lg:hidden'}`}>
+        <div className="dside-head">
+          <button type="button" onClick={() => onNavigate('landing')} title="Back to Overview" aria-label="Back to Overview"><DriftLogo size={20} /></button>
+          <button type="button" onClick={onHide} aria-label="Close the menu" className="dside-icon lg:hidden"><X size={19} /></button>
         </div>
+        <label className="dside-search"><Search size={16} aria-hidden /><span className="sr-only">Search {chat ? 'chats and notes' : 'notes'}</span>
+          <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search" autoComplete="off" /></label>
 
-        <div className="side-links mt-1 grid shrink-0 grid-cols-2 gap-0.5">
-          <button type="button" onClick={() => onNavigate('landing')} className={row(false)}><Home size={15} aria-hidden /> Overview</button>
-          <button type="button" aria-current={isDashboard && openId === null ? 'page' : undefined} onClick={() => onOpen(null)} className={row(isDashboard && openId === null)}><ChartSpline size={15} aria-hidden /> Workspace</button>
-          <button type="button" onClick={() => onNavigate('calendar')} className={row(false)}>
-            <CalendarDays size={15} aria-hidden />
-            <span className="flex-1">Calendar</span>
-            {calendarCount > 0 && <span className="num border border-line bg-surface-1 px-1.5 py-0.5 text-[12px] text-faint">{calendarCount}</span>}
-          </button>
-          {INTELLIGENCE_ENABLED && <button type="button" onClick={() => onNavigate('intelligence')} className={row(false)}><Sparkles size={15} aria-hidden /> Drift Intelligence</button>}
-          <button type="button" onClick={() => onNavigate('how-it-works')} className={row(false)}><HelpCircle size={15} aria-hidden /> How it works</button>
-        </div>
+        <div className="dside-scroll" onScroll={() => setMoving(false)}>
+          {!q && <div className="dside-links">
+            <button type="button" className="dside-item" aria-current={isDashboard && openId === null ? 'page' : undefined} onClick={() => onOpen(null)}><ChartSpline size={18} aria-hidden /><span>Workspace</span></button>
+            <button type="button" className="dside-item" onClick={() => onNavigate('calendar')}><CalendarDays size={18} aria-hidden /><span>Calendar</span>{calendarCount > 0 && <small>{calendarCount}</small>}</button>
+            {INTELLIGENCE_ENABLED && <button type="button" className="dside-item" onClick={() => onNavigate('intelligence')}><Sparkles size={18} aria-hidden /><span>Drift Intelligence</span></button>}
+            {chat && <button type="button" className="dside-item" onClick={chat.onPlugins}><Puzzle size={18} aria-hidden /><span>Plugins</span></button>}
+          </div>}
 
-        <div className="shrink-0 bg-bg ">{team}</div>
-        <div className="my-2 border-t border-line" />
-        <div className="flex items-center justify-between px-2 pb-1">
-          <span className="font-mono text-[12px] uppercase tracking-[0.09em] text-faint">Notes</span>
-          <button type="button" onClick={onNew} className="inline-flex items-center gap-1 text-[12px] text-soft hover:text-ink"><SquarePen size={13} aria-hidden /> New</button>
-        </div>
-        <label className="flex h-9 items-center gap-2 rounded-lg border border-line bg-surface-1 px-2.5 text-faint focus-within:border-rail pointer-coarse:h-11">
-          <Search size={14} aria-hidden /><span className="sr-only">Search notes</span>
-          <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search notes" className="min-w-0 flex-1 bg-transparent text-[12.5px] text-ink outline-none placeholder:text-faint" />
-        </label>
-        <nav aria-label="Your notes" className="scroll-thin mt-2 min-h-[100px] flex-1 overflow-y-auto">
-          {found.length === 0 && <p className="px-2 py-2 text-[12px] leading-relaxed text-faint">{q ? 'No notes match that.' : 'No notes yet. Jot down a call or idea, and Drift attaches your numbers.'}</p>}
-          {[...groups].map(([name, list]) => (
-            <div key={name} className="mb-3">
-              <h2 className="px-2 pb-1 pt-1.5 font-mono text-[12px] uppercase tracking-[0.07em] text-faint">{name}</h2>
-              {list.map(n => <button key={n.id} type="button" aria-current={n.id === openId ? 'page' : undefined} onClick={() => onOpen(n.id)} className={row(n.id === openId)}><span className="truncate">{titleOf(n)}</span></button>)}
-            </div>
-          ))}
-        </nav>
-        <div className="mt-1 shrink-0 border-t border-line pt-2.5">
-          {user ? (
-            <div className="flex items-center justify-between gap-2 px-1.5 pb-1">
-              <div className="flex min-w-0 items-center gap-2">
-                <UserAvatar user={user} size={26} />
-                <div className="min-w-0">
-                  <p className="truncate text-[12.5px] font-medium text-ink">{user.name}</p>
-                  <p className="truncate text-[11.5px] text-faint">
-                    {user.email || (user.provider === 'guest' ? 'Guest session' : 'Local preview')}
-                  </p>
+          {chat && !q && <section aria-label="Projects">
+            <h2>Projects</h2>
+            <button type="button" className="dside-item" onClick={() => setEditing('new')}><FolderPlus size={18} aria-hidden /><span>New project</span></button>
+            {projects.map(p => {
+              const open = expanded[p.id] ?? chat.project === p.id, list = open ? inProject(p.id) : []
+              return <Fragment key={p.id}>
+                <div className="dside-row">
+                  <button type="button" className="dside-item" aria-expanded={open} onClick={() => toggle(p.id, open)}>{open ? <FolderOpen size={18} aria-hidden /> : <Folder size={18} aria-hidden />}<span>{p.name}</span></button>
+                  <Menu label={`Options for project ${p.name}`} className="dside-more" button={<Ellipsis size={17} aria-hidden />}>
+                    {close => <>
+                      <button type="button" onClick={() => { close(); chat.onNew(p.id) }}><i><SquarePen size={16} aria-hidden /></i><span>New chat here</span></button>
+                      <button type="button" onClick={() => { close(); setEditing(p) }}><i><Pencil size={16} aria-hidden /></i><span>Edit project</span></button>
+                      <button type="button" className="dmenu-bad" onClick={() => { close(); if (window.confirm(`Delete the project “${p.name}”? Its chats are kept, outside the project.`)) void attempt(deleteProject(chat.scope, p.id)) }}><i><Trash2 size={16} aria-hidden /></i><span>Delete project</span></button>
+                    </>}
+                  </Menu>
                 </div>
-              </div>
-              <button
-                type="button"
-                onClick={signOut}
-                title="Sign out"
-                aria-label="Sign out"
-                className="grid size-8 shrink-0 place-items-center rounded-lg text-soft transition-colors hover:bg-bad-bg hover:text-bad"
-              >
-                <LogOut size={14} aria-hidden />
-              </button>
+                {open && <div className="dside-in-project">
+                  {list.map(chatRow)}
+                  <button type="button" className="dside-item dside-quiet" onClick={() => chat.onNew(p.id)}><SquarePen size={16} aria-hidden /><span>New chat in this project</span></button>
+                </div>}
+              </Fragment>
+            })}
+          </section>}
+
+          {(!q || foundNotes.length > 0) && <section aria-label="Your notes">
+            <div className="dside-title">
+              <h2><button type="button" aria-expanded={notesOpen || !!q} onClick={() => toggle('notes', notesOpen)}>Notes{notes.length > 0 && ` (${notes.length})`}<ChevronRight size={14} aria-hidden /></button></h2>
+              <button type="button" className="dside-icon" aria-label="New note" title="New note" onClick={onNew}><FilePlus2 size={17} aria-hidden /></button>
             </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onNavigate('signin')}
-              className={row(false)}
-            >
-              <LogIn size={15} aria-hidden /> Sign in
-            </button>
-          )}
-          <p className="mt-1.5 px-2 text-[11.5px] leading-relaxed text-faint">{user?.provider === 'google' && user.verified ? 'Plans and notes reopen on this device. Server snapshots are separate.' : 'Your workspace is stored in this browser.'}</p>
+            {(notesOpen || !!q) && <>
+              {foundNotes.map(n => <button key={n.id} type="button" className="dside-item" aria-current={n.id === openId ? 'page' : undefined} onClick={() => onOpen(n.id)}><span>{titleOf(n)}</span></button>)}
+              {!notes.length && <p>No notes yet. Jot down a call or idea, and Drift attaches your numbers.</p>}
+            </>}
+          </section>}
+
+          {chat ? <section aria-label="Your chats">
+            {!loose.length && chat.history.ready && <><h2>Chats</h2><p>{chat.history.blocked ? 'This browser didn’t let Drift open your saved chats. Private windows often block this.' : q ? 'No chats match that.' : keep ? 'Your chats will show up here after Drift answers.' : 'Saving is off, so new chats won’t show up here.'}</p></>}
+            {loose.map((c, n) => { const label = q ? 'Chats' : when(c.at); return <Fragment key={c.id}>{(n === 0 || (!q && when(loose[n - 1].at) !== label)) && <h2>{label}</h2>}{chatRow(c)}</Fragment> })}
+          </section> : team}
+          {problem && <p role="alert">{problem}</p>}
+        </div>
+
+        <div className="dside-foot">
+          {user ? <Menu label={`${user.name}: account and settings`} className="dside-me" button={<><UserAvatar user={user} size={38} /><span>{user.name.split(/\s+/)[0]}</span></>}>
+            {close => <>
+              <p><strong>{user.name}</strong>{user.email || (user.provider === 'guest' ? 'Guest session' : 'Local preview')}</p>
+              <button type="button" onClick={() => { onTheme(); close() }}><i>{light ? <Moon size={17} aria-hidden /> : <Sun size={17} aria-hidden />}</i><span>{light ? 'Dark mode' : 'Light mode'}</span></button>
+              <button type="button" onClick={() => onNavigate('landing')}><i><Home size={17} aria-hidden /></i><span>Overview</span></button>
+              <button type="button" onClick={() => onNavigate('how-it-works')}><i><HelpCircle size={17} aria-hidden /></i><span>How it works</span></button>
+              {chat && <>
+                <button type="button" role="switch" aria-checked={keep} onClick={() => { setKeeping(!keep); setKeep(!keep) }}><i><Check size={17} aria-hidden style={{ opacity: keep ? 1 : 0 }} /></i><span>Save my chats<small>{keep ? 'Latest 100, in this browser only, even after you sign out' : 'New messages aren’t saved'}</small></span></button>
+                {chats.length > 0 && <button type="button" className="dmenu-bad" onClick={() => { close(); if (window.confirm('Delete all your past chats on this device? Projects are kept. This can’t be undone.')) void attempt(deleteAllChats(chat.scope), () => chat.onDeleted(null)) }}><i><Trash2 size={16} aria-hidden /></i><span>Delete all chats</span></button>}
+              </>}
+              <button type="button" onClick={() => { close(); void signOut() }}><i><LogOut size={16} aria-hidden /></i><span>Sign out</span></button>
+            </>}
+          </Menu> : <button type="button" className="dside-me" onClick={() => onNavigate('signin')}><LogIn size={18} aria-hidden /><span>Sign in</span></button>}
+          {!user && <button type="button" className="dside-icon" onClick={onTheme} aria-label={light ? 'Use dark mode' : 'Use light mode'}>{light ? <Moon size={17} /> : <Sun size={17} />}</button>}
+          <button type="button" className="dside-new" onClick={() => chat ? chat.onNew(null) : onChat()}><SquarePen size={17} aria-hidden />New chat</button>
         </div>
       </aside>
+      {editing && chat && <Suspense fallback={null}><ProjectDialog scope={chat.scope} project={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={p => { const isNew = editing === 'new'; setEditing(null); setExpanded(e => ({ ...e, [p.id]: true })); if (isNew) chat.onNew(p.id) }} /></Suspense>}
     </>
   )
 }

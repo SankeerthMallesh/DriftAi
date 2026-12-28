@@ -1,15 +1,15 @@
-import { ArrowUp, AudioLines, Brain, Camera, Check, ClipboardPaste, Copy, FileText, History, Image as ImageIcon, Mic, Paperclip, Pause, Play, Plus, Puzzle, Square, SquarePen, Volume2, X } from 'lucide-react'
+import { ArrowUp, AudioLines, Brain, Camera, Check, ClipboardPaste, Copy, FileText, Image as ImageIcon, Mic, Paperclip, Pause, Play, Plus, Puzzle, Square, Volume2, X } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useAuth } from '../auth.tsx'
 import BotAvatar from '../BotAvatar.tsx'
 import type { Bot, BotId } from '../types.ts'
 import { askBusinessChat, creditText, transcribeSpeech, type AiStatus, type ChatLine, type Credits } from '../intelligence/workersAi.ts'
-import { recentLines, withFile, type Photo } from './attach.ts'
+import { recentLines, withFile, withProject, type Photo } from './attach.ts'
 import type { Opened } from './files/read.ts'
 import CallScreen from './CallScreen.tsx'
 import CameraDialog from './CameraDialog.tsx'
-import HistoryDialog from './HistoryDialog.tsx'
-import { keeping, readChat, saveChat, type Item } from './history.ts'
+import { keeping, readChat, saveChat, type Item, type Project } from './history.ts'
+import { isDeleted, isOpen, linesOf, runningOf, setDraft as keepDraft, setLastOpen, setLines, setRunning, takeDraft, watchOpen } from './open.ts'
 import PluginDialog from './PluginDialog.tsx'
 import { canRecord, micProblem, record, type Recording } from './recorder.ts'
 import { Speaker } from './speaker.ts'
@@ -19,12 +19,6 @@ const LIMIT = 4000
 const DEEP = 'qwen3.8-27b'
 const CONSENT_KEY = 'drift-chat-consent:v1'
 
-// Kept while the page is open, so moving to the dashboard and back doesn't lose the conversation.
-const saved = new Map<string, { id: string; items: Item[] }>()
-/** The chat this tab has open with each advisor, so a refresh brings it back. A new visit starts fresh. */
-const openKey = (key: string) => `drift-chat-open:${key}`
-const lastOpen = (key: string) => { try { return sessionStorage.getItem(openKey(key)) } catch { return null } }
-const setLastOpen = (key: string, id: string | null) => { try { if (id) sessionStorage.setItem(openKey(key), id); else sessionStorage.removeItem(openKey(key)) } catch { /* a refresh starts fresh */ } }
 /** Messages sent while saving was off. They stay unsaved if it is turned back on. */
 const unsaved = new Set<string>()
 const balances = new Map<string, Credits>()
@@ -37,23 +31,25 @@ export interface DriftChatProps {
   status: AiStatus
   bots: Bot[]
   target: BotId | 'auto'
-  /** Keeps each account's and each advisor's conversation apart. */
+  /** Keeps each account's chats apart. */
   scope: string
+  id: string
+  project: Project | null
   /** Words to start the box with, for example a question asked on the dashboard. */
   draft?: string
   onDraftUsed?: () => void
-  /** Moves to another advisor, when a past chat was with a different one. */
+  /** A chat brought back by a refresh says who it was with. */
   onTarget: (target: BotId | 'auto') => void
+  /** Asked for from the side panel. */
+  showPlugins: boolean
+  onPluginsShown: () => void
 }
 
-export default function DriftChat({ status, bots, target, scope, draft = '', onDraftUsed, onTarget }: DriftChatProps) {
-  const key = `${scope}:${target}`
+export default function DriftChat({ status, bots, target, scope, id, project, draft = '', onDraftUsed, onTarget, showPlugins, onPluginsShown }: DriftChatProps) {
   const name = useAuth().user?.name.trim().split(/\s+/)[0].slice(0, 24)
-  const [items, setItems] = useState<Item[]>(() => saved.get(key)?.items ?? [])
-  const chatId = useRef(saved.get(key)?.id ?? '')
-  chatId.current ||= newId()
+  const [items, setItems] = useState<Item[]>(() => linesOf(id))
   /** True while a refresh is bringing the last chat back. */
-  const [loading, setLoading] = useState(() => !saved.has(key) && !!lastOpen(key))
+  const [loading, setLoading] = useState(() => !isOpen(id))
   const [text, setText] = useState('')
   const [photo, setPhoto] = useState<Photo | null>(null)
   const [file, setFile] = useState<Opened | null>(null)
@@ -61,12 +57,12 @@ export default function DriftChat({ status, bots, target, scope, draft = '', onD
   const [opening, setOpening] = useState('')
   const turn = useRef(0)
   const [deep, setDeep] = useState(false)
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState(() => !!runningOf(id))
   const [notice, setNotice] = useState('')
   const [agreed, setAgreed] = useState(readConsent)
   const [balance, setBalance] = useState<Credits | null>(() => balances.get(scope) ?? status.credits)
   const [menu, setMenu] = useState(false)
-  const [open, setOpen] = useState<'camera' | 'plugins' | 'call' | 'past' | null>(null)
+  const [open, setOpen] = useState<'camera' | 'plugins' | 'call' | null>(null)
   const [mic, setMic] = useState<'off' | 'starting' | 'on' | 'reading'>('off')
   const [heardFor, setHeardFor] = useState(0)
   const [, redraw] = useState(0)
@@ -75,42 +71,39 @@ export default function DriftChat({ status, bots, target, scope, draft = '', onD
   const voice = speaker.current
   const field = useRef<HTMLTextAreaElement>(null), log = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null), bar = useRef<HTMLSpanElement>(null)
   const photoPick = useRef<HTMLInputElement>(null), filePick = useRef<HTMLInputElement>(null), snap = useRef<HTMLInputElement>(null)
-  const running = useRef<AbortController | null>(null)
   const recording = useRef<Recording | null>(null)
   const alive = useRef(true)
-  const lines = useRef(items)
+  const typed = useRef(text)
+  typed.current = text
   const bot = bots.find(b => b.bot_id === target)
   const face = bot ?? bots.find(b => b.bot_id === 'cfo_bot') ?? bots[0]
 
-  const add = useCallback((item: Item) => {
-    lines.current = [...lines.current, item].slice(-80)
-    saved.set(key, { id: chatId.current, items: lines.current })
-    if (alive.current) setItems(lines.current)
-  }, [key])
-
   useEffect(() => {
     alive.current = true
+    const update = () => {
+      setItems(linesOf(id))
+      setBusy(!!runningOf(id))
+      const back = takeDraft(id)
+      if (back) { setText(t => t || back.text); if (back.notice) setNotice(back.notice) }
+    }
+    update()
+    const stop = watchOpen(update)
     return () => {
+      stop()
       alive.current = false
-      running.current?.abort()
+      keepDraft(id, typed.current)
       recording.current?.cancel()
       voice.stop()
     }
-  }, [voice])
-  const show = useCallback((id: string, list: Item[]) => {
-    chatId.current = id
-    // The newest part is plenty on screen, and older lines are never sent to the AI.
-    lines.current = list.slice(-80)
-    saved.set(key, { id, items: lines.current })
-    setItems(lines.current)
-  }, [key])
+  }, [id, voice])
   useEffect(() => {
-    const id = lastOpen(key)
-    if (saved.has(key) || !id) return
+    if (isOpen(id)) return
     let gone = false
-    readChat(scope, id).then(c => { if (!gone && c) show(c.id, c.items) }, () => {}).finally(() => { if (!gone) setLoading(false) })
+    readChat(scope, id).then(c => { if (!gone) { setLines(id, c?.items ?? []); if (c) onTarget(c.target) } }, () => { if (!gone) setLines(id, []) }).finally(() => { if (!gone) setLoading(false) })
     return () => { gone = true }
-  }, [key, scope, show])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, scope])
+  useEffect(() => { if (showPlugins) { setOpen('plugins'); onPluginsShown() } }, [showPlugins, onPluginsShown])
   useEffect(() => {
     if (!draft) return
     setText(draft)
@@ -154,25 +147,23 @@ export default function DriftChat({ status, bots, target, scope, draft = '', onD
 
   /** One message and its answer. Returns the answer, or the reason there isn't one. */
   const ask = useCallback(async (item: Item, how: { photo?: string; deep?: boolean; spoken?: boolean; most: number }, signal: AbortSignal) => {
-    const history: ChatLine[] = recentLines([...lines.current, item].map(i => i.from === 'you' ? { role: 'user' as const, content: i.sent ?? i.text } : { role: 'assistant' as const, content: i.text, advisor: i.who }))
-    add(item)
+    const all = [...linesOf(id), item]
+    const history: ChatLine[] = recentLines(all.map(i => i.from === 'you' ? { role: 'user' as const, content: i === item ? withProject(i.sent ?? i.text, !!i.sent, project) : i.sent ?? i.text } : { role: 'assistant' as const, content: i.text, advisor: i.who }))
+    setLines(id, all)
     const r = await askBusinessChat(history, { approved: true, maxCredits: how.most, advisor: target, photo: how.photo, spoken: how.spoken, ...(how.deep ? { model: DEEP, difficulty: 'hard' as const } : how.spoken ? { difficulty: 'easy' as const } : {}) }, signal)
     seen(r.credits)
     if (r.ok) {
       const reply = newId()
-      add({ id: reply, from: 'drift', text: r.text, who: r.advisor, role: r.advisorRole, avatar: r.avatar, model: r.modelLabel, cut: r.finishReason === 'length' })
-      if (keeping()) {
-        setLastOpen(key, chatId.current)
-        saveChat({ id: chatId.current, scope, target, items: lines.current.filter(i => !unsaved.has(i.id)), at: Date.now() }).catch(() => { if (alive.current) setNotice('This chat couldn’t be saved on this device, so it will be gone after a refresh. Your browser may be out of space or in a private window.') })
-      } else { unsaved.add(item.id); unsaved.add(reply) }
-    } else {
+      setLines(id, [...linesOf(id), { id: reply, from: 'drift', text: r.text, who: r.advisor, role: r.advisorRole, avatar: r.avatar, model: r.modelLabel, cut: r.finishReason === 'length' }])
+      if (!keeping()) { unsaved.add(item.id); unsaved.add(reply) }
+      else if (!isDeleted(id)) {
+        if (alive.current) setLastOpen(scope, id)
+        saveChat({ id, scope, target, project: project?.id, items: linesOf(id).filter(i => !unsaved.has(i.id)), at: Date.now() }).catch(() => { if (alive.current) setNotice('This chat couldn’t be saved on this device, so it will be gone after a refresh. Your browser may be out of space or in a private window.') })
+      }
       // No answer: take the question back out, so it isn't sent again as part of the next one.
-      lines.current = lines.current.filter(i => i.id !== item.id)
-      saved.set(key, { id: chatId.current, items: lines.current })
-      if (alive.current) setItems(lines.current)
-    }
+    } else setLines(id, linesOf(id).filter(i => i.id !== item.id))
     return r
-  }, [add, key, scope, target])
+  }, [id, project, scope, target])
 
   async function send() {
     if (!canSend || most === null) return
@@ -180,32 +171,31 @@ export default function DriftChat({ status, bots, target, scope, draft = '', onD
     const fallback = file?.sound ? (photo ? 'What do you make of this video?' : 'What stands out in this recording?') : file && photo ? 'What stands out in this file and photo?' : photo ? 'What do you see in this photo?' : 'What stands out in this file?'
     const words = text.trim() || fallback
     const stop = new AbortController()
-    running.current = stop
+    setRunning(id, stop)
     const before = { text, photo, file }
-    setText(''); setPhoto(null); setFile(null); setNotice(''); setBusy(true)
+    setText(''); setPhoto(null); setFile(null); setNotice('')
     const putBack = (why: string) => {
-      setBusy(false)
+      setRunning(id, null)
+      // They moved on: it waits in that chat's box.
+      if (!alive.current) return keepDraft(id, before.text, why)
       setNotice(why)
       setText(t => t || before.text); setPhoto(p => p ?? before.photo); setFile(f => f ?? before.file)
     }
     if (file?.sound) {
       const heard = await transcribeSpeech(file.sound.wav, true, stop.signal)
       seen(heard.credits)
-      if (!alive.current) return
-      if (!heard.ok) { running.current = null; return putBack(heard.message) }
+      if (!heard.ok) return putBack(heard.message)
       // Kept as words, so trying again doesn't pay for listening twice.
       const said = heard.text ? { ...file, text: `Words spoken in it:\n${heard.text}`, sound: undefined } : null
-      if (!said && !photo) { running.current = null; return putBack(`Drift didn’t catch any words in “${file.name}”.`) }
+      if (!said && !photo) return putBack(`Drift didn’t catch any words in “${file.name}”.`)
       before.file = said
     }
     const sent = before.file
     const item: Item = { id: newId(), from: 'you', text: words, ...(sent?.text ? { sent: withFile(words, { name: sent.name, text: sent.text, cut: sent.cut }), file: sent.name } : {}), ...(photo ? { photo: photo.url } : {}) }
     const r = await ask(item, { photo: photo?.url, deep: deep && !photo, most }, stop.signal)
-    if (!alive.current) return
-    running.current = null
-    if (r.ok) setBusy(false)
+    if (r.ok) setRunning(id, null)
     else putBack(r.message)
-    field.current?.focus({ preventScroll: true })
+    if (alive.current) field.current?.focus({ preventScroll: true })
   }
 
   async function finishRecording() {
@@ -286,31 +276,6 @@ export default function DriftChat({ status, bots, target, scope, draft = '', onD
     if (typeof navigator.mediaDevices?.getUserMedia === 'function') setOpen('camera')
     else snap.current?.click()
   }
-  function newChat() {
-    voice.stop()
-    show(newId(), [])
-    setLastOpen(key, null)
-    setNotice('')
-    field.current?.focus()
-  }
-  async function openPast(id: string) {
-    if (id === chatId.current) return setOpen(null)
-    const chat = await readChat(scope, id).catch(() => null)
-    if (!alive.current) return
-    setOpen(null)
-    if (!chat) return setNotice('That chat couldn’t be opened. It may have been deleted in another tab.')
-    voice.stop()
-    setNotice('')
-    setLastOpen(`${scope}:${chat.target}`, id)
-    if (chat.target === target) return show(id, chat.items)
-    saved.set(`${scope}:${chat.target}`, { id, items: chat.items.slice(-80) })
-    onTarget(chat.target)
-  }
-  /** A deleted chat must not stay on screen, or come back with the next message. */
-  function forget(id: string | null) {
-    for (const [k, c] of saved) if (k.startsWith(`${scope}:`) && k !== key && (!id || c.id === id)) { saved.delete(k); setLastOpen(k, null) }
-    if (!id || id === chatId.current) { voice.stop(); show(newId(), []); setLastOpen(key, null) }
-  }
   const agree = () => {
     try { sessionStorage.setItem(CONSENT_KEY, 'yes') } catch { /* asks again next time */ }
     setAgreed(true)
@@ -329,16 +294,13 @@ export default function DriftChat({ status, bots, target, scope, draft = '', onD
 
   return (
     <section className="dchat" aria-label="Chat with Drift">
-      <div className="dchat-top">
-        <button type="button" disabled={busy || mic !== 'off'} onClick={() => { setMenu(false); setOpen('past') }}><History size={17} aria-hidden />Past chats</button>
-        {items.length > 0 && <button type="button" disabled={busy || mic !== 'off'} onClick={newChat}><SquarePen size={16} aria-hidden />New chat</button>}
-      </div>
       <div ref={log} className="dchat-log" role="log" aria-label="Conversation" tabIndex={0}>
         {items.length === 0 && !loading && (
           <div className="dchat-hello">
             <span className="dchat-face"><BotAvatar bot={face} size={96} /></span>
             <h2>{hello}</h2>
             <p>{bot ? `I’m your ${bot.role}. What’s going on today?` : 'So good to see you. What are we working on today?'}</p>
+            {project && <p className="dchat-small">In {project.name}</p>}
           </div>
         )}
         {items.map(i => i.from === 'you' ? (
@@ -406,7 +368,7 @@ export default function DriftChat({ status, bots, target, scope, draft = '', onD
               <button type="button" aria-label={mic === 'on' ? 'Finish recording' : 'Speak instead of typing'} title={mic === 'on' ? 'Finish' : 'Microphone'} data-on={mic === 'on'} disabled={(voiceOff && mic === 'off') || mic === 'starting' || mic === 'reading'} onClick={() => void toggleMic()}>{mic === 'on' ? <Check size={20} aria-hidden /> : <Mic size={20} aria-hidden />}</button>
               <button type="button" aria-label="Start a voice call" title="Call" disabled={voiceOff || mic !== 'off' || spokenPrice === null} onClick={() => { voice.stop(); setMenu(false); setNotice(''); if (canRecord() && voice.available) setOpen('call'); else setNotice('This browser can’t do voice calls. You can still type.') }}><AudioLines size={20} aria-hidden /></button>
               {busy
-                ? <button type="button" className="dchat-send" aria-label="Stop answering" title="Stop" onClick={() => running.current?.abort()}><Square size={14} fill="currentColor" aria-hidden /></button>
+                ? <button type="button" className="dchat-send" aria-label="Stop answering" title="Stop" onClick={() => runningOf(id)?.abort()}><Square size={14} fill="currentColor" aria-hidden /></button>
                 : <button type="button" className="dchat-send" aria-label="Send" title="Send" disabled={!canSend} onClick={() => void send()}><ArrowUp size={20} aria-hidden /></button>}
             </div>
           </div>
@@ -417,7 +379,6 @@ export default function DriftChat({ status, bots, target, scope, draft = '', onD
       <input ref={photoPick} type="file" accept="image/*" hidden onChange={e => { void takeFile(e.target.files?.[0]); e.target.value = '' }} />
       <input ref={snap} type="file" accept="image/*" capture="environment" hidden onChange={e => { void takeFile(e.target.files?.[0]); e.target.value = '' }} />
       <input ref={filePick} type="file" hidden onChange={e => { void takeFile(e.target.files?.[0]); e.target.value = '' }} />
-      {open === 'past' && <HistoryDialog scope={scope} bots={bots} now={items.length ? chatId.current : ''} onOpen={id => void openPast(id)} onGone={forget} onClose={() => setOpen(null)} />}
       {open === 'camera' && <CameraDialog onClose={() => setOpen(null)} onPhoto={p => { setPhoto(p); setOpen(null); requestAnimationFrame(() => field.current?.focus()) }} onUseApp={() => { setOpen(null); snap.current?.click() }} />}
       {open === 'plugins' && <PluginDialog onClose={() => setOpen(null)} onUse={t => { setText(x => `${x.trimEnd()}${x.trim() ? '\n' : ''}${t} `.slice(0, LIMIT)); setOpen(null); requestAnimationFrame(() => field.current?.focus()) }} />}
       {open === 'call' && status.voice && spokenPrice !== null && <CallScreen bot={face} title={bot?.role ?? 'Drift'} speaker={voice} voice={status.voice} answerCredits={spokenPrice} left={balance ? left : null}

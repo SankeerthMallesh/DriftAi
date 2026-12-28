@@ -124,3 +124,9 @@ export function recentLines<T extends { content: string }>(lines: T[], maxBytes 
   }
   return out
 }
+
+/** Adds a project's background to the newest message. The server still picks an advisor from the question only. */
+export function withProject(content: string, asked: boolean, project: { name: string; about: string } | null): string {
+  if (!project?.about.trim()) return content
+  return `Background from the owner about their project “${project.name}”:\n${fitBytes(project.about.trim(), 2200)}\n\n${asked ? content : `Question:\n${content}`}`
+}

@@ -3,7 +3,7 @@ import FlightDeck from "./FlightDeck"
 import { CalendarDays, MessageCircle, ArrowRight, ArrowUp, ChartSpline, FilePenLine, Users } from 'lucide-react'
 import { Sky } from './Sky'
 import Onboarding from './Onboarding.tsx'
-import { Ellipsis, CalendarPlus, ChevronLeft, Menu, RotateCcw, SlidersHorizontal, X } from 'lucide-react'
+import { Ellipsis, CalendarPlus, ChevronLeft, Menu, RotateCcw, SlidersHorizontal, SquarePen, X } from 'lucide-react'
 import { lazy, Suspense, useLayoutEffect, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import * as api from './api.ts'
 import BotBoardDock, { BotSelector, type Entry, type ReplyBasis } from './BotBoardDock.tsx'
@@ -23,6 +23,10 @@ import LandingPage from './LandingPage.tsx'
 import { MoneyFlow, SalesSwing } from './MoneyCharts.tsx'
 import { isAboutNotes, linesOf, runRecipe, searchNotes, NOTE_TEMPLATES, RECIPES, type Note, type NotesReply, type RecipeId } from './notes.ts'
 import Sidebar from './Sidebar.tsx'
+import AdvisorPicker from './chat/AdvisorPicker.tsx'
+import { keeping, type ChatLine as PastChat } from './chat/history.ts'
+import { begin, forget, lastOpen, linesOf as chatLines, setLastOpen } from './chat/open.ts'
+import { useHistory } from './chat/useHistory.ts'
 import SimulationChart from './SimulationChart.tsx'
 import type {
   AppView,
@@ -420,6 +424,7 @@ export default function App({ scope, signedIn, justCreated=false }: { scope: str
   }
   function selectBot(t: BotId | 'auto') {
     setMore(false)
+    if (aiChat && workspace !== 'chat') freshChat()
     setTarget(t)
     setWorkspace('chat')
     setOpenId(null)
@@ -436,13 +441,40 @@ export default function App({ scope, signedIn, justCreated=false }: { scope: str
     return () => { gone = true }
   }, [signedIn, aiChat])
   const [draft, setDraft] = useState('')
+  // The AI chat on screen. `project` is only for a chat that isn't saved yet.
+  const [chat, setChat] = useState<{ id: string; project: string | null }>(() => ({ id: lastOpen(scope) ?? begin(), project: null }))
+  const [plugins, setPlugins] = useState(false)
+  const pluginsShown = useCallback(() => setPlugins(false), [])
+  const draftUsed = useCallback(() => setDraft(''), [])
+  const kept = useHistory(scope, !!aiChat)
+  const line = kept.chats.find(c => c.id === chat.id)
+  const project = kept.projects.find(p => p.id === (line ? line.project : chat.project)) ?? null
+  function showChat() { setMore(false); setMenu(false); setOpenId(null); setWorkspace('chat') }
+  function newChat(inProject: string | null) {
+    // An empty chat is already a new chat.
+    if (line || chatLines(chat.id).length || lastOpen(scope) === chat.id) { setChat({ id: begin(), project: inProject }); setLastOpen(scope, null) }
+    else setChat(c => ({ ...c, project: inProject }))
+    showChat()
+  }
+  /** A question from the dashboard starts its own chat, unless leaving the old one would lose it. */
+  function freshChat() { if (keeping()) newChat(null) }
+  function openChat(c: PastChat) {
+    setChat({ id: c.id, project: null })
+    setLastOpen(scope, c.id)
+    setTarget(c.target)
+    showChat()
+  }
+  function chatsDeleted(id: string | null) {
+    for (const x of id ? [id] : [...kept.chats.map(c => c.id), chat.id]) forget(x)
+    if (!id || id === chat.id) { setChat({ id: begin(), project: null }); setLastOpen(scope, null) }
+  }
   async function ask(text: string, thread:BotId|'auto'=target) {
     if (waiting) return
     setWorkspace('chat')
     setMenu(false)
     setTarget(thread)
     // Placed in the box, not sent: an AI answer uses credits, so the person presses Send.
-    if (aiChat) return setDraft(text)
+    if (aiChat) { if (workspace !== 'chat') freshChat(); return setDraft(text) }
     const previous=threads[thread]?.at(-1)
     const evidence=lastBasis(previous?.from==='bot'?previous.reply:undefined)
     const prior = [...(threads[thread] ?? [])].reverse().find(e => e.from === 'owner')
@@ -575,6 +607,8 @@ export default function App({ scope, signedIn, justCreated=false }: { scope: str
           onHide={() => {setMenu(false); requestAnimationFrame(()=>menuOpener.current?.focus())}}
           calendarCount={calendarEvents.length}
           isDashboard={workspace === 'dashboard'}
+          onChat={() => selectBot('auto')}
+          chat={aiChat && { scope, history: kept, bots, now: workspace === 'chat' ? chat.id : null, project: workspace === 'chat' ? project?.id ?? null : null, onOpen: openChat, onNew: newChat, onDeleted: chatsDeleted, onPlugins: () => { showChat(); setPlugins(true) } }}
           team={workspace === 'chat' && <BotSelector bots={bots} target={workspace === 'chat' ? target : null} onTarget={selectBot}
             previews={Object.fromEntries(Object.entries(threads).map(([id, entries]) => { const last = entries[entries.length - 1]; return [id, last?.from === 'bot' ? last.reply.reply : last?.from === 'owner' ? last.text : ''] }))} />}
         />
@@ -582,7 +616,11 @@ export default function App({ scope, signedIn, justCreated=false }: { scope: str
         <main ref={mainPane} className="relative flex min-w-0 flex-col lg:min-h-0">
           <div className="workspace-mobile-frame" onKeyDown={e=>{
             if(e.key==='Escape' && workspace==='chat' && more) {setMore(false);chatTools.current?.focus()}
-          }}><header className="workspace-topbar">
+          }}>{workspace === 'chat' && aiChat ? <header className="dtop">
+            <button type="button" ref={menuOpener} aria-expanded={menu} onClick={() => setMenu(true)} aria-label="Open the left sidebar" className="dtop-icon dtop-menu"><Menu size={20} aria-hidden /></button>
+            <div><h1 className="sr-only">{line?.title ?? 'New chat'}</h1>{project && <small>{project.name}</small>}<AdvisorPicker bots={bots} target={target} onTarget={setTarget} /></div>
+            <button type="button" aria-label="New chat" title="New chat" className="dtop-icon" onClick={() => newChat(project?.id ?? null)}><SquarePen size={19} aria-hidden /></button>
+          </header> : <header className="workspace-topbar">
             <div className="workspace-heading">
               <button type="button" ref={menuOpener} aria-expanded={menu} onClick={() => setMenu(true)} aria-label="Open the left sidebar" className="workspace-icon workspace-menu"><Menu size={20} /></button>
               <div className="min-w-0">
@@ -615,14 +653,14 @@ export default function App({ scope, signedIn, justCreated=false }: { scope: str
               {workspace === 'dashboard' && <button type="button" className="workspace-secondary workspace-ask-team" onClick={() => selectBot('auto')}>Ask team</button>}
               <button type="button" onClick={() => editDialog.current?.showModal()} className="workspace-primary"><SlidersHorizontal size={16} aria-hidden /> Edit numbers</button>
             </div>
-          </header>
-          {!openNote && workspace==='chat' && <div className="workspace-mobile-advisors shrink-0 border-b border-line px-3 lg:hidden">
+          </header>}
+          {!openNote && workspace==='chat' && !aiChat && <div className="workspace-mobile-advisors shrink-0 border-b border-line px-3 lg:hidden">
             <BotSelector bots={bots} target={workspace === 'chat' ? target : null} onTarget={selectBot} compact />
           </div>}</div>
           {historyError&&<p role="alert">Conversation history could not be saved on this device.</p>}
           <div className={`workspace-scroll scroll-thin flex min-w-0 flex-1 flex-col lg:min-h-0 lg:overflow-y-auto ${workspace === 'chat' ? 'workspace-chat-scroll' : ''}`}>
             {workspace === 'chat' && aiChat ? (
-              <Suspense fallback={<ViewSkeleton label="Loading chat…" />}><DriftChat key={target} status={aiChat} bots={bots} target={target} scope={scope} draft={draft} onDraftUsed={() => setDraft('')} onTarget={selectBot} /></Suspense>
+              <Suspense fallback={<ViewSkeleton label="Loading chat…" />}><DriftChat key={chat.id} id={chat.id} project={project} status={aiChat} bots={bots} target={target} scope={scope} draft={draft} onDraftUsed={draftUsed} onTarget={setTarget} showPlugins={plugins} onPluginsShown={pluginsShown} /></Suspense>
             ) : workspace === 'chat' ? (
               <BotBoardDock key={target} bots={bots} log={log} waiting={waiting} target={target} inputs={inputs} planName={comparing ? `Plan ${active}` : 'your plan'} ask={t => void ask(t)} onAction={reviewAction} onOpenNote={go} status={LINK_TEXT[link]} />
             ) : openNote ? (
