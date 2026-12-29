@@ -37,3 +37,43 @@ test('every style draws a safe page', () => {
     assert.deepEqual(staticArtifactIssues(renderSite(d)), [])
   }
 })
+
+// Figma's website kit (github.com/figma/sds) keeps every size on one short ladder. Ours does too.
+const TYPE = new Set([0.875, 1, 1.25, 1.5, 2, 2.5, 3, 4, 4.5, 6])
+const SPACE = new Set([0, 1, 2, 2.5, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 160])
+test('type and spacing stay on the ladder in every style', () => {
+  for (const style of [undefined, ...STYLES]) for (const density of DENSITIES) {
+    const d = bikeDoc()
+    d.theme = { palette: 'ink', display: 'sans', density, corners: 'soft', ...(style ? { style } : {}) }
+    const css = renderSite(d).match(/<style>([\s\S]*?)<\/style>/)![1]
+    for (const [, size] of css.matchAll(/(?:font-size:|font:\d+ )(clamp\([^)]*\)|[\d.]+(?:rem|px))/g)) {
+      assert.ok(!size.includes('px'), `${size} would ignore the reader's text size`)
+      for (const [, n] of size.matchAll(/([\d.]+)rem/g)) assert.ok(TYPE.has(Number(n)), `${style}: type ${size}`)
+    }
+    for (const [, value] of css.matchAll(/[;{\s](?:padding|margin|gap)(?:-(?:top|right|bottom|left))?:([^;}]*)/g))
+      for (const [, n] of value.matchAll(/(?<![\w.])-?([\d.]+)px/g)) assert.ok(SPACE.has(Number(n)), `${style}: space ${value}`)
+  }
+})
+
+test('one price option stands out only when the owner labelled exactly one of three or more', () => {
+  const plans = (tags: Array<string | undefined>) => {
+    const d = bikeDoc()
+    const at = d.page.sections.findIndex(s => s.kind === 'services' || s.kind === 'pricing')
+    d.page.sections[at] = { id: d.page.sections[at].id, kind: 'pricing', layout: 'cards', heading: 'Plans', items: tags.map((tag, n) => ({ title: `Plan ${n + 1}`, body: 'What you get.', price: `$${n + 1}0`, ...(tag ? { tag } : {}) })) }
+    return (renderSite(d).match(/<li class="card[^"]* is-pick"/g) ?? []).length
+  }
+  assert.deepEqual([plans([undefined, 'Our pick', undefined]), plans([undefined, undefined, undefined]), plans(['A', 'B', undefined]), plans(['Our pick', undefined]), plans(['$5 off', undefined, undefined])], [1, 0, 0, 0, 0])
+  for (const palette of PALETTES) { const p = resolvePalette({ palette, display: 'sans', density: 'airy', corners: 'soft' }); assert.ok(contrast(p.bandInk, p.band) >= 4.5, palette) }
+})
+
+test('long names wrap, and motion follows the order that matters', () => {
+  const d = bikeDoc()
+  d.page.sections[0].heading = 'Bookkeeping for restaurants, food trucks and catering businesses'
+  const html = renderSite(d)
+  assert.match(html, /overflow-wrap:anywhere/)
+  assert.match(html, /<h1 [^>]*class="long"/)
+  // The headline and its sentence arrive together; the button follows; pictures only fade.
+  assert.match(html, /\.hero-copy>:is\(h1,\.lead\)\{animation:rise/)
+  assert.match(html, /prefers-reduced-transparency:reduce/)
+  for (const pressed of ['.calc-opt:active', '.stepper button:active']) assert.ok(html.includes(pressed), pressed)
+})

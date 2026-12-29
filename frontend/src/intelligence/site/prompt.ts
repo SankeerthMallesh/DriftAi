@@ -61,7 +61,7 @@ Choose the actual visual concept and information architecture anew for each brie
   same layout twice in a row, and never split one idea into three cards to fill space;
 - write like a person at the counter: sentence case, short sentences, no exclamation marks, no
   "elevate", "seamless", "unlock", "passionate", "nestled" or "more than just";
-- make it feel designed, not like a document: use a hierarchy and layout appropriate to the business. Use "highlights" only when the visitor explicitly asks for a scrolling band. Use steps only for a real supplied process; do not fabricate one. Choose distinct visual motifs and illustrations tied to supplied subject matter, or leave artwork out when an editorial layout suits. Introduce people only from supplied facts;
+- use "highlights" only when the visitor explicitly asks for a scrolling band. Use steps only for a real supplied process; do not fabricate one. Choose distinct visual motifs and illustrations tied to supplied subject matter, or leave artwork out when an editorial layout suits. Introduce people only from supplied facts;
 - when relevant, give the hero and service cards a "photo" (under 25 words) so Drift can make a real
   picture: show ONE thing, the exact product or service the card names, and say plainly what it
   looks like: the exact kind of thing (a bicycle tyre, not a tyre), its usual shape (such as
@@ -74,7 +74,7 @@ Choose the actual visual concept and information architecture anew for each brie
   mistaken for one; never the business's name, a sign, a menu or any writing; the hero shows the
   business's signature product, not a spread of everything;
 - give service cards an "art"; a "tag" is optional and is a short feature such as "Same day",
-  never a price; when the person gave prices, put each in "price" with its "unit" (once, not also
+  never a price; in pricing, tag only the option they say they recommend; when the person gave prices, put each in "price" with its "unit" (once, not also
   in a tag or the body), using exactly their prices, never invented ones;
 - add a "link" only to the hero and the final call to action;
 - if the brief is vague, produce a neutral editable concept with clearly provisional details; note missing facts in assumptions. Never require a quiz before a draft.`
