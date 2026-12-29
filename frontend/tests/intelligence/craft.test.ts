@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { renderSite, staticArtifactIssues } from '../../src/intelligence/site/renderer.ts'
 import { contrast, resolvePalette, STYLES } from '../../src/intelligence/site/theme.ts'
 import { DENSITIES, CORNERS, PALETTES } from '../../src/intelligence/site/document.ts'
+import { COMPOSITIONS, compositionFor } from '../../src/intelligence/site/composition.ts'
 import { bikeDoc } from './helpers.ts'
 
 const ACCENTS = [undefined, '#ffcc00', '#00e5ff', '#101010', '#ffffff', '#ff0055', '#3a7d2c']
@@ -76,4 +77,46 @@ test('long names wrap, and motion follows the order that matters', () => {
   assert.match(html, /\.hero-copy>:is\(h1,\.lead\)\{animation:rise/)
   assert.match(html, /prefers-reduced-transparency:reduce/)
   for (const pressed of ['.calc-opt:active', '.stepper button:active']) assert.ok(html.includes(pressed), pressed)
+})
+
+const HEROES = ['split', 'centered', 'editorial', 'image-led'] as const
+const TRADE = { shelf: 'Neighbourhood cafe', board: 'Bicycle repair', window: 'Yoga studio', ledger: 'Bookkeeping for restaurants', wall: 'Portrait photographer', poster: 'Dog walking' } as const
+
+test('each kind of business gets its own first screen, and a style the person names wins over it', () => {
+  for (const kind of COMPOSITIONS) for (const layout of HEROES) for (const palette of PALETTES) {
+    const d = bikeDoc()
+    d.purpose = d.name = d.page.description = TRADE[kind]
+    d.theme = { palette, display: 'sans', density: 'airy', corners: 'soft' }
+    d.page.sections[0].layout = layout
+    assert.equal(compositionFor(d), kind)
+    const html = renderSite(d)
+    assert.deepEqual(staticArtifactIssues(html), [])
+    assert.ok(html.includes(`look-${kind}`))
+  }
+  const named = bikeDoc()
+  named.theme = { ...named.theme, style: 'bold' }
+  assert.equal(compositionFor(named), null)
+  assert.ok(!renderSite(named).includes('class="look'))
+})
+
+test('the page is nearly white or nearly black, and grey text reads on its quiet tiles', () => {
+  const mix = (a: string, part: number, b: string) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * part + parseInt(b.slice(i, i + 2), 16) * (1 - part)).toString(16).padStart(2, '0')).join('')
+  for (const palette of PALETTES) {
+    const p = resolvePalette({ palette, display: 'sans', density: 'airy', corners: 'soft' })
+    assert.ok(Math.max(contrast(p.bg, '#000000'), contrast(p.bg, '#ffffff')) > 18.5, `${palette} page ${p.bg}`)
+    const quiet = mix(p.ink, 0.04, p.bg)
+    for (const [name, c] of [['muted', p.muted], ['accent', p.accent], ['ink', p.ink]]) assert.ok(contrast(c, quiet) >= 4.5, `${palette} ${name}`)
+  }
+})
+
+test('the heading font travels inside the page, only where it has every letter', () => {
+  const d = bikeDoc()
+  d.theme = { palette: 'ink', display: 'sans', density: 'airy', corners: 'soft' }
+  assert.ok(renderSite(d).includes('"Drift Heading"'))
+  assert.ok(new TextEncoder().encode(renderSite(d)).length < 80_000, 'page stays light')
+  d.name = 'Wiśniewska'
+  assert.ok(!renderSite(d).includes('"Drift Heading"'), 'no headings that mix two fonts')
+  d.name = 'Spoke'
+  d.theme.display = 'serif'
+  assert.ok(!renderSite(d).includes('"Drift Heading"'))
 })

@@ -148,7 +148,7 @@ describe('trusted renderer and artifact (SEC-01, WEB-06)', () => {
   })
   test('static checks catch anything unsafe in bytes', () => {
     const base = renderSite(bikeDoc())
-    for (const bad of ['<script>x</script>', '<a href="https://x.example">x</a>', '<div onclick="x">', '<style>a{background:url(x)}</style>', '<meta http-equiv="refresh" content="0">', '<img src="x">']) {
+    for (const bad of ['<script>x</script>', '<a href="https://x.example">x</a>', '<div onclick="x">', '<style>a{background:url(x)}</style>', '<style>@font-face{font-family:x;src:url(data:font/woff2;base64,d09GMgAB)}</style>', '<meta http-equiv="refresh" content="0">', '<img src="x">']) {
       assert.ok(staticArtifactIssues(base.replace('</main>', bad + '</main>')).length > 0, bad)
     }
   })

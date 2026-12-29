@@ -7,21 +7,23 @@
 import { LIMITS } from '../contracts.ts'
 import { PRICE_RE } from '../context.ts'
 import type { Item, Section, SiteDocument, Theme } from './document.ts'
+import { HEADING_FONT_CSS, HEADING_FONT_LETTERS } from './headingFont.ts'
+import { compositionCss, compositionFor, offerOf, type Composition } from './composition.ts'
 import { guessArt, ILLUSTRATIONS, illustrationSvg, type Illustration } from './illustrations.ts'
 import { defaultLogo, logoSvg, type Logo, type LogoColors } from './logo.ts'
-import { resolvePalette, styleCss } from './theme.ts'
+import { isDark, resolvePalette, styleCss } from './theme.ts'
 
 export { guessArt } from './illustrations.ts'
 export { PALETTE } from './theme.ts'
 
-export const RENDERER_VERSION = 'drift-site-renderer/4'
+export const RENDERER_VERSION = 'drift-site-renderer/5'
 
 /** The only script a Drift site may contain: the price calculator. Fixed text, allowed by hash. */
 export const CALC_SCRIPT = String.raw`(()=>{for(const c of document.querySelectorAll('[data-calc]')){const opts=[...c.querySelectorAll('.calc-opt')];if(!opts.length)continue;let q=1,cur=opts.find(o=>o.getAttribute('aria-pressed')==='true')||opts[0];const qty=c.querySelector('[data-qty]'),tot=c.querySelector('[data-total]'),line=c.querySelector('[data-line]'),name=c.querySelector('[data-sum-name]');const fmt=(s,n)=>s+(Math.round(n*100)%100?n.toFixed(2):String(Math.round(n)));const draw=()=>{const p=Number(cur.dataset.price)||0,s=cur.dataset.cur||'';qty.textContent=String(q);name.textContent=cur.dataset.name||'';line.textContent=p?fmt(s,p)+' × '+q:'Free';tot.textContent=p?fmt(s,p*q):'Free';for(const o of opts)o.setAttribute('aria-pressed',o===cur?'true':'false')};for(const o of opts)o.addEventListener('click',()=>{cur=o;draw()});for(const b of c.querySelectorAll('[data-step]'))b.addEventListener('click',()=>{q=Math.min(30,Math.max(1,q+Number(b.dataset.step)));draw()});draw()}})()`
 export const CALC_SCRIPT_SHA256 = '0KyFdOZtUpqIOuSswyLw1NdKp+rSyMQfoBpbjRb4rqA='
 
 export const ARTIFACT_CSP =
-  `default-src 'none'; script-src 'sha256-${CALC_SCRIPT_SHA256}'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src 'none'; media-src 'none'`
+  `default-src 'none'; script-src 'sha256-${CALC_SCRIPT_SHA256}'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src 'none'`
 
 const ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
 export function escapeHtml(s: string): string {
@@ -120,13 +122,52 @@ export function imageSlots(doc: SiteDocument, max = 5): Array<{ key: string; pro
 /** The hero's picture when there is no photo: a card listing what the business offers (with the
  *  prices the person gave), so the first screen shows the real offer instead of clip art. */
 function heroPanel(doc: SiteDocument): string {
-  const offer = doc.page.sections.find(x => (x.kind === 'pricing' || x.kind === 'services') && (x.items ?? []).some(it => it.price)) ?? doc.page.sections.find(x => x.kind === 'services' && (x.items ?? []).length >= 2)
-  const items = (offer?.items ?? []).slice(0, 4)
-  if (items.length < 2) return ''
+  const offer = offerOf(doc, 4)
+  if (!offer) return ''
+  const { items } = offer
   const art = doc.page.sections[0].art ?? guessArt(`${doc.name} ${doc.purpose}`)
   const rows = items.map(it => `<li><span>${escapeHtml(it.title)}</span>${it.price ? `<b>${escapeHtml(it.price)}</b>` : ''}</li>`).join('')
   const chips = (doc.highlights ?? []).slice(0, 2).map(h => `<span>${escapeHtml(h)}</span>`).join('')
-  return `<div class="panel" role="img" aria-label="${escapeHtml(`${offer!.heading}: ${items.map(it => it.title + (it.price ? ` ${it.price}` : '')).join(', ')}`)}"><div class="panel-top">${art ? `<span class="panel-ico">${illo(art, doc.name)}</span>` : ''}<p>${escapeHtml(offer!.heading)}</p></div><ul aria-hidden="true">${rows}</ul>${chips ? `<div class="panel-chips" aria-hidden="true">${chips}</div>` : ''}</div>`
+  return `<div class="panel" role="img" aria-label="${escapeHtml(`${offer.heading}: ${items.map(it => it.title + (it.price ? ` ${it.price}` : '')).join(', ')}`)}"><div class="panel-top">${art ? `<span class="panel-ico">${illo(art, doc.name)}</span>` : ''}<p>${escapeHtml(offer.heading)}</p></div><ul aria-hidden="true">${rows}</ul>${chips ? `<div class="panel-chips" aria-hidden="true">${chips}</div>` : ''}</div>`
+}
+
+/** The opening picture for this kind of business (see composition.ts), filling its side of the
+ *  screen. Drawings come from what the page offers, so two bakeries don't open on the same shelf. */
+function signature(kind: Composition, doc: SiteDocument, hero: Section, fallback: Illustration | null): string {
+  const photo = photoTag(hero.id, hero.photo ?? hero.heading)
+  const main = hero.art ?? fallback
+  const offer = offerOf(doc, 4)
+  const named = doc.page.sections.flatMap(s => [...(s.items ?? []).map(it => it.art ?? guessArt(it.title)), s.art ?? null]).filter((a): a is Illustration => a !== null)
+  const arts = [...new Set([...(main ? [main] : []), ...named])]
+  const draw = (n: number) => illo(arts[n % arts.length], `${hero.id}-${n}`)
+  const said = offer ? escapeHtml(`${offer.heading}: ${offer.items.map(it => it.title + (it.price ? ` ${it.price}` : '')).join(', ')}`) : ''
+  const price = (it: Item) => it.price ? `<b>${escapeHtml(it.price)}</b>` : ''
+  const box = (cls: string, inner: string, label = '') => `<div class="hero-art ${cls}"${label ? ` role="img" aria-label="${label}"` : ''}>${inner}</div>`
+  const list = (cls: string) => `<ul class="sig-list ${cls}" aria-hidden="true">${offer!.items.map(it => `<li><span>${escapeHtml(it.title)}</span>${price(it)}</li>`).join('')}</ul>`
+  if (kind === 'wall' || kind === 'window') {
+    // The page's own photos, or drawings if it has none. The two side by side look like a mistake.
+    const photos = [...IMAGES.keys()].map(key => photoTag(key, key === hero.id ? hero.photo ?? hero.heading : '')).filter((x): x is string => x !== null)
+    // The same drawing twice looks like a mistake, so there are only as many frames as pictures.
+    const count = Math.min(3, photos.length || arts.length)
+    const at = (n: number) => photos[n] ?? draw(n)
+    if (kind === 'window' && count && !(photo && count === 1)) {
+      // Three arches in a row: the middle one is the tallest, so the main picture goes there.
+      const order = count === 1 ? [0] : hero.layout === 'split' ? [0, 1] : count === 3 ? [1, 0, 2] : [1, 0]
+      return box('sig-window', `<ul class="sig-list${count === 1 ? ' one' : count === 2 ? ' two' : ''}" role="presentation">${order.map(n => `<li>${at(n)}</li>`).join('')}</ul>`)
+    }
+    if (count === 3) return box('sig-wall', `<ul class="sig-list" role="presentation">${[0, 1, 2].map(n => `<li>${at(n)}</li>`).join('')}</ul>`)
+  }
+  if (photo) return box('is-photo sig-photo', photo)
+  if (offer) {
+    // A row of the same drawing says nothing, so a shelf needs a different one for nearly everything on it.
+    const shelf = offer.items.slice(0, hero.layout === 'split' ? 3 : 4)
+    const shelfArts = shelf.map(it => it.art ?? guessArt(it.title))
+    if (kind === 'shelf' && shelfArts.every(Boolean) && new Set(shelfArts).size === shelf.length)
+      return box('sig-shelf is-panel', `<ul class="sig-list" aria-hidden="true">${shelf.map((it, n) => `<li>${illo(shelfArts[n]!, `${hero.id}-${n}`)}<p class="lab"><span>${escapeHtml(it.title)}</span>${price(it)}</p></li>`).join('')}</ul>`, said)
+    if (kind === 'ledger' || !arts.length) return box('sig-ledger is-panel', list(''), said)
+    if (offer.items.some(it => it.price)) return box('sig-board is-panel', `<div class="in"><div class="pic">${draw(0)}</div>${list('plain')}</div>`, said)
+  }
+  return arts.length ? box('sig-poster', draw(0)) : ''
 }
 
 function blobArt(kind: 'abstract' | 'geometry', seed: string): string {
@@ -134,6 +175,7 @@ function blobArt(kind: 'abstract' | 'geometry', seed: string): string {
   return `<div class="blob blob-${kind} v${n % 3}" aria-hidden="true"><span></span><span></span><span></span></div>`
 }
 
+let LOOK: Composition | null = null
 let LINK_TARGETS: ReadonlyMap<string, { index: number; kind: Section['kind'] }> = new Map()
 /** A section's link, when it helps: the hero and the closing call to action always; any other
  *  section only when it jumps somewhere useful (contact, pricing, booking), not just to the next section. */
@@ -209,7 +251,7 @@ function sectionHtml(s: Section, index: number, doc: SiteDocument, fallbackArt: 
   const items = s.items ?? []
   // A second ground only where it does a job: behind cards and the price calculator. Striping every
   // other section makes each page look like the same template.
-  const tone = (s.kind === 'services' || s.kind === 'pricing') && s.layout !== 'rows' ? ' alt' : ''
+  const tone = (s.kind === 'services' || s.kind === 'pricing') && s.layout !== 'rows' && !LOOK ? ' alt' : ''
   const open = (cls: string) => `<section id="${id}" class="sec ${cls} ${layout}${tone}" aria-labelledby="${id}-title"><div class="w">`
   const close = `</div></section>`
   switch (s.kind) {
@@ -218,10 +260,11 @@ function sectionHtml(s: Section, index: number, doc: SiteDocument, fallbackArt: 
       const panel = IMAGES.has(s.id) || s.layout === 'editorial' || s.layout === 'image-led' ? '' : heroPanel(doc)
       const pv = panel || (s.layout==='editorial'&&!s.art&&!IMAGES.has(s.id)?'':visual(s.id, s.photo ?? s.heading, art, s.id))
       const visualHtml = panel ? `<div class="hero-art is-panel">${panel}</div>` : pv ? `<div class="hero-art${pv.startsWith('<img') ? ' is-photo' : ''}">${pv}</div>` : s.artwork && s.artwork !== 'none' ? `<div class="hero-art">${blobArt(s.artwork, s.id)}</div>` : ''
-      const visual_ = visualHtml
+      const sig = LOOK ? signature(LOOK, doc, s, fallbackArt) : ''
+      const visual_ = sig || visualHtml
       const next = doc.page.sections[1]
       const second = next && (!s.link || s.link.targetId !== next.id) ? `<a class="textlink" href="#${safeId(next.id)}">${escapeHtml(shortLabel(next.eyebrow && next.eyebrow.length <= 24 ? next.eyebrow : next.heading))} →</a>` : ''
-      return `<section id="${id}" class="sec hero ${layout}${visual_ ? ' has-art' : ''}" aria-labelledby="${id}-title"><div class="w"><div class="hero-copy">${s.eyebrow ? `<p class="eyebrow pill">${escapeHtml(s.eyebrow)}</p>` : ''}${heading}${paragraphs(s.body, 'lead')}<div class="actions">${linkHtml(s, 'btn')}${second}</div></div>${visual_}</div></section>`
+      return `<section id="${id}" class="sec hero ${layout}${visual_ ? ' has-art' : ''}${sig ? ' has-sig' : ''}" aria-labelledby="${id}-title"><div class="w"><div class="hero-copy">${s.eyebrow ? `<p class="eyebrow pill">${escapeHtml(s.eyebrow)}</p>` : ''}${heading}${paragraphs(s.body, 'lead')}<div class="actions">${linkHtml(s, 'btn')}${second}</div></div>${visual_}</div></section>`
     }
     case 'text': {
       const art = s.layout === 'split' ? (s.art ?? guessArt(`${s.heading} ${s.body ?? ''}`) ?? fallbackArt) : null
@@ -384,6 +427,7 @@ export function renderSite(doc: SiteDocument, images: SiteImages = new Map()): s
   const sections = doc.page.sections
   LINK_TARGETS = new Map(sections.map((x, index) => [x.id, { index, kind: x.kind }]))
   const hero = sections[0]
+  LOOK = compositionFor(doc)
   const fallbackArt = hero?.art ?? guessArt(`${doc.name} ${doc.purpose} ${doc.page.title}`)
   const short = (t: string) => escapeHtml(shortLabel(t))
   // A long FAQ heading ("Questions From Our Cyclists") would be cut off; "FAQ" says it plainly.
@@ -397,8 +441,10 @@ export function renderSite(doc: SiteDocument, images: SiteImages = new Map()): s
     : ''
   const needsScript = sections.some(s => s.kind === 'pricing' && s.layout === 'calculator')
   const mark = brandMark(doc, false)
-  // The simple style has a plain footer, not the dark band.
-  const footMark = brandMark(doc, doc.theme.style !== 'simple')
+  // The clean look and the simple style have a plain footer, not the dark band.
+  const footMark = brandMark(doc, !LOOK && doc.theme.style !== 'simple')
+  const headed = [doc.name, ...sections.flatMap(s => [s.heading, ...(s.items ?? []).flatMap(it => [it.title, it.price ?? ''])])].join(' ')
+  const headingFont = LOOK && doc.theme.display === 'sans' && HEADING_FONT_LETTERS.test(headed) ? HEADING_FONT_CSS + '.look{--display:"Drift Heading",system-ui,sans-serif}' : ''
   const html = `<!doctype html>
 <html lang="en">
 <head>
@@ -410,9 +456,9 @@ export function renderSite(doc: SiteDocument, images: SiteImages = new Map()): s
 <title>${escapeHtml(doc.page.title)}</title>
 <meta name="description" content="${escapeHtml(doc.page.description)}">
 <meta name="generator" content="${RENDERER_VERSION}">
-<style>${css(doc.theme)}${hero?.layout==='editorial'||hero?.layout==='image-led'?CUSTOM_HERO_CSS:''}</style>
+<style>${css(doc.theme)}${hero?.layout==='editorial'||hero?.layout==='image-led'?CUSTOM_HERO_CSS:''}${compositionCss(LOOK)}${headingFont}</style>
 </head>
-<body>
+<body${LOOK ? ` class="look look-${LOOK}${doc.theme.corners === 'square' ? ' sq' : ''}${isDark(doc.theme) ? ' dk' : ''}"` : ''}>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="w bar"><a class="brand" href="#${safeId(hero?.id ?? 'main')}">${mark}${escapeHtml(doc.name)}</a>${navItems ? `<nav class="main" aria-label="Sections"><ul>${navItems}</ul></nav>` : ''}${headBtn}</div></header>
 ${ticker}
@@ -440,6 +486,8 @@ export function staticArtifactIssues(html: string): string[] {
   let scanned = html.split(cspTag).join('')
   if (scanned.length !== html.length - cspTag.length) issues.push('CSP declaration missing or repeated')
   scanned = scanned.split(`<script>${CALC_SCRIPT}</script>`).join('')
+  // Our own heading font, exactly as built, once. Any other font, file or address is still refused.
+  scanned = scanned.replace(HEADING_FONT_CSS, '')
   // Our own picture tags: an inline data: image (webp/jpeg, base64 only) and escaped alt text.
   scanned = scanned.replace(/<img class="photo" src="data:image\/(?:webp|jpeg);base64,[A-Za-z0-9+/]+={0,2}" alt="[^"<>]*" loading="lazy" decoding="async">/g, '')
   const forbidden: Array<[RegExp, string]> = [

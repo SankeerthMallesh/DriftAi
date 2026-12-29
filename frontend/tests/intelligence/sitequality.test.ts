@@ -71,7 +71,7 @@ test('layout: one price per card, even grids, no stray links, the real offer ins
   assert.equal((html.match(/>£45</g) ?? []).length, 2, 'once on the card, once in the hero panel; never as a tag too')
   assert.ok(html.includes('class="tag inline">Same day<'))
   assert.ok(html.includes('class="cards n-4"'))
-  assert.ok(html.includes('class="hero-art is-panel"') && html.includes('<b>£12</b>'))
+  assert.ok(/class="hero-art [^"]*is-panel"/.test(html) && html.includes('<b>£12</b>'))
   assert.ok(!html.includes('>Next</a>'), 'a link that only jumps to the next section is dropped')
   assert.ok(html.includes('>Book</a>'), 'a link to the contact section stays')
 })

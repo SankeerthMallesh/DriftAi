@@ -37,6 +37,7 @@ const lum = (h: string) => {
   const [r, g, b] = rgb(h).map(v => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 })
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
+export const isDark = (t: Theme) => lum(PALETTE[t.palette].bg) < 0.2
 export const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05) }
 
 /** A flat colour for big areas (behind the opening picture, the closing call): as much of the
@@ -49,11 +50,19 @@ function fieldFor(art: string, { bg, ink, accent }: Pick<Colors, 'bg' | 'ink' | 
   return mix(art, 0.1, bg)
 }
 
+/** The page itself stays nearly white (or nearly black) with a hint of the palette. Colour is kept
+ *  for the panels, the button and the pictures, where it says something. */
+function plainPage(c: Colors): Colors {
+  const dark = lum(c.bg) < 0.2
+  const plain = (h: string) => mix(h, dark ? 0.45 : 0.3, dark ? '#0a0a0c' : '#ffffff')
+  return { ...c, bg: plain(c.bg), alt: plain(c.alt) }
+}
+
 /** The site's colours. `fill` is the person's colour exactly as picked, for buttons and logos, with
  *  black or white on top. `accent` is the same colour made darker or lighter until it can be read
  *  as text on every background of the palette. */
 export function resolvePalette(t: Theme): Colors & { fill: string; fillInk: string; field: string } {
-  const base = PALETTE[t.palette]
+  const base = plainPage(PALETTE[t.palette])
   if (!t.accent || !ACCENT_RE.test(t.accent)) return { ...base, fill: base.accent, fillInk: base.accentInk, field: fieldFor(t.palette === 'ember' ? base.art2 : base.art3, base) }
   const fill = t.accent.toLowerCase()
   const dark = lum(base.bg) < 0.2
@@ -88,7 +97,7 @@ const STYLE_CSS: Record<SiteStyle, string> = {
 
 .panel{box-shadow:none}.card h3{font-size:1.25rem}.card-ico,.panel-ico{border-radius:8px}
 .sec-head{max-width:640px}.step{border-top-width:1px}.num{font-size:2rem}.tag,.panel-chips span{border-radius:5px}.cta-box[class]{justify-items:start;text-align:left}.cta-box p{margin-left:0}`,
-  simple: `:root{--r:6px;--pad:clamp(64px,9vw,160px)}h1,h2,h3{font-weight:500}h1{font-size:clamp(2.5rem,5.6vw,4rem);letter-spacing:-.03em}h2{font-size:clamp(2rem,3.2vw,2.5rem)}
+  simple: `.hero-art>.illo[class],.shot>.illo[class]{--a3:var(--line)}:root{--r:6px;--pad:clamp(64px,9vw,160px)}h1,h2,h3{font-weight:500}h1{font-size:clamp(2.5rem,5.6vw,4rem);letter-spacing:-.03em}h2{font-size:clamp(2rem,3.2vw,2.5rem)}
 .ticker,.hero-art::before{display:none}.sec.alt,.cta{background:none}header.top{border-bottom:0}.w{max-width:1040px}.eyebrow.pill{border:0;background:none;padding:0;color:var(--muted)}
 .btn{border-radius:6px;font-weight:550}.card,.shot,.calc-panel,.calc-sum,.panel{background:none;border:0;box-shadow:none;border-radius:0}.card:not(.has-pic){border-top:1px solid var(--ink)}.card-b{padding:24px 0}.pic.is-photo{border-radius:6px}.card-ico{display:none}.cards{gap:32px}
 .shot,.panel{padding:0}.shot.is-photo,.hero-art.is-photo{border-radius:6px}.step{border-top:1px solid var(--line)}
