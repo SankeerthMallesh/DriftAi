@@ -39,12 +39,22 @@ const lum = (h: string) => {
 }
 export const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05) }
 
+/** A flat colour for big areas (behind the opening picture, the closing call): as much of the
+ *  picture colour as still leaves the page's text easy to read on it. */
+function fieldFor(art: string, { bg, ink, accent }: Pick<Colors, 'bg' | 'ink' | 'accent'>): string {
+  for (let part = 0.85; part > 0.1; part -= 0.05) {
+    const field = mix(art, part, bg)
+    if (contrast(ink, field) >= 7 && contrast(accent, field) >= 3) return field
+  }
+  return mix(art, 0.1, bg)
+}
+
 /** The site's colours. `fill` is the person's colour exactly as picked, for buttons and logos, with
  *  black or white on top. `accent` is the same colour made darker or lighter until it can be read
  *  as text on every background of the palette. */
-export function resolvePalette(t: Theme): Colors & { fill: string; fillInk: string } {
+export function resolvePalette(t: Theme): Colors & { fill: string; fillInk: string; field: string } {
   const base = PALETTE[t.palette]
-  if (!t.accent || !ACCENT_RE.test(t.accent)) return { ...base, fill: base.accent, fillInk: base.accentInk }
+  if (!t.accent || !ACCENT_RE.test(t.accent)) return { ...base, fill: base.accent, fillInk: base.accentInk, field: fieldFor(t.palette === 'ember' ? base.art2 : base.art3, base) }
   const fill = t.accent.toLowerCase()
   const dark = lum(base.bg) < 0.2
   const toward = dark ? '#ffffff' : '#000000'
@@ -59,34 +69,36 @@ export function resolvePalette(t: Theme): Colors & { fill: string; fillInk: stri
   return {
     ...base, accent, accentInk: dark ? base.bg : '#ffffff', fill, fillInk,
     art1: mix(fill, 0.6, base.surface), art2: fill, art3: mix(fill, 0.28, base.surface),
-    ...(bandIsAccent ? { band: accent, bandInk: base.bg } : {}),
+    field: fieldFor(mix(fill, 0.4, base.surface), { ...base, accent }),
+    // A light colour darkened enough to read on (yellow, lime) turns muddy across a whole footer, so
+    // on a light page the footer takes the text colour instead.
+    ...(bandIsAccent ? { band: dark ? accent : base.ink, bandInk: base.bg } : {}),
   }
 }
 
 /** Extra CSS for each preset, added after the base styles. */
 const STYLE_CSS: Record<SiteStyle, string> = {
-  casual: `:root{--r:28px}.sec.alt{background:none}.hero{background:color-mix(in srgb,var(--a3) 62%,var(--bg));border-radius:0 0 48px 48px}.hero .lead{color:var(--ink)}.cta-box{background:var(--fill);color:var(--fill-ink)}.cta-box p{color:var(--fill-ink)}.cta-box .btn.light{background:var(--fill-ink);color:var(--fill)}.cta .i-ink{fill:var(--fill-ink)}.cta .i-line{stroke:var(--fill-ink)}h1,h2,h3{font-weight:800}h1{letter-spacing:-.03em}
+  casual: `:root{--r:28px;--rb:999px;--display:ui-rounded,"SF Pro Rounded","Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}.sec.alt{background:none}.hero{background:color-mix(in srgb,var(--a3) 62%,var(--bg));border-radius:0 0 48px 48px}.hero .lead{color:var(--ink)}.cta{background:var(--fill);color:var(--fill-ink)}.cta .eyebrow{color:var(--fill-ink)}.cta-box .btn.light{background:var(--fill-ink);color:var(--fill)}h1,h2,h3{font-weight:800}h1{letter-spacing:-.03em}
 .btn{min-height:54px;padding:13px 26px 15px;font-weight:750;box-shadow:0 5px 0 color-mix(in srgb,var(--fill) 68%,#000)}.bar .btn{min-height:44px;box-shadow:0 4px 0 color-mix(in srgb,var(--fill) 68%,#000)}.btn.light{box-shadow:none}
-.card,.step,.contact-card{border:0}.card:not(.has-pic){border-top:0}.card{background:color-mix(in srgb,var(--a3) 34%,var(--surface))}.card:nth-child(even){background:color-mix(in srgb,var(--a1) 24%,var(--surface))}.card p,.card .price small{color:var(--ink)}
-.hero-art.is-photo{transform:rotate(1.6deg);border-radius:36px}.shot{transform:rotate(-2deg)}.flip .shot{transform:rotate(2deg)}.num{border-radius:16px;transform:rotate(-6deg)}.kicker::after,.l-centered .kicker::before{height:4px;border-radius:4px;width:28px}.qa details{border:0;background:var(--surface);border-radius:20px;padding:4px 20px;margin-bottom:10px}
-@media (prefers-reduced-motion:reduce){.hero-art.is-photo,.shot,.flip .shot,.num{transform:none}}`,
+.card{background:color-mix(in srgb,var(--a3) 34%,var(--surface))}.card:nth-child(even){background:color-mix(in srgb,var(--a1) 24%,var(--surface))}.card p,.card .price small{color:var(--ink)}
+.hero-art.is-photo{transform:rotate(1.6deg);border-radius:36px}.shot{transform:rotate(-2deg)}.flip .shot{transform:rotate(2deg)}.step{border-top:0;padding-top:0}.qa{border:0}.qa details{border:0;background:var(--surface);border-radius:20px;padding:4px 20px;margin-bottom:10px}
+@media (prefers-reduced-motion:reduce){.hero-art.is-photo,.shot,.flip .shot{transform:none}}`,
   professional: `:root{--r:8px;--display:"Helvetica Neue",Helvetica,"Segoe UI",Arial,system-ui,sans-serif}h1{font-size:clamp(36px,4.7vw,60px);line-height:1.1}h2{font-size:clamp(27px,3vw,38px)}h1,h2,h3{font-weight:650}
 .ticker{display:none}.btn{border-radius:7px;font-weight:600}.eyebrow.pill{border:0;background:none;padding:0;color:var(--accent);font-weight:600}
-.sec{border-top:1px solid var(--line)}.hero{border-top:0}.sec.alt{background:var(--surface)}
-.shot,.flip .shot,.panel{transform:none;box-shadow:none}.hero-art.is-photo{border-radius:8px;box-shadow:none}.card:not(.has-pic){border-top:1px solid var(--line)}.card h3{font-size:19px}.card-ico,.panel-ico{border-radius:8px}
-.sec-head{display:grid;grid-template-columns:1fr;max-width:640px}.num{border-radius:7px;background:none;color:var(--accent);border:1.5px solid var(--accent)}.tag,.panel-chips span{border-radius:5px}.cta-box{border-radius:8px;justify-items:start;text-align:left}.cta-box p{margin-left:0}.cta-box::before,.cta-box::after{display:none}`,
+
+.panel{box-shadow:none}.card h3{font-size:19px}.card-ico,.panel-ico{border-radius:8px}
+.sec-head{max-width:640px}.step{border-top-width:1px}.num{font-size:28px}.tag,.panel-chips span{border-radius:5px}.cta-box[class]{justify-items:start;text-align:left}.cta-box p{margin-left:0}`,
   simple: `:root{--r:6px;--pad:clamp(72px,9vw,132px)}h1,h2,h3{font-weight:500}h1{font-size:clamp(38px,5.6vw,68px);letter-spacing:-.03em}h2{font-size:clamp(27px,3.2vw,40px)}
-.ticker,.kicker,.cta-box::before,.cta-box::after{display:none}.sec.alt{background:none}header.top{border-bottom:0}.w{max-width:1040px}.eyebrow.pill{border:0;background:none;padding:0;color:var(--muted)}
-.btn{border-radius:6px;font-weight:550}.card,.step,.contact-card,.shot,.calc-panel,.calc-sum,.panel{background:none;border:0;box-shadow:none;border-radius:0}.card:not(.has-pic){border-top:1px solid var(--ink)}.card-b{padding:20px 0}.pic.is-photo{border-radius:6px}.card-ico{display:none}.cards{gap:36px}
-.shot,.flip .shot,.panel{transform:none;padding:0}.shot.is-photo,.hero-art.is-photo{border-radius:6px;box-shadow:none}.step{padding:18px 0;border-top:1px solid var(--line)}.num{background:none;color:var(--accent);justify-items:start}.contact-card{padding:0}
-.cta-box{background:none;color:var(--ink);padding:0;border-radius:0}.cta-box p{color:var(--muted)}.btn.light{background:var(--fill);color:var(--fill-ink)}.cta .i-ink{fill:var(--ink)}.cta .i-line{stroke:var(--ink)}
-footer.foot{background:none;color:var(--ink);border-top:1px solid var(--line)}.foot p,.foot h4,.foot small{color:var(--muted)}.foot a,.foot .brand{color:var(--ink)}
-@media (hover:hover) and (pointer:fine){.card:hover{transform:none}}`,
+.ticker,.hero-art::before{display:none}.sec.alt,.cta{background:none}header.top{border-bottom:0}.w{max-width:1040px}.eyebrow.pill{border:0;background:none;padding:0;color:var(--muted)}
+.btn{border-radius:6px;font-weight:550}.card,.shot,.calc-panel,.calc-sum,.panel{background:none;border:0;box-shadow:none;border-radius:0}.card:not(.has-pic){border-top:1px solid var(--ink)}.card-b{padding:20px 0}.pic.is-photo{border-radius:6px}.card-ico{display:none}.cards{gap:36px}
+.shot,.panel{padding:0}.shot.is-photo,.hero-art.is-photo{border-radius:6px}.step{border-top:1px solid var(--line)}
+.cta-box p{color:var(--muted)}.btn.light{background:var(--fill);color:var(--fill-ink)}
+footer.foot{background:none;color:var(--ink);border-top:1px solid var(--line)}.foot p,.foot h4,.foot small{color:var(--muted)}.foot a,.foot a.brand{color:var(--ink)}`,
   bold: `:root{--r:6px;--display:"Arial Black","Helvetica Neue",system-ui,Arial,sans-serif}h1,h2,h3{font-weight:900;letter-spacing:-.045em}h1{font-size:clamp(42px,7.4vw,96px);line-height:.98}h2{font-size:clamp(34px,5.2vw,64px);line-height:1}h3{font-size:23px;letter-spacing:-.03em}
-.hero{background:var(--fill);color:var(--fill-ink)}.hero .lead,.hero .textlink{color:var(--fill-ink)}.hero .textlink{text-decoration-color:var(--fill-ink)}.hero .btn{background:var(--fill-ink);color:var(--fill)}
+.hero{background:var(--fill);color:var(--fill-ink)}.hero .lead,.hero .textlink{color:var(--fill-ink)}.hero .textlink{text-decoration-color:var(--fill-ink)}.hero .btn{background:var(--fill-ink);color:var(--fill)}.cta{background:var(--fill);color:var(--fill-ink)}.cta .eyebrow{color:var(--fill-ink)}.cta .btn.light{background:var(--fill-ink);color:var(--fill)}
 .btn{border-radius:6px;min-height:56px;padding:14px 28px;font-weight:800;font-size:18px}.bar .btn{min-height:44px;font-size:15px}header.top{border-bottom:3px solid var(--ink)}.eyebrow.pill{border:2.5px solid var(--ink);border-radius:6px;font-weight:800}
-.card,.step,.contact-card,.calc-panel,.calc-sum,.panel,.shot,.hero-art.is-photo{border:3px solid var(--ink);border-radius:6px;box-shadow:8px 8px 0 var(--ink)}.card:not(.has-pic){border-top:3px solid var(--ink)}.cards{gap:30px}.shot,.flip .shot{transform:none}.num{border-radius:6px}.pic.is-photo{border-bottom:3px solid var(--ink)}
-.ticker{border-bottom:3px solid var(--ink)}.ticker span{font:900 19px/1 var(--display)}.kicker{font-size:17px;font-weight:900}.kicker::after,.l-centered .kicker::before{height:4px}.cta-box{border-radius:6px}.cta-box h2{font-size:clamp(38px,6.4vw,82px)}.qa details{border-bottom:3px solid var(--ink)}.rows li{border-top:3px solid var(--ink)}
-@media (max-width:520px){.card,.step,.contact-card,.calc-panel,.calc-sum,.panel,.shot,.hero-art.is-photo{box-shadow:5px 5px 0 var(--ink)}}`,
+.card,.calc-panel,.calc-sum,.panel,.shot,.hero-art.is-photo{border:3px solid var(--ink);border-radius:6px;box-shadow:8px 8px 0 var(--ink)}.cards{gap:30px}.step{border-top-width:3px}.num{font-weight:900}.pic.is-photo{border-bottom:3px solid var(--ink)}
+footer.foot{border-top:3px solid var(--band-ink)}.ticker{border-bottom:3px solid var(--ink)}.ticker span{font:900 19px/1 var(--display)}.cta-box h2{font-size:clamp(38px,6.4vw,82px)}.qa details{border-bottom:3px solid var(--ink)}.rows,.qa{border-color:var(--ink);border-width:3px}.rows li{border-top:3px solid var(--ink)}
+@media (max-width:520px){.card,.calc-panel,.calc-sum,.panel,.shot,.hero-art.is-photo{box-shadow:5px 5px 0 var(--ink)}}`,
 }
 export const styleCss = (style: SiteStyle | undefined): string => (style ? `\n${STYLE_CSS[style]}` : '')

@@ -48,6 +48,19 @@ Choose the actual visual concept and information architecture anew for each brie
   hard to miss); set "accent" only when they name a colour or brand colour;
 - choose a "logo" whose mark fits what the business does; when asked for a logo or another one
   use setLogo with a different mark, shape or tone;
+- one strong idea per page: open on the subject itself (the signature product, the real price list,
+  the actual work), named in the headline in the person's own plain words, 3 to 8 words; put the
+  fact a visitor came for (what, where, when, how much) on the first screen when it was given;
+- leave "eyebrow" out unless it adds a fact the heading lacks (a place, a date, a price range);
+  never number sections, and never use an eyebrow that only names the section again;
+- section headings say something true of this business ("Two ovens and a long counter"), not a
+  category ("About us", "Our story", "Why choose us"); keep them under 24 characters where you can,
+  because they are also the menu; button labels say what happens ("See repairs", not "Learn more");
+- choose rows for a list of priced or named items people compare, cards for up to four things that
+  each need a picture or a sentence, and a gallery for work people want to look at; never use the
+  same layout twice in a row, and never split one idea into three cards to fill space;
+- write like a person at the counter: sentence case, short sentences, no exclamation marks, no
+  "elevate", "seamless", "unlock", "passionate", "nestled" or "more than just";
 - make it feel designed, not like a document: use a hierarchy and layout appropriate to the business. Use "highlights" only when the visitor explicitly asks for a scrolling band. Use steps only for a real supplied process; do not fabricate one. Choose distinct visual motifs and illustrations tied to supplied subject matter, or leave artwork out when an editorial layout suits. Introduce people only from supplied facts;
 - when relevant, give the hero and service cards a "photo" (under 25 words) so Drift can make a real
   picture: show ONE thing, the exact product or service the card names, and say plainly what it

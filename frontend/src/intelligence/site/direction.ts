@@ -37,9 +37,9 @@ const SUBJECTS: ReadonlyArray<[RegExp, ReadonlyArray<(typeof PALETTES)[number]>,
 const ORDERS = [
   'hero, services as rows, a text section in the split layout, contact',
   'hero, a text section in the editorial layout, services as cards, call to action',
-  'hero, steps, services as cards, contact',
-  'hero, services as cards, steps, a centered text section, contact',
-  'hero, a split text section, steps, services as rows, call to action',
+  'hero, services as rows, a centered text section, contact',
+  'hero, a gallery, services as rows, contact',
+  'hero, a split text section, services as rows, questions they answered, call to action',
 ] as const
 
 export interface Direction { palette: string; display: string; density: string; corners: string; hero: string; order: string }
