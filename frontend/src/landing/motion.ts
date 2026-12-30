@@ -11,7 +11,7 @@ export function useLandingMotion(root: RefObject<HTMLElement | null>, still: boo
     const page = root.current
     if (!page) return
     const find = (at: string) => page.querySelector<HTMLElement>(at)!
-    const nav = find('.site-nav'), read = find('.site-read'), word = find('.foot-word')
+    const nav = find('.site-nav'), read = find('.site-read')
     const stage = find('.show-stage'), panel = find('.show-window'), slide = find('.show-slide')
     const mark = (el: HTMLElement, key: string, on: boolean) => { if (el.dataset[key] !== String(on)) el.dataset[key] = String(on) }
     let frame = 0, before = window.scrollY
@@ -25,7 +25,6 @@ export function useLandingMotion(root: RefObject<HTMLElement | null>, still: boo
       if (Math.abs(y - before) > 6) { mark(nav, 'away', y > before && y > high * .6 && !nav.contains(document.activeElement)); before = y }
       mark(page, 'deep', y > high * .8 && y < end - high * .7)
       if (still) return
-      if (end - y < high) word.style.translate = `0 ${(clamp((end - y) / (high * .6)) * 90).toFixed(1)}px`
       if (box.top < high && box.bottom > 0) {
         const pass = clamp((high - box.top) / (high + box.height))
         panel.style.translate = `0 ${((1 - clamp(pass * 2)) * 90).toFixed(1)}px`
@@ -65,7 +64,7 @@ export function useLandingMotion(root: RefObject<HTMLElement | null>, still: boo
     return () => {
       stop(); cancelAnimationFrame(loop); gone()
       page.removeEventListener('pointermove', move); page.removeEventListener('pointerleave', gone)
-      for (const el of [word, panel, slide]) el.style.translate = ''
+      for (const el of [panel, slide]) el.style.translate = ''
     }
   }, [root, still])
 }

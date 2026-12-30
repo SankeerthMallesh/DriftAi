@@ -172,8 +172,9 @@ html:has(.site){scroll-behavior:smooth;scroll-padding-top:88px}
 
 /* Where things go */
 .where dl{margin-top:clamp(32px,4vw,60px)}
-.where dl>div{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:4px 40px;align-items:baseline;padding:22px 0;border-top:1px solid var(--line)}
-.where dt{font-family:var(--display);font-size:clamp(22px,2.3vw,32px);line-height:1.15;letter-spacing:-.02em;font-weight:560}
+.where svg{flex:none;width:clamp(84px,9vw,124px);aspect-ratio:1;overflow:visible}
+.where dl>div{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:4px 40px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.where dt{display:flex;align-items:center;gap:clamp(18px,3vw,44px);font-family:var(--display);font-size:clamp(22px,2.3vw,32px);line-height:1.15;letter-spacing:-.02em;font-weight:560}
 .where dd{font-size:18px;color:var(--soft)}
 
 /* Questions */
@@ -203,7 +204,7 @@ html:has(.site){scroll-behavior:smooth;scroll-padding-top:88px}
 .site .foot h2{font-size:15px;letter-spacing:-.01em;line-height:1.5;font-weight:600;color:var(--ink);margin:10px 0 4px}
 .foot nav>:not(h2){display:flex;align-items:center;min-height:40px;width:fit-content}
 .foot nav>:not(h2):hover{color:var(--ink)}
-.foot-word{font-size:clamp(140px,37vw,620px);line-height:.72;letter-spacing:-.05em;font-weight:640;font-family:var(--display);text-align:center;margin:clamp(48px,7vw,100px) 0 -.02em;padding-top:.06em;user-select:none;color:transparent;background:linear-gradient(var(--rail),color-mix(in oklab,var(--rail) 74%,var(--bg)) 30%,color-mix(in oklab,var(--rail) 38%,var(--bg)) 56%,color-mix(in oklab,var(--rail) 12%,var(--bg)) 78%,var(--bg) 96%);background-clip:text;-webkit-background-clip:text;height:.76em;white-space:nowrap}
+.foot-word{display:block;width:min(100%,1180px);margin:clamp(40px,6vw,88px) auto 0;padding:0 clamp(12px,3vw,40px);overflow:visible;touch-action:pan-y}
 .foot-small{position:relative;z-index:1;margin-top:26px;text-align:center;padding:0 20px 28px;font-size:14px}
 .site-float{position:fixed;z-index:30;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:inline-flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:50%;background:var(--cta);color:var(--cta-ink);font-weight:600;box-shadow:inset 0 1px #fff8,0 14px 40px -6px var(--shadow);transition:translate .3s var(--out),opacity .2s,scale .16s var(--out),visibility .3s}
 .site:not([data-deep=true]) .site-float{translate:0 90px;opacity:0;visibility:hidden}
@@ -260,6 +261,8 @@ html:has(.site){scroll-behavior:smooth;scroll-padding-top:88px}
  .team-now{padding-block:34px 0}.team-now .btn{width:100%}
  .team-star{width:min(100%,330px);margin-top:18px}
  .where dl>div,.faq{grid-template-columns:minmax(0,1fr)}
+ .where dl>div{position:relative;align-content:center;min-height:112px;padding-left:102px}
+ .where svg{position:absolute;left:0;top:50%;width:84px;translate:0 -50%}
  .foot-in{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 20px}.foot-in>div{grid-column:1/-1}
 }
 @media(forced-colors:active){.foot-word{display:none}.site .btn,.site-float{border:1px solid}}

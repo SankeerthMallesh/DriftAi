@@ -17,6 +17,8 @@ import { useLandingMotion } from './landing/motion'
 import PricePlay from './landing/PricePlay'
 import Showcase from './landing/Showcase'
 import TakeApart from './landing/TakeApart'
+import WhereItGoes from './landing/WhereItGoes'
+import FootWord from './landing/FootWord'
 import './workspace-rail.css'
 import './landing/landing.css'
 
@@ -41,13 +43,6 @@ const FIELD: Record<string, [field: string, ink: string]> = {
   finance_bot: ['#d3f58f', '#1d2f05'], analyst_bot: ['#ffe07d', '#392500'], marketing_bot: ['#e5c6ff', '#33094f'], ops_bot: ['#aacdff', '#071f4d'],
   risk_bot: ['#ffc49c', '#451602'], supply_chain_bot: ['#cbd8ea', '#14202f'], cx_bot: ['#ffc4d9', '#4b0a27'], cfo_bot: ['#a2ebff', '#00303f'],
 }
-const WHERE = [
-  ['Your plan and calendar', 'Saved to your account once you sign in'],
-  ['Notes, chats and projects', 'Kept in your browser'],
-  ['Messages, photos and file text', 'Sent to the AI when you press send'],
-  ['Your voice', 'Sent only while you use the microphone'],
-  ['Putting a site online, posting or emailing', 'Never done for you'],
-]
 const FAQ = [
   ['How do I start a website?', 'Enter your idea to open Website Builder. You can write the page yourself. AI replies require an available model and your choice to send the brief.'],
   ['Where do my changes go?', 'After previewing a manual site, choose Save in this browser to keep up to 16 versions. Restore it here before starting another chat. Guest saves are shared in this browser profile. Chat, unfinished forms and AI drafts stay in the tab. Export a copy before leaving.'],
@@ -160,11 +155,7 @@ export default function LandingPage({ bots, light, onToggleTheme, onStart, onNav
         </div>
       </section>}
 
-      <section className="part where" aria-labelledby="where-title">
-        <h2 id="where-title">You can see where everything goes.</h2>
-        <dl>{WHERE.map(([what, how]) => <div key={what}><dt>{what}</dt><dd>{how}</dd></div>)}</dl>
-        <p className="part-note"><a href="/privacy">Read the privacy policy</a></p>
-      </section>
+      <WhereItGoes title="You can see where everything goes." still={still} />
 
       <section className="part faq">
         <div><h2>Common questions</h2><button type="button" className="link" onClick={() => open('questions')}>All questions <ArrowRight size={16} /></button></div>
@@ -186,7 +177,7 @@ export default function LandingPage({ bots, light, onToggleTheme, onStart, onNav
         <nav aria-label="Learn"><h2>Learn</h2><button type="button" onClick={() => open('how-it-works')}>How it works</button><button type="button" onClick={() => open('questions')}>Common questions</button></nav>
         <nav aria-label="Legal"><h2>Legal</h2><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
       </div>
-      <p className="foot-word" aria-hidden="true">Drift</p>
+      <FootWord still={still} />
       <p className="foot-small">Logos shown on this page belong to their owners and do not mean a partnership.</p>
     </footer>
     <button type="button" className="site-float" aria-label="Open chat" aria-haspopup="dialog" onClick={() => openTeam('auto')}><MessageCircle size={22} aria-hidden /></button>
