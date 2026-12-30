@@ -54,7 +54,7 @@ export function Network({light,paused,reduced,access,from=0}:Options){
     const tone=light?PALETTE.light:PALETTE.dark
     const {shapes,ready}=artwork(light)
     const still=paused||reduced
-    let frame=0,t=phase.current,last=-100,visible=true,w=0,h=0,scale=1,small=false
+    let gone=false,frame=0,t=phase.current,last=-100,visible=true,w=0,h=0,scale=1,small=false
     let points:Point[]=[],links:number[][]=[],clear:number[][]=[]
     let ports:{x:number;y:number;hub:number;out:number;at:number;lit:number}[]=[]
     let scroll=0,grown=0
@@ -89,7 +89,7 @@ export function Network({light,paused,reduced,access,from=0}:Options){
       let seed=access?281:537
       const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
       // Logos first, each as far from the others as it can get. Then small joints between them.
-      const hubs=Math.round(Math.min(40,Math.max(access?12:18,w*h/(small?15500:30000)))),edge=small?20:34
+      const hubs=Math.round(Math.min(40,Math.max(access?12:18,w*h/(small?15500:30000)))),edge=small?30:34
       points=[]
       for(let i=0;i<hubs;i++){
         let best:Point|undefined,score=0
@@ -214,15 +214,16 @@ export function Network({light,paused,reduced,access,from=0}:Options){
     const visibility=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;refresh()})
     const resize=new ResizeObserver(rebuild)
     resize.observe(canvas);visibility.observe(layer)
-    void ready.then(()=>{if(canvas.isConnected)refresh()})
-    document.fonts?.ready.then(()=>{if(canvas.isConnected)rebuild()})
+    // The canvas outlives a theme or motion change, so a late arrival must not restart the old drawing.
+    void ready.then(()=>{if(!gone&&canvas.isConnected)refresh()})
+    document.fonts?.ready.then(()=>{if(!gone&&canvas.isConnected)rebuild()})
     scene.querySelectorAll('[data-clear]').forEach(el=>resize.observe(el))
     if(!still){
       window.addEventListener('scroll',readScroll,{passive:true})
       window.addEventListener('pointermove',move,{passive:true})
     }
     document.addEventListener('visibilitychange',refresh)
-    return ()=>{window.removeEventListener('scroll',readScroll);window.removeEventListener('pointermove',move);resize.disconnect();visibility.disconnect();cancelAnimationFrame(frame);document.removeEventListener('visibilitychange',refresh)}
+    return ()=>{gone=true;window.removeEventListener('scroll',readScroll);window.removeEventListener('pointermove',move);resize.disconnect();visibility.disconnect();cancelAnimationFrame(frame);document.removeEventListener('visibilitychange',refresh)}
   },[paused,reduced,light,access,from])
   return <canvas aria-hidden="true" ref={ref}/>
 }

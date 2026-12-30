@@ -1,5 +1,6 @@
 /* The homepage. One hue, few lines, and space instead of boxes. Colours come from ../theme.css. */
-html:has(.site){scroll-behavior:smooth;scroll-padding-top:88px}
+html:has(.site){scroll-padding-top:88px}
+@media(prefers-reduced-motion:no-preference){html:has(.site){scroll-behavior:smooth}}
 .site{--edge:clamp(20px,5vw,80px);--wide:1200px;--round:24px;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.55;overflow-x:clip;overflow-wrap:break-word}
 .site *{min-width:0}
 .site :is(h1,h2,h3){text-wrap:balance}
@@ -31,7 +32,7 @@ html:has(.site){scroll-behavior:smooth;scroll-padding-top:88px}
 .site-nav{position:sticky;top:0;z-index:40;margin-bottom:-72px;transition:translate .3s var(--out)}
 .site-nav:before{content:'';position:absolute;inset:0;z-index:-1;opacity:0;background:color-mix(in oklab,var(--bg) 88%,transparent);backdrop-filter:blur(20px);transition:opacity .3s}
 .site-nav[data-solid=true]:before,.site-nav:has(.site-sheet):before{opacity:1}
-.site-nav-in{height:72px;max-width:calc(var(--wide) + 2*var(--edge));margin:auto;padding-inline:var(--edge);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px}
+.site-nav-in{height:72px;max-width:calc(var(--wide) + 2*var(--edge));margin:auto;padding-inline:var(--edge);display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);align-items:center;gap:16px}
 .site-logo{display:inline-flex;align-items:center;gap:7px;font-size:22px;font-weight:660;letter-spacing:-.05em;min-height:44px;justify-self:start}
 .site-logo svg{overflow:visible}
 @media(prefers-reduced-motion:no-preference){.site-logo svg,.site-logo svg>*{transition:transform .35s var(--out)}}
@@ -83,7 +84,8 @@ html:has(.site){scroll-behavior:smooth;scroll-padding-top:88px}
 .sheet-in{max-width:calc(var(--wide) + 2*var(--edge));margin:auto;padding:clamp(56px,7vw,104px) var(--edge) 0}
 .sheet .btn{background:var(--on);color:var(--field);box-shadow:none}
 .sheet .btn:hover{background:color-mix(in oklab,var(--on) 86%,var(--field))}
-.sheet :focus-visible{outline-color:var(--on)}
+/* The focus glow is drawn from the accent, so here it takes the section's own ink. */
+.sheet{--accent:var(--on)}
 
 /* Builder */
 .show{margin-top:-56px}
@@ -268,19 +270,3 @@ html:has(.site){scroll-behavior:smooth;scroll-padding-top:88px}
 @media(forced-colors:active){.foot-word{display:none}.site .btn,.site-float{border:1px solid}}
 /* Less motion means gentler, not none: colours and fades still explain what changed. */
 @media(prefers-reduced-motion:reduce){#root .site,#root .site *{transition:color .2s,background-color .2s,opacity .2s!important}}
-
-/* Parts that came from the live site: settings, Drift's own accounts, advisor names, the retry line. */
-.site .settings-trigger{color:var(--soft)}
-.site .home-social{display:flex;gap:2px;margin:12px 0 0 -13px;padding:0;list-style:none}
-.site .home-social a{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;transition:color .15s,background-color .15s}
-.site .home-social svg{width:18px;height:18px}
-.site .home-share{display:inline-flex;align-items:center;gap:8px;min-height:44px}
-.site :is(.home-social a,.home-share):hover{color:var(--ink)}
-.site .preview-offline{margin-top:10px;font-size:14px;color:var(--soft)}
-.team-pick button small{margin-top:-5px;font-size:13px;font-weight:450;opacity:.78}
-.team-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px}
-.team-acts .link{color:var(--on)}
-@media(max-width:560px){
- .site .settings-menu{position:static}
- #root .site .settings-panel{left:16px;right:16px;top:calc(100% + 8px);width:auto}
-}

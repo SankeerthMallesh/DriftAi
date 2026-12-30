@@ -8,9 +8,9 @@ import type { Inputs, Simulation } from '../types.ts'
 export interface Plan { label: string; inputs: Inputs; sim: Simulation }
 export interface Numbers { business: string; type: string; plans: Plan[] }
 
-const OFF_KEY = 'drift-chat-numbers:v1'
-export const sharing = () => { try { return localStorage.getItem(OFF_KEY) !== 'off' } catch { return true } }
-export const setSharing = (on: boolean) => { try { if (on) localStorage.removeItem(OFF_KEY); else localStorage.setItem(OFF_KEY, 'off') } catch { /* lasts until a refresh */ } }
+const offKey = (scope: string) => `drift-chat-numbers:v1:${scope}`
+export const sharing = (scope: string) => { try { return localStorage.getItem(offKey(scope)) !== 'off' } catch { return true } }
+export const setSharing = (scope: string, on: boolean) => { try { if (on) localStorage.removeItem(offKey(scope)); else localStorage.setItem(offKey(scope), 'off') } catch { /* lasts until a refresh */ } }
 
 /** A Workspace nobody has filled in has no sales, so there is nothing to tell. */
 export const filled = (i: Inputs) => i.baseline_daily_demand > 0 && i.avg_price > LIMITS.avg_price[0]

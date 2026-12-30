@@ -24,7 +24,7 @@ export function ContactDock({ onChat, onQuestions }: { onChat: () => void; onQue
   // React 18 does not know `inert` yet.
   useEffect(() => { box.current?.toggleAttribute('inert', !shown) }, [shown])
   const pick = (then: () => void) => () => { setOpen(false); then() }
-  const top = () => { scrollTo({ top: 0, behavior: calm() ? 'instant' : 'smooth' }); document.querySelector<HTMLElement>('.home-logo')?.focus({ preventScroll: true }) }
+  const top = () => { scrollTo({ top: 0, behavior: calm() ? 'instant' : 'smooth' }); document.querySelector<HTMLElement>('.site-logo')?.focus({ preventScroll: true }) }
   return <div ref={box} className="m-contact" data-shown={shown} data-open={open}
     onBlur={e => { if (left(e.relatedTarget, e.currentTarget)) setOpen(false) }}
     onKeyDown={e => { if (e.key === 'Escape' && open) { e.stopPropagation(); setOpen(false); toggle.current?.focus() } }}>

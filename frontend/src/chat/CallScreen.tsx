@@ -70,6 +70,7 @@ export default function CallScreen({ bot, title, speaker, voice, answerCredits, 
         setSaid('Hi! I’m here. What’s on your mind?')
         await speak('Hi! I’m here. What’s on your mind?')
       }
+      let blanks = 0
       while (!over()) {
         const wav = await listen()
         if (over()) return
@@ -80,7 +81,12 @@ export default function CallScreen({ bot, title, speaker, voice, answerCredits, 
         latest.current.onCredits(heard.credits)
         if (over()) return
         if (!heard.ok) { setPhase('stopped'); setProblem(heard.message); return }
-        if (!heard.text) continue
+        // Noise that holds no words still uses the free allowance, so it doesn't listen forever.
+        if (!heard.text) {
+          if (++blanks < 3) continue
+          setPhase('stopped'); setProblem('I couldn’t make out any words, so I stopped listening.'); return
+        }
+        blanks = 0
         setSaid(`You: ${heard.text}`)
         const reply = await latest.current.answer(heard.text, stop.signal)
         if (over()) return

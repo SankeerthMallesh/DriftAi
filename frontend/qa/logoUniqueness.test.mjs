@@ -1,4 +1,4 @@
-// Each brand logo is drawn at most once in any frame. Runs the real Sky drawing code on a recorded canvas.
+// Each brand logo is drawn at most once in any frame. Runs the real Branches drawing code on a recorded canvas.
 // provider, browser profile, persisted account, network or local engine.
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -9,6 +9,7 @@ import ts from 'typescript'
 import {galaxyMarks} from '../src/galaxyMarks.ts'
 import {BRANDS,markPositions} from '../src/markPositions.ts'
 import {BOTS} from '../src/fallbackBots.ts'
+import {branchLogos} from '../src/landing/logos.ts'
 const require=createRequire(import.meta.url)
 const source=name=>readFileSync(new URL('../src/'+name,import.meta.url),'utf8')
 const empty=()=>null
@@ -43,7 +44,7 @@ function compile(name,env,deps={},browser={}){
   const exports={}
   new Function('require','exports','window','document','requestAnimationFrame',...Object.keys(browser),code)(
     load,exports,{innerWidth:400,addEventListener(){},removeEventListener(){}},
-    {hidden:false,activeElement:null,addEventListener(){},removeEventListener(){},createElement:()=>browser.layer},browser.raf??(()=>0),...Object.values(browser))
+    {hidden:false,activeElement:null,addEventListener(){},removeEventListener(){},createElement:()=>browser.canvases?.()??browser.layer},browser.raf??(()=>0),...Object.values(browser))
   return exports
 }
 
@@ -67,7 +68,7 @@ test('no brand repeats at any size, with or without the hero in the way',()=>{
   }
 })
 
-test('every brand the owner named is in the sky on every phone and desktop, once, even with the hero in the way',()=>{
+test('every brand the owner named has a place in the older saved layout, once, even with the hero in the way',()=>{
   const names=galaxyMarks(true).map(m=>m.name)
   assert.deepEqual(galaxyMarks(false).map(m=>m.name),names)
   for(const [w,h] of [[320,568],[375,667],...SIZES])for(const area of [[],[middle(w,h)]]){
@@ -84,27 +85,65 @@ test('brands live only in the sky: no page links out to search results or shows 
 })
 
 test('the canvas draws each logo once per frame on desktop and phones, in both themes and while moving',()=>{
-  for(const [w,h] of SIZES)for(const light of [true,false])for(const still of [true,false]){
+  assert.ok(branchLogos(true).length>=44)
+  const order=branchLogos(true).map(l=>l.name), shown={}
+  class Picture{set src(v){this.svg=v}}
+  for(const [w,h] of SIZES)for(const light of [true,false])for(const still of [true,false])for(const from of [0,36]){
     const env=host(), area=middle(w,h)
-    let raf,painted=[]
+    let raf,painted=[],at=[0,0],count=0
     const ctx=new Proxy({
       createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}}),
-      drawImage:(img,...args)=>{if(img.src)painted.push(img.src);else if(args.length===2)painted=[]}
+      fillRect:(x,y,width)=>{if(width===w)painted=[]},
+      translate:(x,y)=>{at=[x,y]},
+      drawImage:art=>painted.push({art,x:at[0],y:at[1]})
     },{get:(obj,key)=>obj[key]??(()=>{})})
-    const layer={getContext:()=>ctx}
-    const welcome={querySelectorAll:()=>[{getBoundingClientRect:()=>area}]}
     class Observer{constructor(f){this.f=f}observe(){this.f([{isIntersecting:true}])}disconnect(){}}
-    const {Network}=compile('Sky',env,{'./galaxyMarks.ts':{galaxyMarks},'./markPositions.ts':{markPositions}},
-      {layer,Image:class{complete=true;naturalWidth=128},devicePixelRatio:2,ResizeObserver:Observer,IntersectionObserver:Observer,
+    const {Network}=compile('landing/Branches',env,{'./logos':{branchLogos}},
+      {canvases:()=>({getContext:()=>null,n:count++}),Image:Picture,devicePixelRatio:2,ResizeObserver:Observer,IntersectionObserver:Observer,
         cancelAnimationFrame(){},raf:f=>{raf=f;return 1}})
-    const canvas=env.render(Network,{light,paused:false,reduced:still})
-    canvas.ref.current={...layer,clientWidth:w,clientHeight:h,getBoundingClientRect:()=>({left:0,top:0}),
-      parentElement:{dataset:{},parentElement:{querySelector:()=>welcome}}}
+    const canvas=env.render(Network,{light,paused:false,reduced:still,from})
+    assert.equal(canvas.props['aria-hidden'],'true')
+    const words={getBoundingClientRect:()=>({...area,width:area.right-area.left,height:area.bottom-area.top})}
+    canvas.ref.current={getContext:()=>ctx,clientWidth:w,clientHeight:h,isConnected:false,getBoundingClientRect:()=>({left:0,top:0}),
+      parentElement:{parentElement:{getBoundingClientRect:()=>({top:0}),querySelectorAll:()=>[words],querySelector:()=>words}}}
     const cleanup=env.effects[0]()
-    const once=()=>{assert.ok(painted.length>=7,w+' x '+h+' drew '+painted.length);assert.equal(new Set(painted).size,painted.length,w+' x '+h)}
+    const once=()=>{
+      assert.ok(painted.length>=7,w+' x '+h+' drew '+painted.length)
+      assert.equal(new Set(painted.map(p=>p.art)).size,painted.length,w+' x '+h)
+      for(const {x,y} of painted)assert.ok(x<area.left||x>area.right||y<area.top||y>area.bottom,'a logo is under the words at '+w+' x '+h)
+    }
     once()
+    if(still)for(const {art} of painted)(shown[w+' x '+h+(light?' light':' dark')]??=new Set()).add(order[art.n])
+    const first=painted
     if(still)assert.equal(raf,undefined)
-    else for(let k=1;k<=5;k++){raf(performance.now()+k*700);once()}
+    else{
+      for(let k=1;k<=5;k++){raf(performance.now()+k*700);once()}
+      assert.notDeepEqual(painted,first)
+    }
     cleanup()
   }
+  // The homepage has two networks, at the top and near the end. Between them they show every brand the owner named.
+  for(const [size,names] of Object.entries(shown))
+    for(const n of ['Google','YouTube','GitHub','Shopify','Wix','Amazon','Netflix','Google Flow','ChatGPT','Claude','Gemini'])assert.ok(names.has(n),n+' at '+size)
+})
+test('a theme or motion change while the logos are still loading leaves one drawing running',async()=>{
+  const env=host(), waiting=new Set()
+  let next=0
+  const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(obj,key)=>obj[key]??(()=>{})})
+  class Observer{constructor(f){this.f=f}observe(){this.f([{isIntersecting:true}])}disconnect(){}}
+  const pictures=[]
+  class Picture{set src(v){pictures.push(this)}}
+  const {Network}=compile('landing/Branches',env,{'./logos':{branchLogos}},
+    {canvases:()=>({getContext:()=>null}),Image:Picture,devicePixelRatio:1,ResizeObserver:Observer,IntersectionObserver:Observer,
+      cancelAnimationFrame:n=>waiting.delete(n),raf:()=>{waiting.add(++next);return next}})
+  const parent={parentElement:{getBoundingClientRect:()=>({top:0}),querySelectorAll:()=>[],querySelector:()=>null}}
+  const element={getContext:()=>ctx,clientWidth:400,clientHeight:780,isConnected:true,getBoundingClientRect:()=>({left:0,top:0}),parentElement:parent}
+  env.render(Network,{light:false,paused:false,reduced:false}).ref.current=element
+  env.effects[0]()()
+  env.render(Network,{light:false,paused:true,reduced:false})
+  const cleanup=env.effects[0]()
+  for(const p of pictures)p.onload()
+  await new Promise(done=>setImmediate(done))
+  assert.equal(waiting.size,0,'paused, so nothing may keep drawing')
+  cleanup()
 })

@@ -23,6 +23,10 @@ export const runningOf = (id: string) => running.get(id)
 export const setRunning = (id: string, c: AbortController | null) => { if (c) running.set(id, c); else running.delete(id); tell() }
 /** Words typed but not sent, and why a message came back if it did. */
 export const setDraft = (id: string, text: string, notice = '') => { if ((text || notice) && !deleted.has(id)) { drafts.set(id, { text, notice }); if (notice) tell() } }
+/** A first message that failed after the person moved on. Its chat was never saved, so the next empty box in this account gets it. */
+const stray = new Map<string, { text: string; notice: string }>()
+export const setStray = (scope: string, text: string, notice: string) => { stray.set(scope, { text, notice }); tell() }
+export const takeStray = (scope: string) => { const d = stray.get(scope); stray.delete(scope); return d }
 export const takeDraft = (id: string) => { const d = drafts.get(id); drafts.delete(id); return d }
 /** A deleted chat must not come back with an answer that was still on its way. */
 export const forget = (id: string) => { deleted.add(id); running.get(id)?.abort(); running.delete(id); lines.delete(id); drafts.delete(id); tell() }

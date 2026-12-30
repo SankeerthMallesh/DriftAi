@@ -38,8 +38,10 @@ interface Props {
   paused: boolean
   send: (brief:string,color:ColorChoice) => boolean
   stop: () => void
+  /** Words from an example on the page. They replace only an empty box or an earlier example. */
+  idea?: { text: string } | null
 }
-export default function WebsitePrompt({busy,paused,send,stop}:Props) {
+export default function WebsitePrompt({busy,paused,send,stop,idea}:Props) {
   const [draft,write] = useState('')
   const [palette,choose] = useState<ColorChoice>('')
   const [open,setOpen] = useState(false)
@@ -50,6 +52,11 @@ export default function WebsitePrompt({busy,paused,send,stop}:Props) {
   const picker = useRef<HTMLDivElement>(null)
   const hint = useHint(paused || !!draft || focused || open)
   const invalid = !draft.trim() || draft.length > 650
+  const given = useRef('')
+  useEffect(()=>{
+    if(!idea)return
+    write(old=>!old.trim()||old===given.current||ideas.includes(old)?(given.current=idea.text):old)
+  },[idea])
   const focus = () => requestAnimationFrame(()=>box.current?.focus({preventScroll:true}))
   useLayoutEffect(()=>{
     const el=box.current!

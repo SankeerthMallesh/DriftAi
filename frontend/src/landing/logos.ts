@@ -75,7 +75,7 @@ const OWN: [name: string, glow: string, viewBox: string, shape: string, chip?: s
 /** The first ones are the likeliest to be seen: a small screen has room for about twenty. */
 const ORDER = [
   'Instagram', 'Google', 'Figma', 'YouTube', 'Shopify', 'TikTok', 'Notion', 'Stripe', 'Slack', 'WhatsApp', 'GitHub', 'Spotify',
-  'LinkedIn', 'X', 'Discord', 'Gmail', 'ChatGPT', 'Pinterest', 'Facebook', 'Amazon', 'Etsy', 'Mastercard', 'Snapchat', 'Reddit',
+  'LinkedIn', 'X', 'Amazon', 'Gmail', 'ChatGPT', 'Pinterest', 'Facebook', 'Discord', 'Etsy', 'Mastercard', 'Snapchat', 'Reddit',
   'Dropbox', 'Google Drive', 'Airbnb', 'Canva', 'HubSpot', 'Mailchimp', 'Telegram', 'Cloudflare', 'PayPal', 'Apple', 'Google Maps', 'Airtable',
   'Netflix', 'Asana', 'Square', 'Twitch', 'Messenger', 'DoorDash', 'Trello', 'Microsoft', 'Claude', 'Gemini', 'Wix', 'Mistral AI',
   'Hugging Face', 'Google Flow', 'Meta AI', 'NVIDIA', 'Perplexity', 'Salesforce', 'GitLab', 'MongoDB',

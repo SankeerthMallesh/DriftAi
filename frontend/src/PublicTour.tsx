@@ -6,7 +6,7 @@ import { BOTS } from './fallbackBots'
 import type { AppView } from './types'
 import SiteMotion from './motion/SiteMotion'
 import { BotRace } from './BotLoader'
-import { travel } from './motion/travel'
+import { retheme,travel } from './motion/travel'
 import { page, whenIdle } from './pages'
 import type { DeskView } from './Desk'
 import { deskAt } from './deskAddress'
@@ -20,7 +20,7 @@ const deskView = (v: string): v is DeskView => v === 'dashboard' || v === 'skill
 // The public route never mounts App, loads a plan or sends scenario data.
 export default function PublicTour({onWorkspace}:{onWorkspace?:(view?:'calendar')=>void}) {
   function route(): AppView {
-    if(['#main','#example','#websites','#numbers','#advisors','#promise'].includes(location.hash))return 'landing'
+    if(['#main','#example','#websites','#advisors','#numbers','#promise'].includes(location.hash))return 'landing'
     const desk=deskAt(location.hash)
     if(desk)return desk
     if(onWorkspace)return 'landing'
@@ -56,15 +56,14 @@ export default function PublicTour({onWorkspace}:{onWorkspace?:(view?:'calendar'
   }
   function toggle(){
     const theme=light?'dark':'light'
-    document.documentElement.dataset.theme=theme
+    retheme(()=>{document.documentElement.dataset.theme=theme;setLight(!light)})
     try{localStorage.setItem('drift-theme',theme)}catch{ /* optional preference */ }
-    setLight(!light)
   }
   const desk=deskView(view)
   const reading=view==='how-it-works'||view==='questions'
   if(view==='signin')return <><SignIn light={light} toggle={toggle} back={()=>navigate('landing')} demo={()=>navigate('simulator')}/><SiteMotion view={view}/></>
-  return <><div hidden={reading||desk}><LandingPage bots={BOTS} light={light} onToggleTheme={toggle} onStart={()=>navigate('simulator')} active={!reading&&!desk} onNavigate={navigate}/></div>
+  return <><div hidden={reading||desk}><LandingPage bots={BOTS} light={light} onToggleTheme={toggle} onStart={()=>navigate('simulator')} onNavigate={navigate} active={!reading&&!desk}/></div>
   {reading&&<HowItWorksPage questions={view==='questions'} onBack={()=>navigate('landing')} onNavigate={navigate}/>}
   {desk&&<Suspense fallback={<div className="desk-wait"><BotRace label="Opening the page"/></div>}><Desk view={view} onBack={()=>navigate('landing')} onNavigate={navigate}/></Suspense>}
-  {(reading||desk)&&<SiteMotion view={view}/>}</>
+  {view!=='landing'&&<SiteMotion view={view}/>}</>
 }

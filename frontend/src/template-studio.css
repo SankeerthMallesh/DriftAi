@@ -288,7 +288,7 @@
 }
 @media(max-width:375px){
   #root .drift-home .home-nav .team-link svg{display:none}
-  #root .prompt-tools button{padding-inline:5px;gap:4px;font-size:12px}
+  #root .prompt-tools button{padding-inline:5px;gap:4px;font-size:13px}
   #root .prompt-tools button>svg{width:15px}
   #root .drift-home .free-launch .welcome h1{font-size:clamp(28px,9vw,34px)}
 }

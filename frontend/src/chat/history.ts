@@ -38,7 +38,7 @@ export const MAX_ABOUT = 1500
 
 export const MAX_CHATS = 100
 const MAX_ITEMS = 400
-const OFF_KEY = 'drift-chat-keep:v1'
+const offKey = (scope: string) => `drift-chat-keep:v1:${scope}`
 
 export const titleOf = (items: Item[]) => {
   const first = items.find(i => i.from === 'you')
@@ -71,8 +71,8 @@ export function when(at: number, now = Date.now()): string {
   return d.toLocaleDateString('en-US', { month: 'long', ...(d.getFullYear() === new Date(now).getFullYear() ? {} : { year: 'numeric' }) })
 }
 
-export const keeping = () => { try { return localStorage.getItem(OFF_KEY) !== 'no' } catch { return true } }
-export const setKeeping = (on: boolean) => { try { if (on) localStorage.removeItem(OFF_KEY); else localStorage.setItem(OFF_KEY, 'no') } catch { /* stays as it was */ } }
+export const keeping = (scope: string) => { try { return localStorage.getItem(offKey(scope)) !== 'no' } catch { return true } }
+export const setKeeping = (scope: string, on: boolean) => { try { if (on) localStorage.removeItem(offKey(scope)); else localStorage.setItem(offKey(scope), 'no') } catch { /* stays as it was */ } }
 
 let opened: Promise<IDBDatabase> | null = null
 function db(): Promise<IDBDatabase> {
@@ -96,7 +96,10 @@ function db(): Promise<IDBDatabase> {
 }
 const listeners = new Set<() => void>()
 /** Other tabs hear about changes too, so their lists stay right. */
-const tabs = typeof window !== 'undefined' && 'BroadcastChannel' in window ? new BroadcastChannel('drift-chats') : null
+const tabs = (() => {
+  // Some browsers refuse this when site data is blocked. The page must still open.
+  try { return typeof window !== 'undefined' && 'BroadcastChannel' in window ? new BroadcastChannel('drift-chats') : null } catch { return null }
+})()
 const tell = () => { for (const f of listeners) f() }
 if (tabs) tabs.onmessage = tell
 const changed = () => { tell(); tabs?.postMessage(1) }

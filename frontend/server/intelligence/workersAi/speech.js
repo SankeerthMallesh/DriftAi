@@ -6,6 +6,7 @@
  * The same rules as answers apply: verified sign-in, consent, trial credits and the free daily cap.
  * The recording is passed to Cloudflare and dropped. Neither it nor its text is stored or logged.
  */
+import { base64 } from '../chat/media.js'
 import { json } from '../freeChat.js'
 import { nextUtcMidnight, VOICE } from './credits.js'
 import { off, person, readError, REFUSED, setup, signIn, WORKERS_AI_CONSENT, workersAiPolicy } from './handler.js'
@@ -16,9 +17,9 @@ const HEADER = 44
 export const MAX_WAV_BYTES = HEADER + RATE * 2 * SPEECH.maxSeconds
 const TIMEOUT_MS = 30_000
 
-/** Seconds of sound, or null when it isn't exactly the kind of WAV Drift's recorder makes. */
+/** Seconds of sound (a fifth of a second at least), or null when it isn't exactly the kind of WAV Drift's recorder makes. */
 export function wavSeconds(b) {
-  if (b.length <= HEADER || b.length > MAX_WAV_BYTES) return null
+  if (b.length < HEADER + RATE * 2 / 5 || b.length > MAX_WAV_BYTES) return null
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength)
   const tag = at => String.fromCharCode(b[at], b[at + 1], b[at + 2], b[at + 3])
   const ok = tag(0) === 'RIFF' && tag(8) === 'WAVE' && tag(12) === 'fmt ' && tag(36) === 'data'
@@ -52,12 +53,6 @@ async function readBytes(request, max) {
   return all
 }
 
-function base64(b) {
-  let s = ''
-  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000))
-  return btoa(s)
-}
-
 export async function transcribe(request, env, deps = {}) {
   if (!workersAiPolicy(env, deps.now?.()).ready) return off()
   const h = name => request.headers.get(name) || ''
@@ -80,6 +75,8 @@ export async function transcribe(request, env, deps = {}) {
 async function run(audio, seconds, userId, requestId, env, d) {
   const price = speechCredits(seconds)
   const neurons = speechNeurons(seconds)
+  // Before anything is set aside: if the server stops here, no credits are left hanging.
+  const sound = base64(audio)
   const held = await d.ledger.reserve({ userId, requestId, task: VOICE, model: 'whisper', credits: price, neurons })
   if (!held.ok) {
     const [status, message] = REFUSED[held.reason]
@@ -90,7 +87,7 @@ async function run(audio, seconds, userId, requestId, env, d) {
   let timer
   try {
     const limit = new Promise((_, no) => { timer = setTimeout(() => no(Object.assign(new Error('timeout'), { driftTimeout: true })), d.timeoutMs.voice ?? TIMEOUT_MS) })
-    const raw = await Promise.race([env.AI.run(SPEECH.id, { audio: base64(audio), task: 'transcribe', vad_filter: true, condition_on_previous_text: false }), limit])
+    const raw = await Promise.race([env.AI.run(SPEECH.id, { audio: sound, task: 'transcribe', vad_filter: true, condition_on_previous_text: false }), limit])
     if (typeof raw?.text === 'string') text = raw.text.trim().slice(0, 4000)
     else problem = { kind: 'unknown', ran: true }
   } catch (e) {

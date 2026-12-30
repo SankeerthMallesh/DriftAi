@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { branchLogos } from '../src/landing/logos.ts'
 
-const FIRST = ['Instagram','Google','Figma','YouTube','Shopify','TikTok','Notion','Stripe','Slack','WhatsApp','GitHub','Spotify','LinkedIn','X','Discord','Gmail','ChatGPT','Pinterest','Facebook','Amazon','Etsy','Mastercard','Snapchat','Reddit','Dropbox','Google Drive','Airbnb','Canva','HubSpot','Mailchimp','Telegram','Cloudflare','PayPal','Apple','Google Maps','Airtable','Netflix','Asana','Square','Twitch','Messenger','DoorDash','Trello','Microsoft']
+const FIRST = ['Instagram','Google','Figma','YouTube','Shopify','TikTok','Notion','Stripe','Slack','WhatsApp','GitHub','Spotify','LinkedIn','X','Amazon','Gmail','ChatGPT','Pinterest','Facebook','Discord','Etsy','Mastercard','Snapchat','Reddit','Dropbox','Google Drive','Airbnb','Canva','HubSpot','Mailchimp','Telegram','Cloudflare','PayPal','Apple','Google Maps','Airtable','Netflix','Asana','Square','Twitch','Messenger','DoorDash','Trello','Microsoft']
 const COLORS = {
   Slack: ['#E01E5A', '#36C5F0', '#2EB67D', '#ECB22E'], Mastercard: ['#eb001b', '#f79e1b', '#ff5f00'], Snapchat: ['#fff', '#000'],
   Spotify: ['#1ed760'], LinkedIn: ['#0A66C2'], Messenger: ['#0866ff'], Canva: ['#00c4cc', '#7d2ae7'],

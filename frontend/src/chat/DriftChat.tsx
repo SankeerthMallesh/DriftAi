@@ -1,7 +1,7 @@
 import { ArrowUp, AudioLines, Brain, Camera, ChartSpline, Check, ClipboardPaste, Copy, FileText, Image as ImageIcon, Mic, Paperclip, Pause, Pencil, Play, Plus, Puzzle, RotateCcw, Square, Volume2, X } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useAuth } from '../auth.tsx'
-import BotAvatar from '../BotAvatar.tsx'
+import BotAvatar, { useTeamLooks } from '../BotAvatar.tsx'
 import type { Bot, BotId } from '../types.ts'
 import { askBusinessChat, creditText, transcribeSpeech, type AiStatus, type ChatLine, type ChatResult, type Credits } from '../intelligence/workersAi.ts'
 import { readMe } from './about.ts'
@@ -13,7 +13,7 @@ import type { Opened } from './files/read.ts'
 import CallScreen from './CallScreen.tsx'
 import CameraDialog from './CameraDialog.tsx'
 import { keeping, readChat, readFiles, saveChat, type Item, type Project } from './history.ts'
-import { isDeleted, isOpen, linesOf, runningOf, setDraft as keepDraft, setLastOpen, setLines, setRunning, takeDraft, watchOpen } from './open.ts'
+import { isDeleted, isOpen, linesOf, runningOf, setDraft as keepDraft, setLastOpen, setLines, setRunning, takeDraft, takeStray, setStray, watchOpen } from './open.ts'
 import PluginDialog from './PluginDialog.tsx'
 import { canRecord, micProblem, record, type Recording } from './recorder.ts'
 import { Speaker } from './speaker.ts'
@@ -21,7 +21,7 @@ import './chat.css'
 
 const LIMIT = 4000
 const DEEP = 'qwen3.8-27b'
-const CONSENT_KEY = 'drift-chat-consent:v2'
+const consentKey = (scope: string) => `drift-chat-consent:v2:${scope}`
 
 /** Messages sent while saving was off. They stay unsaved if it is turned back on. */
 const unsaved = new Set<string>()
@@ -29,7 +29,8 @@ const balances = new Map<string, Credits>()
 const newId = () => crypto.randomUUID()
 const plural = (n: number) => `${n} credit${n === 1 ? '' : 's'}`
 
-function readConsent() { try { return sessionStorage.getItem(CONSENT_KEY) === 'yes' } catch { return false } }
+/** Asked once for each account in a tab. One person's yes is not the next person's. */
+function readConsent(scope: string) { try { return sessionStorage.getItem(consentKey(scope)) === 'yes' } catch { return false } }
 
 export interface DriftChatProps {
   status: AiStatus
@@ -46,6 +47,10 @@ export interface DriftChatProps {
   /** Words to start the box with, for example a question asked on the dashboard. */
   draft?: string
   onDraftUsed?: () => void
+  /** The newest credit count, so the rest of the workspace knows when the AI can't answer. */
+  onCredits?: (credits: Credits) => void
+  /** Hands the unsent words to the team that answers on this device, for free. */
+  onTeam?: (words: string) => void
   /** A chat brought back by a refresh says who it was with. */
   onTarget: (target: BotId | 'auto') => void
   /** Asked for from the side panel. */
@@ -53,8 +58,11 @@ export interface DriftChatProps {
   onPluginsShown: () => void
 }
 
-export default function DriftChat({ status, bots, target, scope, id, project, numbers, ready, draft = '', onDraftUsed, onTarget, showPlugins, onPluginsShown }: DriftChatProps) {
+const REFUSALS = ['credits_used_up', 'credits_expired', 'shared_limit', 'personal_daily_limit', 'model_unavailable']
+
+export default function DriftChat({ status, bots, target, scope, id, project, numbers, ready, draft = '', onDraftUsed, onCredits, onTeam, onTarget, showPlugins, onPluginsShown }: DriftChatProps) {
   const name = useAuth().user?.name.trim().split(/\s+/)[0].slice(0, 24)
+  const { nameOf } = useTeamLooks()
   const [items, setItems] = useState<Item[]>(() => linesOf(id))
   /** True while a refresh is bringing the last chat back. */
   const [loading, setLoading] = useState(() => !isOpen(id))
@@ -65,11 +73,13 @@ export default function DriftChat({ status, bots, target, scope, id, project, nu
   const [opening, setOpening] = useState('')
   const turn = useRef(0)
   const [deep, setDeep] = useState(false)
-  const [share, setShare] = useState(sharing)
+  const [share, setShare] = useState(() => sharing(scope))
   const [editing, setEditing] = useState(false)
   const [busy, setBusy] = useState(() => !!runningOf(id))
   const [notice, setNotice] = useState('')
-  const [agreed, setAgreed] = useState(readConsent)
+  /** The last answer was refused for a reason the free team on this device doesn't have. */
+  const [refused, setRefused] = useState(false)
+  const [agreed, setAgreed] = useState(() => readConsent(scope))
   const [balance, setBalance] = useState<Credits | null>(() => balances.get(scope) ?? status.credits)
   const [menu, setMenu] = useState(false)
   const [open, setOpen] = useState<'camera' | 'plugins' | 'call' | null>(null)
@@ -93,7 +103,7 @@ export default function DriftChat({ status, bots, target, scope, id, project, nu
     const update = () => {
       setItems(linesOf(id))
       setBusy(!!runningOf(id))
-      const back = takeDraft(id)
+      const back = takeDraft(id) ?? (!typed.current && isOpen(id) && !linesOf(id).length ? takeStray(scope) : undefined)
       if (back) { setText(t => t || back.text); if (back.notice) setNotice(back.notice) }
     }
     update()
@@ -105,7 +115,7 @@ export default function DriftChat({ status, bots, target, scope, id, project, nu
       recording.current?.cancel()
       voice.stop()
     }
-  }, [id, voice])
+  }, [id, scope, voice])
   useEffect(() => {
     if (isOpen(id)) return
     let gone = false
@@ -116,7 +126,8 @@ export default function DriftChat({ status, bots, target, scope, id, project, nu
   useEffect(() => { if (showPlugins) { setOpen('plugins'); onPluginsShown() } }, [showPlugins, onPluginsShown])
   useEffect(() => {
     if (!draft) return
-    setText(draft)
+    // Added below anything already typed here, never over it.
+    setText(t => !t.trim() || t === draft ? draft : t.endsWith(`\n${draft}`) ? t : `${t.trimEnd()}\n${draft}`)
     onDraftUsed?.()
   }, [draft, onDraftUsed])
   useLayoutEffect(() => {
@@ -153,6 +164,7 @@ export default function DriftChat({ status, bots, target, scope, id, project, nu
     if (typeof c?.remaining !== 'number' || typeof c.grant !== 'number') return
     const now: Credits = { grant: c.grant, remaining: c.remaining, used: c.used ?? c.grant - c.remaining, expired: c.expired ?? false, expiresAt: c.expiresAt ?? null, resetsAt: c.resetsAt ?? null }
     balances.set(scope, now)
+    onCredits?.(now)
     if (alive.current) setBalance(now)
   }
 
@@ -178,18 +190,19 @@ export default function DriftChat({ status, bots, target, scope, id, project, nu
     const r: ChatResult = !files ? { ok: false, error: 'files', message: 'This project’s files couldn’t be opened, so nothing was sent. Try again, or refresh the page.' }
       : signal.aborted ? { ok: false, error: 'canceled', message: 'Stopped. Nothing was sent.' } : await askBusinessChat(history, { approved: true, maxCredits: how.most, advisor: target, photo: how.photo, spoken: how.spoken, ...(how.deep ? { model: DEEP, difficulty: 'hard' as const } : how.spoken ? { difficulty: 'easy' as const } : {}) }, signal)
     seen(r.credits)
+    if (alive.current) setRefused(!r.ok && REFUSALS.includes(r.error))
     if (r.ok) {
       const reply = newId()
       setLines(id, [...linesOf(id), { id: reply, from: 'drift', text: r.text, who: r.advisor, role: r.advisorRole, avatar: r.avatar, model: r.modelLabel, cut: r.finishReason === 'length', ...(newest.used.length ? { used: newest.used } : {}), ...(newest.sent[1] ? { numbers: true } : {}) }])
-      if (!keeping()) { unsaved.add(item.id); unsaved.add(reply) }
+      if (!keeping(scope)) { unsaved.add(item.id); unsaved.add(reply) }
       else if (!isDeleted(id)) {
         if (alive.current) setLastOpen(scope, id)
         saveChat({ id, scope, target, project: project?.id, items: linesOf(id).filter(i => !unsaved.has(i.id)), at: Date.now() }).catch(() => { if (alive.current) setNotice('This chat couldn’t be saved on this device, so it will be gone after a refresh. Your browser may be out of space or in a private window.') })
       }
       // No answer: take the question back out, so it isn't sent again as part of the next one.
     } else setLines(id, linesOf(id).filter(i => i.id !== item.id))
-    // Deep think sets aside much more of the day's allowance, so ordinary answers may still work.
-    if (!r.ok && how.deep && r.error === 'personal_daily_limit') return { ...r, message: 'Deep think needs more of today’s free allowance than you have left. Switch it off to keep chatting, or try it again tomorrow.' }
+    // Think longer sets aside much more of the day's allowance, so ordinary answers may still work.
+    if (!r.ok && how.deep && r.error === 'personal_daily_limit') return { ...r, message: 'Think longer needs more of today’s free allowance than you have left. Switch it off to keep chatting, or try it again tomorrow.' }
     return r
   }, [id, project, numbers, share, scope, target])
 
@@ -246,7 +259,7 @@ export default function DriftChat({ status, bots, target, scope, id, project, nu
     const putBack = (why: string) => {
       setRunning(id, null)
       // They moved on: it waits in that chat's box.
-      if (!alive.current) return keepDraft(id, before.text, why)
+      if (!alive.current) return linesOf(id).length || isDeleted(id) ? keepDraft(id, before.text, why) : setStray(scope, before.text, why)
       setNotice(why)
       setText(t => t || before.text); setPhoto(p => p ?? before.photo); setFile(f => f ?? before.file)
     }
@@ -347,7 +360,7 @@ export default function DriftChat({ status, bots, target, scope, id, project, nu
     else snap.current?.click()
   }
   const agree = () => {
-    try { sessionStorage.setItem(CONSENT_KEY, 'yes') } catch { /* asks again next time */ }
+    try { sessionStorage.setItem(consentKey(scope), 'yes') } catch { /* asks again next time */ }
     setAgreed(true)
     requestAnimationFrame(() => field.current?.focus())
   }
@@ -406,7 +419,7 @@ export default function DriftChat({ status, bots, target, scope, id, project, nu
       </div>
 
       <div className="dchat-foot">
-        {notice && <p className="dchat-notice" role="alert"><span>{notice}</span><button type="button" aria-label="Dismiss" onClick={() => setNotice('')}><X size={16} aria-hidden /></button></p>}
+        {notice && <p className="dchat-notice" role="alert"><span>{notice}{onTeam && (refused || (balance && left < 1)) && <> <button type="button" className="dchat-toteam" onClick={() => onTeam(text)}>Ask the team on this device, free</button></>}</span><button type="button" aria-label="Dismiss" onClick={() => setNotice('')}><X size={16} aria-hidden /></button></p>}
         {!agreed ? (
           <div className="dchat-agree">
             <h3>Before we chat</h3>
@@ -424,7 +437,7 @@ export default function DriftChat({ status, bots, target, scope, id, project, nu
               {opening && <span className="dchat-chip" role="status"><FileText size={15} aria-hidden /><span className="dchat-file">Opening {opening}…</span><button type="button" aria-label="Stop opening" onClick={() => { turn.current++; setOpening('') }}><X size={14} aria-hidden /></button></span>}
             </div>}
             {mic === 'off' ? (
-              <textarea ref={field} rows={1} value={text} maxLength={LIMIT} aria-label={bot ? `Message ${bot.name}` : 'Message Drift'} placeholder={bot ? `Message ${bot.name}` : 'Ask Drift anything'}
+              <textarea ref={field} rows={1} value={text} maxLength={LIMIT} aria-label={bot ? `Message ${nameOf(bot.bot_id)}` : 'Message Drift'} placeholder={bot ? `Message ${nameOf(bot.bot_id)}` : 'Ask Drift anything'}
                 onChange={e => setText(e.target.value)}
                 onPaste={e => { const f = e.clipboardData.files[0]; if (f && !e.clipboardData.getData('text/plain')) { e.preventDefault(); void takeFile(f) } }}
                 onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && !matchMedia('(pointer: coarse)').matches) { e.preventDefault(); void send() } }} />
@@ -440,7 +453,7 @@ export default function DriftChat({ status, bots, target, scope, id, project, nu
               <div className="dchat-tools" data-open={menu}>
                 {tools.map(t => <button key={t.label} type="button" title={t.label} disabled={t.off || mic !== 'off'} onClick={t.run}>{t.icon}<span>{t.label}</span></button>)}
               </div>
-              {deepModel && <button type="button" className="dchat-deep" aria-pressed={deep && !photo} disabled={!!photo || mic !== 'off'} title={photo ? 'Deep think can’t be used with a photo yet' : `Stronger thinking for big decisions, ${plural(deepModel.credits.advisor.hard)} each`} onClick={() => setDeep(d => !d)}><Brain size={17} aria-hidden /><span>Deep think</span></button>}
+              {deepModel && <button type="button" className="dchat-deep" aria-pressed={deep && !photo} disabled={!!photo || mic !== 'off'} title={photo ? 'Think longer can’t be used with a photo yet' : `Stronger thinking for big decisions, ${plural(deepModel.credits.advisor.hard)} each`} onClick={() => setDeep(d => !d)}><Brain size={17} aria-hidden /><span>Think longer</span></button>}
               <span className="dchat-gap" />
               <button type="button" aria-label={mic === 'on' ? 'Finish recording' : 'Speak instead of typing'} title={mic === 'on' ? 'Finish' : 'Microphone'} data-on={mic === 'on'} disabled={(voiceOff && mic === 'off') || mic === 'starting' || mic === 'reading'} onClick={() => void toggleMic()}>{mic === 'on' ? <Check size={20} aria-hidden /> : <Mic size={20} aria-hidden />}</button>
               <button type="button" aria-label="Start a voice call" title="Call" disabled={voiceOff || mic !== 'off' || spokenPrice === null} onClick={() => { voice.stop(); setMenu(false); setNotice(''); if (canRecord() && voice.available) setOpen('call'); else setNotice('This browser can’t do voice calls. You can still type.') }}><AudioLines size={20} aria-hidden /></button>
@@ -450,7 +463,7 @@ export default function DriftChat({ status, bots, target, scope, id, project, nu
             </div>
           </div>
         )}
-        {agreed && <p className="dchat-small dchat-cost">{most === null ? 'No AI model is available right now.' : <>Up to {plural(most)} a message{balance ? ` · ${left} left` : ''}{soundPrice > 0 && ` · ${plural(soundPrice)} more to listen to ${photo ? 'the video' : 'the recording'}`} · AI can be wrong, so check important numbers</>}{numbers && <> · <button type="button" aria-pressed={share} onClick={() => { setSharing(!share); setShare(!share) }}>My numbers: {share ? 'on' : 'off'}</button></>}</p>}
+        {agreed && <p className="dchat-small dchat-cost">{most === null ? 'No AI model is available right now.' : <>Up to {plural(most)} a message{balance ? ` · ${left} left` : ''}{soundPrice > 0 && ` · ${plural(soundPrice)} more to listen to ${photo ? 'the video' : 'the recording'}`} · AI can be wrong, so check important numbers</>}{numbers && <> · <button type="button" aria-pressed={share} onClick={() => { setSharing(scope, !share); setShare(!share) }}>My numbers: {share ? 'on' : 'off'}</button></>}</p>}
       </div>
 
       <input ref={photoPick} type="file" accept="image/*" hidden onChange={e => { void takeFile(e.target.files?.[0]); e.target.value = '' }} />

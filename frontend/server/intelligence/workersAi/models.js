@@ -36,10 +36,10 @@ export const MODELS = Object.freeze({
     note: 'Quick, friendly everyday chat. Can look at photos.',
   }),
   'qwen3.8-27b': Object.freeze({
-    id: '@cf/qwen/qwen3.8-27b', label: 'Deep think', inPerM: 40909, outPerM: 290909, context: 262144, jsonMode: false, reasoning: true, vision: true, chatOnly: true,
+    id: '@cf/qwen/qwen3.8-27b', label: 'Think longer', inPerM: 40909, outPerM: 290909, context: 262144, jsonMode: false, reasoning: true, vision: true, chatOnly: true,
     // Its default effort is the highest one, which can spend the whole limit on thinking.
     settings: Object.freeze({ reasoning_effort: 'low' }),
-    note: 'Thinks longer, for big decisions. Uses many more credits.',
+    note: 'Takes its time, for big decisions. Uses many more credits.',
   }),
 })
 
@@ -48,7 +48,8 @@ export const canDo = (alias, task) => task === 'advisor' || !MODELS[alias].chatO
 
 /** Speech to text. Cloudflare bills it by the minute of sound, on the same free allowance. */
 export const SPEECH = Object.freeze({ id: '@cf/openai/whisper-large-v3-turbo', label: 'Voice', neuronsPerMinute: 46.63, maxSeconds: 60 })
-export const speechNeurons = seconds => Math.max(1, Math.ceil((seconds / 60) * SPEECH.neuronsPerMinute))
+/** Every started minute counts as a whole one, as in the homepage chat, so the count never runs below Cloudflare's. */
+export const speechNeurons = seconds => Math.ceil(Math.max(1, Math.ceil(seconds / 60)) * SPEECH.neuronsPerMinute)
 /** One credit per 30 seconds of recording, started. */
 export const speechCredits = seconds => Math.max(1, Math.ceil(seconds / 30))
 

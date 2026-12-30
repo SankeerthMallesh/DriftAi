@@ -2,6 +2,9 @@
 export const PHOTO_LIMITS = Object.freeze({ maxPhotos: 1, maxBytes: 307_200, maxSide: 1280, minSide: 64 })
 export const WAV_RATE = 16_000
 
+/** Marks with no length after them. A browser never writes one before the size, and one could hide the real size. */
+const LONE = mark => mark <= 0x01 || mark === 0xff || (mark >= 0xd0 && mark <= 0xd9)
+
 /** '' when the photo is a plain JPEG of the stated size with no hidden details, else the reason. */
 export function photoProblem(p) {
   if (!p || typeof p !== 'object' || Array.isArray(p) || !Object.keys(p).every(k => ['type', 'width', 'height', 'data'].includes(k))) return 'shape'
@@ -19,10 +22,25 @@ export function photoProblem(p) {
       const h = word(i + 5), w = word(i + 7)
       return w === p.width && h === p.height && Math.max(w, h) <= PHOTO_LIMITS.maxSide && Math.min(w, h) >= PHOTO_LIMITS.minSide ? '' : 'size'
     }
-    if (mark === 0xda || size < 2) return 'data'
+    if (mark === 0xda || size < 2 || LONE(mark)) return 'data'
     i += 2 + size
   }
   return 'data'
+}
+
+/** Width and height written in a JPEG, or null when it has none. */
+export function jpegSides(data) {
+  let b
+  try { b = atob(data) } catch { return null }
+  const at = i => b.charCodeAt(i), word = i => at(i) * 256 + at(i + 1)
+  for (let i = 2; i + 9 < b.length;) {
+    if (at(i) !== 0xff) return null
+    const mark = at(i + 1), size = word(i + 2)
+    if (mark >= 0xc0 && mark <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(mark)) return { width: word(i + 7), height: word(i + 5) }
+    if (mark === 0xda || size < 2 || LONE(mark)) return null
+    i += 2 + size
+  }
+  return null
 }
 
 /** Seconds of sound in a clip recorded by Drift's page, or 0 when it is anything else. */

@@ -226,6 +226,8 @@ type StudioProps={
   onBusiness:(id:ChatTarget)=>void
   onSignIn?:()=>void
   resumeBuilder:{current:(()=>void)|null}
+  /** Words from an example on the page, for the message box. */
+  idea?:{text:string}|null
 }
 
 export default function TemplateStudio(props:StudioProps){
@@ -237,7 +239,7 @@ export default function TemplateStudio(props:StudioProps){
   return <Studio key={subject?'user:'+subject:'guest'} {...props} subject={subject} locked={locked}/>
 }
 
-function Studio({onVisibility,paused=false,subject,locked,bots,onBusiness,onSignIn,resumeBuilder}:StudioProps & {subject:string|null,locked:boolean}){
+function Studio({onVisibility,paused=false,subject,locked,bots,onBusiness,onSignIn,resumeBuilder,idea}:StudioProps & {subject:string|null,locked:boolean}){
   const {project,state}=useBrowserProject(subject,locked)
   const resume=useRef<HTMLButtonElement>(null)
   const dialog=useRef<HTMLDialogElement>(null)
@@ -634,7 +636,7 @@ function Studio({onVisibility,paused=false,subject,locked,bots,onBusiness,onSign
     }
     if(ready)return void sendAi(request,false)
     if(!current)return say('Set up the model or build your page by hand.')
-    say('Local editing supports “Headline: your text”, “Make it blue”, “Make it light”, “Make it violet” and “Make it dark”. Use Edit text for any section or Design for its look.')
+    say('Local editing supports “Headline: your text”, “Make it blue”, “Make it light”, “Make it pink”, “Make it violet” and “Make it dark”. Use Edit text for any section or Design for its look.')
   }
   function switchView(next:View){
     if(next!=='chat')setAiPanel(false)
@@ -651,7 +653,7 @@ function Studio({onVisibility,paused=false,subject,locked,bots,onBusiness,onSign
       attempted?'AI is unavailable. Your original brief is still here.':'No AI model is ready. Your brief is in this tab and hasn’t been sent.'
   return <section id="example" className="tpl-picker" tabIndex={-1} aria-label="Website studio">
     {handoffError&&<p role="alert">{handoffError}</p>}
-    <WebsitePrompt busy={busy} paused={paused} send={begin} stop={stopAll}/>
+    <WebsitePrompt busy={busy} paused={paused} send={begin} stop={stopAll} idea={idea}/>
     <div className="studio-caption">
       <p className="talk-note" id="site-disclosure">{modelLine||(aiOn?(aiCloud?'Cloud model active · Sends your brief off device':'On-device model ready'):'Manual editor')} · No publishing</p>
       {!!lines.length&&<button ref={resume} className="talk-return" onClick={open}>Resume website chat</button>}

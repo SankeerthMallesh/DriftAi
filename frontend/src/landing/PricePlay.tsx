@@ -41,9 +41,11 @@ export default function PricePlay({ title, children }: { title: string; children
       <div className="play-say">
         <h2>{title}</h2>
         <div className="play-tip" aria-live="polite">
-          {less ? <><p>Add one cent and {people(next.workers)} can cover the day. That is {money(next.net_daily_profit - now.net_daily_profit)} more.</p><button type="button" className="btn" data-pull onClick={e => press(cents + 1, e.detail)}>Add one cent</button></>
-            : cents === 498 ? <p>Someone goes home. Three people can now serve everyone, so you pay for one shift less. Drag to find the next drop.</p>
-              : <><p>Each sharp jump is a shift you no longer need to pay for.</p><button type="button" className="btn" data-pull onClick={e => press(497, e.detail)}>Back to $4.97</button></>}
+          {/* One button all along, so the keyboard never loses its place. */}
+          <p>{less ? `Add one cent and ${people(next.workers)} can cover the day. That is ${money(next.net_daily_profit - now.net_daily_profit)} more.`
+            : cents === 498 ? 'Someone goes home. Three people can now serve everyone, so you pay for one shift less. Drag to find the next drop.'
+              : 'Each sharp jump is a shift you no longer need to pay for.'}</p>
+          <button type="button" className="btn" data-pull onClick={e => press(less ? cents + 1 : 497, e.detail)}>{less ? 'Add one cent' : 'Back to $4.97'}</button>
         </div>
       </div>
       <div className="play-now">

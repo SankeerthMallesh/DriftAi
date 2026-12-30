@@ -6,10 +6,10 @@ import {useAuth} from './auth'
 import {useReducedMotion} from './HomeMotion'
 import './sign-in.css'
 
-import {Network} from './Sky'
+import {Network} from './landing/Branches'
 import SettingsMenu from './SettingsMenu'
-function Constellation({paused,reduce}:{paused:boolean;reduce:boolean}){
-  return <div className="sky-map"><Network access light={false} paused={paused} reduced={reduce}/></div>
+function Constellation({light,paused,reduce}:{light:boolean;paused:boolean;reduce:boolean}){
+  return <div className="sky-map"><Network access light={light} paused={paused} reduced={reduce}/></div>
 }
 
 export default function SignIn({back,demo,toggle,light}:{back:()=>void;demo:()=>void;toggle:()=>void;light:boolean}){
@@ -32,7 +32,7 @@ export default function SignIn({back,demo,toggle,light}:{back:()=>void;demo:()=>
     return ()=>resize.disconnect()
   },[googleReady,light,renderGoogleButton])
   return <main className="signin">
-    <Constellation paused={!moving} reduce={reduce}/>
+    <Constellation light={light} paused={!moving} reduce={reduce}/>
     <section className="access">
       <header><button onClick={back} aria-label="Back to Drift"><DriftLogo size={30} showWordmark={false}/>Drift</button>
         <SettingsMenu light={light} onToggleTheme={toggle} motion={reduce?undefined:{on:moving,set:setMoving}}/></header>

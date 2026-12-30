@@ -50,6 +50,7 @@ test('Auto plus four catalog entries require separate confirmation with disclose
   const view=render()
   const radios=view.controls.filter(c=>c.type==='radio')
   assert.deepEqual(radios.map(x=>x.value),['auto','gpt-oss-120b','qwen2.5-coder-32b','gpt-oss-20b','llama-3.3-70b'])
+  assert.ok(Object.values(MODELS).some(m=>m.chatOnly),'the chat-only models are in the list being checked')
   assert.deepEqual([...radios.map(x=>x.value)].sort(),['auto',...Object.keys(MODELS).filter(id=>canDo(id,'site'))].sort(),'nothing the server offers for websites is left out')
   assert.deepEqual([...view.html.matchAll(/<strong>([^<]+)<\/strong> <em>/g)].map(x=>x[1]),['Auto','Spark','Flow','Deep','Alternative'])
   assert.equal(radios.length,5)

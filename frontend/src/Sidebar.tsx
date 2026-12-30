@@ -28,9 +28,6 @@ export interface ChatPanel {
   /** Null means all of them. */
   onDeleted: (id: string | null) => void
   onPlugins: () => void
-  /** The conversations answered on this device by rules, from before or beside the AI chat. */
-  onTeam: () => void
-  teamOpen: boolean
 }
 interface Props {
   notes: Note[]
@@ -44,13 +41,15 @@ interface Props {
   onHide: () => void
   calendarCount: number
   isDashboard: boolean
-  /** Stands in for the chat list when there is no AI chat. */
+  /** Who to talk to in the team chat that answers on this device, while that chat is open. */
   team: ReactNode
   chat: ChatPanel | null
   onChat: () => void
+  /** Opens the team chat that answers on this device. */
+  onTeam: () => void
 }
 
-export default function Sidebar({ notes, openId, onOpen, onNew, onNavigate, light, onTheme, shown, onHide, calendarCount, team, isDashboard, chat, onChat }: Props) {
+export default function Sidebar({ notes, openId, onOpen, onNew, onNavigate, light, onTheme, shown, onHide, calendarCount, team, isDashboard, chat, onChat, onTeam }: Props) {
   const { user, signOut } = useAuth()
   const [query, setQuery] = useState('')
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
@@ -58,7 +57,8 @@ export default function Sidebar({ notes, openId, onOpen, onNew, onNavigate, ligh
   const [naming, setNaming] = useState<{ id: string; title: string } | null>(null)
   const [moving, setMoving] = useState(false)
   const [about, setAbout] = useState(false)
-  const [keep, setKeep] = useState(keeping)
+  const [, redraw] = useState(0)
+  const keep = !chat || keeping(chat.scope)
   const [problem, setProblem] = useState('')
   const q = query.trim()
   const foundNotes = notes.filter(n => !q || `${n.title}\n${n.body}`.toLowerCase().includes(q.toLowerCase())).sort((a, b) => b.created - a.created)
@@ -122,7 +122,7 @@ export default function Sidebar({ notes, openId, onOpen, onNew, onNavigate, ligh
             <button type="button" className="dside-item" onClick={() => onNavigate('connections')}><Plug size={18} aria-hidden /><span>Connections</span></button>
             {INTELLIGENCE_ENABLED && <button type="button" className="dside-item" onClick={() => onNavigate('intelligence')}><Sparkles size={18} aria-hidden /><span>Drift Intelligence</span></button>}
             {chat && <button type="button" className="dside-item" onClick={chat.onPlugins}><Puzzle size={18} aria-hidden /><span>Plugins</span></button>}
-            {chat && <button type="button" className="dside-item" aria-current={chat.teamOpen ? 'page' : undefined} onClick={chat.onTeam}><Users size={18} aria-hidden /><span>Team chat on this device</span></button>}
+            {chat && <button type="button" className="dside-item" aria-current={team ? 'page' : undefined} onClick={onTeam}><Users size={18} aria-hidden /><span>Team chat on this device</span></button>}
           </div>}
 
           {chat && !q && <section aria-label="Projects">
@@ -160,24 +160,25 @@ export default function Sidebar({ notes, openId, onOpen, onNew, onNavigate, ligh
             </>}
           </section>}
 
-          {chat?.teamOpen && team}
-          {chat ? <section aria-label="Your chats">
+          {team}
+          {chat && <section aria-label="Your chats">
             {!loose.length && chat.history.ready && <><h2>Chats</h2><p>{chat.history.blocked ? 'This browser didn’t let Drift open your saved chats. Private windows often block this.' : q ? 'No chats match that.' : keep ? 'Your chats will show up here after Drift answers.' : 'Saving is off, so new chats won’t show up here.'}</p></>}
             {loose.map((c, n) => { const label = q ? 'Chats' : when(c.at); return <Fragment key={c.id}>{(n === 0 || (!q && when(loose[n - 1].at) !== label)) && <h2>{label}</h2>}{chatRow(c)}</Fragment> })}
-          </section> : team}
+          </section>}
           {problem && <p role="alert">{problem}</p>}
+          {!q && <p className="dside-kept">{user?.provider === 'google' && user.verified ? 'Your plan and calendar save to your account. Notes and chat history are kept in this browser.' : 'Your workspace is stored in this browser.'}</p>}
         </div>
 
         <div className="dside-foot">
           {user ? <Menu label={`${user.name}: account and settings`} className="dside-me" button={<><UserAvatar user={user} size={38} /><span>{user.name.split(/\s+/)[0]}</span></>}>
             {close => <>
-              <p><strong>{user.name}</strong>{user.email || (user.provider === 'guest' ? 'Guest session' : 'Local preview')}<br />{user.provider === 'google' && user.verified ? 'Your plan and calendar save to your account. Notes and chat history are kept in this browser.' : 'Your workspace is stored in this browser.'}</p>
+              <p><strong>{user.name}</strong>{user.email || (user.provider === 'guest' ? 'Guest session' : 'Local preview')}</p>
               <button type="button" onClick={() => { onTheme(); close() }}><i>{light ? <Moon size={17} aria-hidden /> : <Sun size={17} aria-hidden />}</i><span>{light ? 'Dark mode' : 'Light mode'}</span></button>
               <button type="button" onClick={() => onNavigate('landing')}><i><Home size={17} aria-hidden /></i><span>Overview</span></button>
               <button type="button" onClick={() => onNavigate('how-it-works')}><i><HelpCircle size={17} aria-hidden /></i><span>How it works</span></button>
               {chat && <>
                 <button type="button" onClick={() => { close(); setAbout(true) }}><i><Brain size={17} aria-hidden /></i><span>What Drift remembers</span></button>
-                <button type="button" role="switch" aria-checked={keep} onClick={() => { setKeeping(!keep); setKeep(!keep) }}><i><Check size={17} aria-hidden style={{ opacity: keep ? 1 : 0 }} /></i><span>Save my chats<small>{keep ? 'Latest 100, in this browser only, even after you sign out' : 'New messages aren’t saved'}</small></span></button>
+                <button type="button" role="switch" aria-checked={keep} onClick={() => { setKeeping(chat.scope, !keep); redraw(n => n + 1) }}><i><Check size={17} aria-hidden style={{ opacity: keep ? 1 : 0 }} /></i><span>Save my chats<small>{keep ? 'Latest 100, in this browser only, even after you sign out' : 'New messages aren’t saved'}</small></span></button>
                 {chats.length > 0 && <button type="button" className="dmenu-bad" onClick={() => { close(); if (window.confirm('Delete all your past chats on this device? Projects are kept. This can’t be undone.')) void attempt(deleteAllChats(chat.scope), () => chat.onDeleted(null)) }}><i><Trash2 size={16} aria-hidden /></i><span>Delete all chats</span></button>}
               </>}
               <button type="button" onClick={() => { close(); void signOut() }}><i><LogOut size={16} aria-hidden /></i><span>Sign out</span></button>

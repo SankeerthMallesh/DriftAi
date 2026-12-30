@@ -17,7 +17,7 @@ const auto = { usual: 1, most: 1 }
 const STATUS = {
   ok: true, ready: true, signedIn: true, shortReply: 1, trial: null, credits: null, shared: { state: 'ok', resetsAt: '' }, voice: { maxSeconds: 60, secondsPerCredit: 60, credits: 1 }, photoCredits: each,
   advisors: [['team', TEAM_ASSISTANT] as const, ...Object.entries(ADVISORS)].map(([id, a]) => ({ id, role: a.role, covers: a.covers, avatar: id === 'team' ? TEAM_ASSISTANT.avatar : id })),
-  models: [{ id: 'qwen3.8-27b', label: 'Deep think', note: '', available: true, credits: { advisor: each, site: {} } }],
+  models: [{ id: 'qwen3.8-27b', label: 'Think longer', note: '', available: true, credits: { advisor: each, site: {} } }],
   autoCredits: { advisor: { easy: auto, medium: auto, hard: auto }, site: { easy: null, medium: null, hard: null } },
 }
 
@@ -56,6 +56,21 @@ async function answer(b: Body, signal?: AbortSignal | null) {
   }
 }
 
+// The guest's calendar stays in this browser, so the demo's calendar works like the real one.
+const DAYS = 'drift-demo-calendar'
+const entries = (): Record<string, unknown>[] => { try { return JSON.parse(localStorage.getItem(DAYS) ?? '[]') } catch { return [] } }
+const keep = (list: Record<string, unknown>[]) => { try { localStorage.setItem(DAYS, JSON.stringify(list)) } catch { /* lasts until a refresh */ } }
+function calendar(path: string, method: string, body: Record<string, unknown>): Response {
+  const list = entries(), id = decodeURIComponent(path.split('/')[3] ?? '')
+  if (method === 'GET') return json(200, list)
+  if (method === 'DELETE') { keep(list.filter(e => e.id !== id && e.client_id !== id)); return new Response(null, { status: 204 }) }
+  const old = list.find(e => method === 'PATCH' ? e.id === id : e.client_id === body.client_id)
+  if (method === 'PATCH' && !old) return json(404, { error: 'not_found' })
+  const made = method === 'PATCH' ? { ...old, ...body } : old ?? { ...body, id: 'ev-' + crypto.randomUUID().replaceAll('-', '') }
+  keep([...list.filter(e => e !== old), made])
+  return json(method === 'PATCH' ? 200 : 201, made)
+}
+
 const real = window.fetch.bind(window)
 window.fetch = async (input, init) => {
   const path = typeof input === 'string' ? input : input instanceof URL ? input.pathname : input.url
@@ -68,6 +83,7 @@ window.fetch = async (input, init) => {
   }
   // Nothing is kept between visits, so there is never a newer plan and saving one always works.
   if (path === '/api/plan') return json(200, method === 'GET' ? { version: 0, plan: null } : { version: 1 })
+  if (path.startsWith('/api/calendar')) return calendar(path, method, init?.body ? JSON.parse(String(init.body)) : {})
   if (path === '/api/intelligence/ai') return method === 'GET' ? json(200, STATUS) : answer(JSON.parse(String(init?.body)) as Body, init?.signal)
   // The demo's recorder already has the words. See recorder.ts.
   if (path === '/api/intelligence/dictate') return json(200, JSON.parse(await (init!.body as Blob).text()))

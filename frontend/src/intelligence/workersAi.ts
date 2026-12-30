@@ -57,6 +57,10 @@ export interface AiStatus {
   voice?: { maxSeconds: number; secondsPerCredit: number; credits: number } | null
 }
 
+/** Whether a business question can be answered right now: credits left, today's shared allowance open, a model available. */
+export const chatCanAnswer = (s: AiStatus) => !(s.credits && (s.credits.expired || s.credits.remaining < 1))
+  && s.shared?.state !== 'used_up' && !(s.autoCredits && !Object.values(s.autoCredits.advisor).some(Boolean))
+
 export const AI_STATUS_OFF: AiStatus = { ready: false, advisors: [], models: [], autoCredits: null, shortReply: 1, trial: null, signedIn: false, signInCheckFailed: false, credits: null, shared: null }
 
 /** The one licence that asks for a visible credit. Shown wherever that model may answer. See MODEL-LICENCES.md. */

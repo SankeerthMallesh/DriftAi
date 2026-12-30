@@ -129,7 +129,7 @@ export function withFile(question: string, file: TextFile | null, max = MAX_MESS
 
 const size = (s: string) => new TextEncoder().encode(s).length
 
-/** The most one message carries, everything included. Deep think is dearer, so it has less room. */
+/** The most one message carries, everything included. Think longer is dearer, so it has less room. */
 export const MAX_MESSAGE = 15_000
 export const MAX_DEEP_MESSAGE = 8500
 

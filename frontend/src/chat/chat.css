@@ -56,6 +56,7 @@
 .dchat-notice{display:flex;align-items:center;gap:8px;margin-bottom:8px;border:1px solid var(--line);border-radius:14px;padding:5px 6px 5px 14px;font-size:13.5px;background:var(--raised);transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out)}
 @starting-style{.dchat-notice{opacity:0;transform:translateY(8px)}}
 .dchat-notice span{flex:1}.dchat-notice button{width:36px;height:36px}
+#root .dchat-notice .dchat-toteam{display:inline;width:auto;height:auto;min-height:32px;padding:4px 2px;font:inherit;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .dchat-agree{border:1px solid var(--rail);border-radius:22px;background:var(--panel);padding:18px}
 .dchat-agree h3{font-size:16px;font-weight:650}
 .dchat-agree p{font-size:14px;line-height:1.5;color:var(--soft);margin-top:6px}
@@ -85,7 +86,7 @@
 .dcall-ring:not([data-phase=listening])>i{transform:none!important;transition:transform 200ms var(--ease-out)}
 .dcall-ring[data-phase=speaking]{animation:dcall-talk .75s var(--ease-in-out) infinite alternate}
 .dcall-phase{font-size:19px;font-weight:600}
-.dcall-said{max-width:560px;min-height:3em;max-height:24vh;overflow-y:auto;font-size:16px;line-height:1.5;color:var(--soft)}
+.dcall-said{max-width:560px;min-height:3em;max-height:24svh;overflow-y:auto;font-size:16px;line-height:1.5;color:var(--soft)}
 .dcall-problem{max-width:460px;border-radius:14px;background:var(--raised);padding:10px 16px;font-size:14px}
 .dcall-buttons{display:flex;gap:26px;margin-top:auto;padding-top:10px}
 .dcall-buttons div{display:grid;justify-items:center;gap:6px;font-size:13px;color:var(--soft);min-width:62px}
