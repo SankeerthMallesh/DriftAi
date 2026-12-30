@@ -27,14 +27,14 @@ export default function Coins({ names, at, onPick }: { names: string[]; at: numb
     el.animate(frames, { duration: 380 + 45 * Math.abs(before - at) })
     el.firstElementChild!.animate([{ scale: '1.12 .84' }, { scale: '.93 1.09', offset: .22 }, { scale: '1 1', offset: .8 }, { scale: '1.13 .85', offset: .9 }, { scale: '1 1' }], { duration: 520 + 45 * Math.abs(before - at), easing: 'ease-out' })
   }, [at])
-  return <div className="coins" ref={box}>
-    <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+  return <div className="coins">
+    <div className="coins-art" ref={box}><svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
       {names.map((name, i) => <g key={name} className="coins-stack" data-on={i === at || undefined}>
         {COINS.slice(0, i + 1).map(([face, edge], k) => { const y = FLOOR - RISE * k, l = x(i) - RX, r = x(i) + RX
           return <g key={k}><path fill={edge} d={`M${l} ${y - THICK}V${y}A${RX} ${RY} 0 0 0 ${r} ${y}V${y - THICK}Z`} /><ellipse cx={x(i)} cy={y - THICK} rx={RX} ry={RY} fill={face} /><ellipse cx={x(i)} cy={y - THICK} rx={RX * .72} ry={RY * .72} fill="none" stroke={edge} strokeOpacity=".45" strokeWidth="1.6" /></g> })}
       </g>)}
     </svg>
-    <span className="coins-frog" ref={frog} aria-hidden="true" style={{ left: `${x(at) / W * 100}%`, top: `${top(at) / H * 100}%` }}><BotAvatar bot={FROG} size={64} /></span>
+    <span className="coins-frog" ref={frog} aria-hidden="true" style={{ left: `${x(at) / W * 100}%`, top: `${top(at) / H * 100}%` }}><BotAvatar bot={FROG} size={64} /></span></div>
     <div className="coins-names" role="group" aria-label="Jump to a plan">{names.map((name, i) => <button type="button" key={name} aria-current={i === at || undefined} onClick={() => onPick(i)}>{name}</button>)}</div>
   </div>
 }
