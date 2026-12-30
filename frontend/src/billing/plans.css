@@ -1,46 +1,44 @@
-/* The pricing page: a sky at the top, white cards on pale gray. It is light in both themes. */
-#root .desk-page[data-view=plans]{--bg:#f3f4f8;--panel:#fff;--raised:#eceef3;--line:#e2e5ed;--ink:#12182b;--soft:#4d5670;--faint:#5d667f;--cta:#12182b;--cta-ink:#fff;--bad:#a62714;--blue:#2f57d9;color-scheme:light;
- background:radial-gradient(38% 190px at 14% 250px,#ffffffb8,#fff0),radial-gradient(34% 170px at 88% 190px,#ffffffa6,#fff0),linear-gradient(#8db2f7,#bdd2fa 260px,#f3f4f8 620px) var(--bg)}
-#root .desk-page[data-view=plans]>header nav{background:#ffffff8c;box-shadow:none}#root .desk-page[data-view=plans]>header nav button{color:#27304a}#root .desk-page[data-view=plans]>header nav [aria-current]{background:var(--ink);color:#fff}
-#root .desk-page[data-view=plans] :is(.desk-home>svg:first-child,.desk-me small){color:#27304a}#root .desk-page[data-view=plans] .desk-me>i{background:#ffffffa6}
-#root .desk-page[data-view=plans] .desk-me>:first-child:not(img){background:#ffffffb8!important;color:var(--ink)!important}
-html:has(.desk-page[data-view=plans]){background:#f3f4f8!important;color-scheme:light}
-#root .plans-top{padding:clamp(28px,5vw,64px) 0 clamp(28px,4vw,48px);text-align:center}
-.plans-top>:is(svg,span){display:inline-grid;color:#fff;filter:drop-shadow(0 10px 18px #2f57d966)}
-#root .plans-top h1{margin-top:14px;font-size:clamp(44px,7vw,84px);line-height:1;letter-spacing:-.04em}#root .plans-top p{max-width:34ch;margin:16px auto 0;font-size:clamp(18px,1.6vw,21px);line-height:1.4;color:#27304a;text-wrap:balance}
-#root .plans .plans-note{width:fit-content;margin-inline:auto;padding:11px 20px;border-radius:16px;background:#ffffffb8;color:var(--ink);font-size:15px;text-align:center}
-#root .plans .plans-said{color:var(--ink);font-size:17px;text-align:center}.plans-said:empty{display:none}#root .plans .plans-said[data-bad]{color:var(--bad)}
-.plans>*+:not(:empty){margin-top:16px}
-.plans-mine{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;max-width:720px;margin-inline:auto;padding:14px 16px 14px 24px;border-radius:24px;background:var(--panel)}
-.tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 20px;max-width:1240px;margin:40px auto 0!important}
-.tier{position:relative;display:flex;flex-direction:column;padding:clamp(22px,2.2vw,32px);border-radius:28px;background:var(--panel);box-shadow:0 1px 2px #1a2a5a12,0 14px 34px -18px #1a2a5a33}
-.tier[data-best]{box-shadow:0 0 0 2px var(--blue),0 22px 46px -20px #2f57d973}
-#root .plans .tier .tier-best{position:absolute;top:0;left:50%;translate:-50% -50%;padding:7px 17px;border-radius:99px;background:var(--blue);color:#fff;font-size:14px;font-weight:600;line-height:1.2}
-#root .tier h2{font-size:28px;font-weight:640;line-height:1.1;letter-spacing:-.025em}#root .tier h2+p{margin-top:7px;font-size:16px;line-height:1.4;color:var(--soft)}
-#root .tier-price{margin:20px 0 20px;font-size:17px;color:var(--soft)}.tier-price b{font:650 clamp(48px,4.4vw,60px)/1 var(--display,Gabarito,sans-serif);letter-spacing:-.04em;color:var(--ink);font-variant-numeric:tabular-nums}
-#root .tier-go,#root .tier-yours{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;border-radius:27px;background:var(--raised);color:var(--ink);font-size:17px;font-weight:600;transition:transform .16s var(--out),background-color .16s ease}
-#root .tier[data-best] .tier-go{background:var(--ink);color:#fff}#root .tier-yours{background:none;box-shadow:inset 0 0 0 1.5px var(--line)}
-.tier-go:active:not(:disabled){transform:scale(.98)}
-.tier>div{margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}
-#root .tier h3{margin:0 0 6px;font-size:15px;font-weight:600;color:var(--soft)}#root .tier ul+h3{margin-top:18px}
-.tier ul{margin:0;padding:0;list-style:none;font-size:16px;line-height:1.35}.tier li{display:flex;gap:11px;padding:6px 0}.tier li svg{flex:none;margin-top:1px}.tier-later{color:var(--soft)}
-#root .plans .plans-small{max-width:62ch;margin:26px auto 0;font-size:15px;line-height:1.5;text-align:center;text-wrap:balance;color:var(--soft)}
-.plans-every{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;max-width:1240px;margin:clamp(80px,10vw,140px) auto 0!important}
-#root .plans :is(.plans-every,.plans-ask)>h2{grid-column:1/-1;margin-bottom:clamp(12px,2vw,28px);font-size:clamp(34px,4.4vw,56px);font-weight:640;line-height:1.02;letter-spacing:-.035em;text-align:center}
-.plans-every>div{padding:26px;border-radius:26px;background:var(--panel);box-shadow:0 1px 2px #1a2a5a12}.plans-every>.every-big{grid-column:span 2;padding:14px 14px 28px}
-#root .plans-every h3{margin-top:18px;font-size:20px;font-weight:620;line-height:1.2;letter-spacing:-.02em}#root .plans-every p{margin-top:7px;font-size:16px;line-height:1.45;color:var(--soft)}
-#root .every-big h3{margin:22px 14px 0;font-size:24px}#root .every-big p{margin-inline:14px}
-.every-big>div{position:relative;height:clamp(230px,25vw,330px);overflow:hidden;border-radius:18px}
-.every-site{background:linear-gradient(160deg,#16265e,#2f57d9 58%,#9dbcff)}.every-site img{position:absolute;top:12%;left:9%;width:118%;height:auto;max-width:none;border-radius:14px;box-shadow:0 26px 50px -14px #060c24b3}
-.every-team{display:grid;grid-template-columns:repeat(4,auto);place-content:center;gap:clamp(10px,1.6vw,26px);background:linear-gradient(20deg,#ffd9a8,#f3c6ee 52%,#c9b8ff)}.every-team>*{width:clamp(54px,7vw,104px)!important;height:auto!important;aspect-ratio:1}
-.plans-ask{max-width:820px;margin:clamp(80px,10vw,140px) auto 0!important}
-.plans-ask details{border-top:1px solid #d8dce7}.plans-ask details:last-child{border-bottom:1px solid #d8dce7}
-#root .plans-ask summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;font-size:19px;font-weight:600;list-style:none}.plans-ask summary::-webkit-details-marker{display:none}
-.plans-ask summary i{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;background:#e4e7ef;transition:rotate .22s var(--out)}.plans-ask [open] summary i{rotate:180deg}
-#root .plans-ask p{max-width:62ch;padding:0 50px 24px 0;font-size:17px;line-height:1.5;color:var(--soft)}
-.plans-legal{display:flex;justify-content:center;gap:8px;padding:clamp(40px,5vw,72px) 0 20px}#root .plans-legal a{display:grid;place-items:center;min-height:44px;padding:0 12px;color:var(--soft);font-size:15px}
-@media(hover:hover) and (pointer:fine){#root .tier-go:hover:not(:disabled){background:#dfe3ec}#root .tier[data-best] .tier-go:hover:not(:disabled){background:#283252}#root .plans-legal a:hover{color:var(--ink)}}
-@media(max-width:1000px){.tiers{grid-template-columns:repeat(2,minmax(0,1fr))}.plans-every{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:640px){.tiers,.plans-every{grid-template-columns:minmax(0,1fr)}.tiers{max-width:440px;gap:26px}.plans-every>.every-big{grid-column:auto}.every-big>div{height:clamp(190px,58vw,250px)}#root .desk-page>header nav button{padding:0 3px;font-size:clamp(12px,3.35vw,13.5px)}}
-@media(prefers-reduced-motion:reduce){#root .tier-go,.plans-ask summary i{transition:none}}
-@media(forced-colors:active){.tier,.tier-go{border:1px solid}}
+/* The pricing page. Two columns share two edges all the way down, and every colour comes from the theme. */
+.plans-in,.plans-row{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(32px,7vw,120px)}
+.plans-in{padding-top:clamp(28px,4.4vw,64px)}
+.plans-side{position:sticky;top:24px;align-self:start}
+#root .plans h1{max-width:11ch;font-size:clamp(44px,5.4vw,80px);font-weight:640;line-height:.98;letter-spacing:-.04em;outline:none;text-wrap:balance}
+#root .plans-side>p{max-width:36ch;margin-top:18px;font-size:18px}
+.coins{position:relative;max-width:560px;margin-top:clamp(20px,5svh,56px)}.coins svg{display:block;width:100%;overflow:visible}
+/* A stack fades as one thing, so the coins behind never show through the ones in front. */
+.coins-stack{opacity:.55;transition:opacity .24s ease}.coins-stack[data-on]{opacity:1}
+.coins-frog{position:absolute;width:15%;margin:-15.6% 0 0 -7.5%;pointer-events:none}.coins-frog>*{display:block;width:100%!important;height:auto!important;aspect-ratio:1;transform-origin:50% 94%}
+.coins-names{display:grid;grid-template-columns:repeat(6,1fr)}
+#root .coins-names button{position:relative;min-height:44px;font-size:clamp(12.5px,1.1vw,15px);font-weight:500;color:var(--soft);white-space:nowrap}#root .coins-names button:before{content:'';position:absolute;inset:auto 0 0;height:300%}#root .coins-names [aria-current]{color:var(--ink);font-weight:620}
+#root .plans .plans-note{margin-bottom:20px;padding:13px 18px;border-radius:16px;background:var(--warn);color:var(--warn-ink);font-size:15px}
+#root .plans .plans-said{margin-bottom:18px;color:var(--ink);font-size:17px}.plans-said:empty{display:none}#root .plans .plans-said[data-bad]{color:var(--bad)}
+.plans-mine{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;margin-bottom:20px;padding:14px 16px 14px 22px;border-radius:22px;background:var(--raised)}
+/* The highlight reaches past the words, so they stay on the same edge as everything else. */
+.plan{margin-inline:-28px;padding:28px;border-radius:30px;transition:background-color .24s ease}.plan[data-on]{background:var(--panel)}
+.plan-top{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+#root .plan h2{font-size:clamp(34px,3.4vw,48px);font-weight:640;line-height:1;letter-spacing:-.035em}
+#root .plan-price{flex:none;font-size:16px}.plan-price b{margin-right:4px;font:640 clamp(34px,3.4vw,48px)/1 var(--display,Gabarito,sans-serif);letter-spacing:-.035em;color:var(--ink);font-variant-numeric:tabular-nums}
+#root .plan .plan-line{margin-top:10px;font-size:18px}
+#root .plan h3{margin:20px 0 6px;font-size:15px;font-weight:600;color:var(--soft)}
+.plan ul{display:grid;grid-template-columns:1fr 1fr;gap:9px 24px;margin:0;padding:0;list-style:none;font-size:16px;line-height:1.35}#root .plan .plan-line+ul{margin-top:20px}
+.plan li{display:flex;gap:10px}.plan li svg{flex:none;margin-top:1px}.plan-later{color:var(--soft)}
+/* The button is a coin too: it has a side, and pressing pushes it down. */
+#root .plan-go,#root .plan-yours{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:50px;margin-top:24px;border-radius:25px;font-size:16.5px;font-weight:620;white-space:nowrap}
+#root .plan-go{padding:0 26px;background:var(--face);color:#12182a;box-shadow:0 5px 0 var(--side);transition:transform .12s var(--out),box-shadow .12s var(--out)}
+#root .plan-go:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 var(--side)}
+#root .plan-go:disabled{background:var(--raised);color:var(--ink);box-shadow:none}#root .plan .plan-yours{color:var(--ink)}
+#root .plans .plans-small{margin-top:20px;font-size:15px}
+.plans-row{margin-top:clamp(88px,11vw,168px)}
+#root .plans-row h2{max-width:10ch;font-size:clamp(34px,4.2vw,62px);font-weight:640;line-height:1;letter-spacing:-.035em;text-wrap:balance}
+.plans-team{display:flex;justify-content:space-between;gap:4px;margin-bottom:30px}.plans-team>*{width:11%!important;height:auto!important;aspect-ratio:1}
+.plans-row dl{display:grid;gap:26px;margin:0}#root .plans-row dt{font:620 23px/1.2 var(--display,Gabarito,sans-serif);letter-spacing:-.02em}#root .plans-row dd{margin:5px 0 0;font-size:17px;line-height:1.5;color:var(--soft)}
+.plans-row details+details{border-top:1px solid var(--line)}
+#root .plans-row summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:70px;font-size:19px;font-weight:560;list-style:none}#root .plans-row details:first-child summary{min-height:52px;padding-bottom:12px}.plans-row summary::-webkit-details-marker{display:none}
+.plans-row summary svg{flex:none;color:var(--soft);transition:rotate .2s var(--out)}.plans-row [open] summary svg{rotate:45deg}
+#root .plans-row details p{max-width:58ch;padding:0 36px 24px 0;font-size:17px}
+.plans-legal{display:flex;gap:26px;padding:26px 0 40px}#root .plans-legal a{display:inline-flex;align-items:center;min-height:44px;color:var(--soft);font-size:15px}
+@media(hover:hover) and (pointer:fine){#root .plan-go:hover:not(:disabled){transform:translateY(1px);box-shadow:0 4px 0 var(--side)}#root .coins-names button:hover,#root .plans-legal a:hover{color:var(--ink)}}
+@media(max-width:1000px){.plans-in,.plans-row{grid-template-columns:minmax(0,1fr);gap:36px}.plans-side{position:static}#root .plans h1{max-width:none}#root .plans-row h2{max-width:none}}
+@media(max-width:640px){.plan{margin:0 0 10px;padding:24px 18px 28px;border-radius:26px;background:var(--panel)}.plan ul{grid-template-columns:minmax(0,1fr)}#root .plan-go{width:100%}.plans-side,.plans-note,.plans-said,.plans-small,.plans-row{padding-inline:6px}#root .desk-page>header nav button{padding:0 3px;font-size:clamp(12px,3.35vw,13.5px)}}
+@media(prefers-reduced-motion:reduce){.coins-stack,.plan,#root .plan-go,.plans-row summary svg{transition:none}}
+@media(forced-colors:active){.plan-go{border:1px solid}.plan[data-on]{outline:1px solid}}

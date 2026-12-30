@@ -713,7 +713,7 @@ export default function App({ scope, signedIn, justCreated=false, opening }: { s
       {sites}
       <ErrorBoundary fallbackTitle="Could not load this page">
         <Suspense fallback={<ViewSkeleton label="Loading your page…" />}>
-          <Desk view={view} onNavigate={setView} onBack={() => setView('simulator')} events={calendarEvents} now={now} />
+          <Desk view={view} onNavigate={setView} onBack={() => setView('simulator')} events={calendarEvents} now={now} light={light} onToggleTheme={toggleTheme} />
         </Suspense>
       </ErrorBoundary>
     </> )

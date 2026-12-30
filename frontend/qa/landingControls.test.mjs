@@ -39,3 +39,13 @@ test('the header has six working tabs, Pricing when plans are on, and a settings
   assert.match(page,/onClick=\{\(\) => openTeam\(bot\.bot_id\)\}>Talk to/)
   assert.ok([...page.matchAll(/open\('how-it-works'\)/g)].length>=2,'the methodology page is still reachable')
 })
+
+test('Dashboard, Skills, Connections and Pricing follow the chosen theme',()=>{
+  const css=read('desk.css'),names=at=>{const i=css.indexOf(at);assert.ok(i>=0,at);return new Set([...css.slice(i,css.indexOf('}',i)).matchAll(/--([\w-]+):/g)].map(m=>m[1]))}
+  const dark=names('#root .desk-page{--bg'),light=names(':root[data-theme=light] #root .desk-page{')
+  // The rest are the same in both: the ink on a pastel, the easing, and no shadow.
+  assert.deepEqual([...dark].filter(n=>!light.has(n)),['shade','dark','out'])
+  // A grey written straight into these files would stay dark in the light theme.
+  for(const file of ['dashboard/dashboard.css','skills/skills.css','billing/plans.css'])for(const [,hex] of read(file).matchAll(/background[^;{}]*#([0-9a-f]{6})\b/g)){ const rgb=hex.match(/../g).map(v=>parseInt(v,16));assert.ok(Math.max(...rgb)-Math.min(...rgb)>12,`${file}: #${hex}`) }
+  for(const file of ['App.tsx','PublicTour.tsx'])assert.match(read(file),/<Desk [^\n]*light=\{light\} onToggleTheme=/)
+})

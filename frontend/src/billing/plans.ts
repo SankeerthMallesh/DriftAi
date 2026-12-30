@@ -13,15 +13,15 @@ const soon = (text: string): Feature => ({ text, soon: true })
 
 /** US dollars a month. `agreed: false` marks a suggested price that both partners still have to choose. */
 export const PLANS: Plan[] = [
-  { id: 'go', name: 'Go', cents: 100, agreed: true, onSale: false, line: 'For trying Drift on your first business.', adds: [
+  { id: 'go', name: 'Go', cents: 100, agreed: true, onSale: false, line: 'A bit more room for your first business.', adds: [
     soon('1.5 times the free usage'), soon('Up to 5 connectors'), { text: 'More accessories and colors for your advisors' }, soon('More than 3 photos at a time'), soon('Drift Lens'), soon('Think Deeper')] },
-  { id: 'plus', name: 'Plus', cents: 500, agreed: true, onSale: false, line: 'For a business that is up and running.', adds: [
+  { id: 'plus', name: 'Plus', cents: 500, agreed: true, onSale: false, line: 'For when the doors are open.', adds: [
     soon('2 times the usage of Go'), soon('Up to 10 connectors'), { text: 'Every advisor look' }, { text: 'Logo Generator' }, soon('More voices'), soon('Special web icon colors'), soon('Drift Future, for hiring and first steps'), soon('Drift Code')] },
-  { id: 'pro', name: 'Pro', cents: 1500, agreed: false, onSale: false, line: 'For using Drift every day.', adds: [
+  { id: 'pro', name: 'Pro', cents: 1500, agreed: false, onSale: false, line: 'For people in Drift every day.', adds: [
     soon('3 times the usage of Plus'), soon('No 5-hour limit'), soon('Unlimited Drift Future'), soon('The widest choice of AI models'), soon('1.5 times the Drift Code usage')] },
-  { id: 'premium', name: 'Premium', cents: 3900, agreed: false, onSale: false, line: 'For getting work done, not only advice.', adds: [
+  { id: 'premium', name: 'Premium', cents: 3900, agreed: false, onSale: false, line: 'For handing work over, not only asking.', adds: [
     soon('Unlimited usage on every model outside Drift Code'), soon('10 new advisors that do work for you'), soon('2 times the Drift Code usage of Pro')] },
-  { id: 'ultra', name: 'Ultra', cents: 9900, agreed: false, onSale: false, line: 'For teams and very heavy use.', adds: [
+  { id: 'ultra', name: 'Ultra', cents: 9900, agreed: false, onSale: false, line: 'For teams that lean on it all day.', adds: [
     soon('Unlimited usage on everything'), soon('Unlimited connectors'), soon('Over 20 AI models'), soon('Persistent Thinking'), soon('The fastest thinking models')] },
 ]
 export const planOf = (id: unknown): Plan | undefined => PLANS.find(p => p.id === id)
