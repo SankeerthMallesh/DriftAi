@@ -103,7 +103,7 @@ export default function Plans({ onNavigate }: { onNavigate: (v: AppView) => void
     </div>
     <p className="plans-small">Prices are in US dollars and charged every month until you cancel. You pay on Stripe’s page, so Drift never sees your card.{open?.mode === 'test' && <> {new Intl.ListFormat('en').format(PLANS.filter(p => !p.agreed).map(p => p.name))} prices are suggestions.</>}</p>
     <section className="plans-every" aria-labelledby="plans-every"><h2 id="plans-every">Every plan includes</h2>
-      <div className="every-big"><div className="every-site"><img src="/look/build.webp" width={1280} height={800} alt="" loading="lazy" /></div><h3>Drift builds your website</h3><p>Describe your business and get a page you can edit. No code needed.</p></div>
+      <div className="every-big"><div className="every-site"><img src={`${import.meta.env.BASE_URL}look/build.webp`} width={1280} height={800} alt="" loading="lazy" /></div><h3>Drift builds your website</h3><p>Describe your business and get a page you can edit. No code needed.</p></div>
       <div className="every-big"><div className="every-team" aria-hidden="true">{TEAM.map(b => <BotAvatar key={b} bot={{ bot_id: b } as Bot} size={104} />)}</div><h3>Eight advisors, one job each</h3><p>Ask about money, prices, marketing, risk, suppliers, customers and more.</p></div>
       {EVERY.map(([Icon, what, how]) => <div key={what}><Icon size={24} aria-hidden /><h3>{what}</h3><p>{how}</p></div>)}
     </section>
