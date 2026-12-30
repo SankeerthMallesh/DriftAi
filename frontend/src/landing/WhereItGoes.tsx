@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
-import { HUES, onScroll, solid, span, type Piece, type Shade } from './solid'
+import { glide, HUES, onScroll, solid, span, sparks, whirl, type Piece, type Shade } from './solid'
 
 const { orange, blue, lime, pink, yellow, cyan, violet } = HUES, white: Shade = ['#fff', '#b9c0cf'], dark: Shade = ['#1a2233', '#0c111c']
 const line = (d: string, z: number, c: number, w = 6): Piece => ({ d, w, z, c, thick: 4 })
@@ -26,30 +26,37 @@ export default function WhereItGoes({ title, still }: { title: string; still: bo
   useLayoutEffect(() => {
     const rows = [...list.current!.children] as HTMLElement[]
     const things = rows.map((row, i) => {
-      const [pieces, shades] = THINGS[ROWS[i][0]], it = solid(row.querySelector('g')!, pieces, 48, 48, 7)
+      const [pieces, shades] = THINGS[ROWS[i][0]], [bits, art] = row.querySelectorAll('g'), it = solid(art, pieces, 48, 48, 7)
       it.paint(shades)
-      return { row, it, turn: 0, goal: 0, spin: () => {} }
+      return { row, it, art, bits, shades: shades.slice(0, 2), spin: whirl(), place: glide(), chips: still ? null : sparks(bits, 9, .95), turns: 0, touch: () => {} }
     })
-    const pose = (t: typeof things[number], p: number) => t.it.draw(-62 + 94 * p + t.turn, -20, 1 + 2.4 * (1 - p))
+    const pose = (t: typeof things[number], p: number) => {
+      const fast = Math.min(1, t.spin.speed / 900)
+      t.it.draw(-62 + 94 * p + t.spin.angle, -20 - 10 * fast, 1 + 2.4 * (1 - p) + 1.3 * fast)
+      t.art.setAttribute('transform', `translate(0 ${(-9 * fast).toFixed(2)}) scale(${(1 + .16 * fast).toFixed(4)})`)
+    }
     if (still) { things.forEach(t => pose(t, 1)); return }
     const loop = onScroll((dt, high) => {
       const tops = things.map(t => t.row.getBoundingClientRect().top)
       let busy = false
       things.forEach((t, i) => {
-        t.turn += (t.goal - t.turn) * (1 - Math.exp(-dt * 7))
-        if (t.goal - t.turn < .4) t.turn = t.goal = 0
-        else busy = true
-        if (tops[i] < high && tops[i] > -160) pose(t, span(tops[i] / high, 1, .5))
+        const to = span(tops[i] / high, 1, .5)
+        if (tops[i] > high || tops[i] < -160) { t.place.jump(to); return }
+        const turning = t.spin.step(dt)
+        if (t.spin.turns > t.turns) t.chips!.fire(t.shades, 0, 0, 40)
+        t.turns = t.spin.turns
+        pose(t, t.place.to(to, dt))
+        if (t.chips!.step(dt) || turning || !t.place.settled(to)) busy = true
       })
       return busy
     })
-    for (const t of things) { t.spin = () => { if (!t.goal) { t.goal = 360; loop.wake() } }; t.row.addEventListener('pointerenter', t.spin) }
-    return () => { loop.stop(); things.forEach(t => t.row.removeEventListener('pointerenter', t.spin)) }
+    for (const t of things) { t.touch = () => { if (!t.spin.spinning) { t.spin.spin(); loop.wake() } }; t.row.addEventListener('pointerenter', t.touch) }
+    return () => { loop.stop(); things.forEach(t => { t.row.removeEventListener('pointerenter', t.touch); t.bits.replaceChildren() }) }
   }, [still])
   return <section className="part where" aria-labelledby="where-title">
     <h2 id="where-title">{title}</h2>
     <dl ref={list}>{ROWS.map(([, what, how]) => <div key={what}>
-      <dt><svg viewBox="-48 -48 96 96" aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round"><g /></svg>{what}</dt><dd>{how}</dd>
+      <dt><svg viewBox="-48 -48 96 96" aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round"><g /><g /></svg>{what}</dt><dd>{how}</dd>
     </div>)}</dl>
     <p className="part-note"><a href="/privacy">Read the privacy policy</a></p>
   </section>

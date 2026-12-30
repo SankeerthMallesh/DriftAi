@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
-import { HUES, onScroll, slab, span, type Shade } from './solid'
+import { glide, HUES, onScroll, slab, span, sparks, whirl, type Shade } from './solid'
 
 /** The word Drift in the display face, as outlines: each letter centred on its own upright axis, standing on y = 0. */
 const LETTERS = [
@@ -15,32 +15,40 @@ const FLAVORS: Shade[] = [HUES.orange, HUES.blue, HUES.lime, HUES.pink, HUES.yel
 export default function FootWord({ still }: { still: boolean }) {
   const root = useRef<SVGSVGElement>(null)
   useLayoutEffect(() => {
-    const svg = root.current!
-    const letters = [...svg.querySelectorAll('g')].map((group, i) => {
-      const it = slab(group, LETTERS[i].d, 15)
-      return { group, it, turn: 0, goal: 0, color: i, painted: -1, touch: () => {} }
-    })
+    const svg = root.current!, bits = svg.querySelector<SVGGElement>('.bits')!, place = glide(11)
+    const letters = [...svg.querySelectorAll<SVGGElement>('.letter')].map((group, i) => ({ group, it: slab(group, LETTERS[i].d, 15), spin: whirl(), painted: -1, touch: () => {} }))
+    const shade = (i: number, turns: number) => FLAVORS[(i + turns) % FLAVORS.length]
     const pose = (l: typeof letters[number], i: number, p: number) => {
-      const color = l.color + (l.turn > 90 ? 1 : 0)
-      if (color !== l.painted) { l.painted = color; l.it.paint(FLAVORS[color % FLAVORS.length]) }
-      l.it.draw(-116 + 142 * span(p, i * .09, .6 + i * .09) + l.turn, -12)
+      const fast = Math.min(1, l.spin.speed / 900), { turns } = l.spin
+      if (turns !== l.painted) { l.painted = turns; l.it.paint(shade(i, turns)) }
+      l.it.draw(-116 + 142 * span(p, i * .09, .6 + i * .09) + l.spin.angle, -12)
+      l.group.setAttribute('transform', `translate(${LETTERS[i].x} ${(-9 * fast).toFixed(2)}) scale(${(1 + .1 * fast).toFixed(4)})`)
     }
     if (still) { letters.forEach((l, i) => pose(l, i, 1)); return }
+    const chips = sparks(bits, 36, .95)
     const loop = onScroll((dt, high) => {
-      const box = svg.getBoundingClientRect()
+      const box = svg.getBoundingClientRect(), to = (high - box.top) / box.height
+      if (box.top > high || box.bottom < 0) { place.jump(to); return false }
+      const p = place.to(to, dt)
       let busy = false
-      const near = box.top < high && box.bottom > 0, p = (high - box.top) / box.height
       letters.forEach((l, i) => {
-        if (l.goal) {
-          l.turn += (l.goal - l.turn) * (1 - Math.exp(-dt * 6))
-          if (l.goal - l.turn < .4) { l.turn = l.goal = 0; l.color++ } else busy = true
-        }
-        if (near) pose(l, i, p)
+        if (l.spin.step(dt)) busy = true
+        if (l.painted >= 0 && l.spin.turns > l.painted) chips.fire([shade(i, l.spin.turns), shade(i + 2, 0)], LETTERS[i].x, -34, 36, 12)
+        pose(l, i, p)
       })
-      return busy
+      return chips.step(dt) || busy || !place.settled(to)
     })
-    for (const l of letters) { l.touch = () => { if (!l.goal) { l.goal = 360; loop.wake() } }; l.group.addEventListener('pointerenter', l.touch) }
-    return () => { loop.stop(); letters.forEach(l => l.group.removeEventListener('pointerenter', l.touch)) }
+    letters.forEach((l, i) => {
+      l.touch = () => {
+        if (l.spin.spinning) return
+        l.spin.spin()
+        // The letters either side feel it.
+        letters[i - 1]?.spin.nudge(-130); letters[i + 1]?.spin.nudge(130)
+        loop.wake()
+      }
+      l.group.addEventListener('pointerenter', l.touch)
+    })
+    return () => { loop.stop(); letters.forEach(l => l.group.removeEventListener('pointerenter', l.touch)); bits.replaceChildren() }
   }, [still])
-  return <svg className="foot-word" ref={root} viewBox="-4 -84 194 94" aria-hidden="true">{LETTERS.map(l => <g key={l.x} transform={`translate(${l.x} 0)`} />)}</svg>
+  return <svg className="foot-word" ref={root} viewBox="-4 -84 194 94" aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round"><g className="bits" />{LETTERS.map(l => <g key={l.x} className="letter" transform={`translate(${l.x} 0)`} />)}</svg>
 }

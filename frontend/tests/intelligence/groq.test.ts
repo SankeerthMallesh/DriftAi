@@ -409,7 +409,8 @@ test('the correction request after a refusal: a Groq timeout stays with Groq too
     // The backup answers at once, so if the timeout ever reached it this test fails instead of hanging.
     const backup = async (u: string) => (hosts.push(new URL(u).host), googleOk('{"kind":"clarify","question":"G?"}'))
     const pending = handleCloudChat(req(body({ afterFormatRefusal: true })), { ...env, ...G_ENV }, { groq: { fetch: hang, counter }, google: { fetch: backup, counter } })
-    for (let i = 0; i < 20 && !hosts.length; i++) await new Promise<void>(r => setImmediate(r))
+    // Wait until the request is really out, however busy the machine is; moving the clock first would leave it hanging.
+    for (let i = 0; i < 50_000 && !hosts.length; i++) await new Promise<void>(r => setImmediate(r))
     mock.timers.tick(120_000)
     const res = await pending
     assert.deepEqual([res.status, hosts], [504, [GROQ]])
