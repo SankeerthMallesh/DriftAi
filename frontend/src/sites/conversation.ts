@@ -137,7 +137,7 @@ export function createSiteConversation(options: ConversationOptions = {}) {
     set({ lines: [...state.lines.slice(-79), { key: 'l' + ++lineCount, role, text, ...extra }] })
   }
   function failed(e: unknown) {
-    const err = e instanceof SiteError ? e : new SiteError(0, 'unexpected', 'Something went wrong. Your last saved version is unchanged.')
+    const err = e instanceof SiteError ? e : new SiteError(0, 'unexpected', 'This change stopped before it finished. Your last saved version is unchanged, so you can send it again.')
     if (err.status === 401) {
       set({ phase: 'signed_out', jobId: null, stage: null })
       line('notice', err.message)

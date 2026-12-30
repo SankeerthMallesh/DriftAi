@@ -138,7 +138,7 @@ body{font-family:Inter,sans-serif;font-variant-numeric:tabular-nums}
  #root .home-demo .home-demo-heading h2{font-size:19px}
  #root .home-demo .home-demo-heading{flex-wrap:wrap}
  #root .home-demo-metrics>div strong{font-size:21px}
- #root .home-advisor-grid strong{font-size:11px}
+ #root .home-advisor-grid strong{font-size:12px}
  #root .home-advisor-grid button{min-height:72px}
  #root .spotlight{padding:18px}
  #root .spotlight>.role-symbol{display:none}
@@ -146,7 +146,7 @@ body{font-family:Inter,sans-serif;font-variant-numeric:tabular-nums}
  #root .home-footer{height:auto;flex-wrap:wrap;padding:18px}
  #root .drift-composer input{font-size:16px}
  #root :is(.workspace-toolbar button,.home-nav button,.home-replay,.workspace-chat button,.document-shell header button,.workspace-segment button){min-height:44px}
- .instrument-key{font-size:11px;gap:4px}
+ .instrument-key{font-size:12px;gap:4px}
  .reading{min-height:38px}
  .questions h2{margin-bottom:20px}
 }
@@ -179,7 +179,7 @@ body{font-family:Inter,sans-serif;font-variant-numeric:tabular-nums}
  #root .workspace-kpi-grid .stat-heading svg{display:none}
  #root .workspace-mobile-team .workspace-bot{flex:0 0 calc(25% - 6px);min-width:0}
  #root .workspace-mobile-team .role-symbol svg{width:20px;height:20px}
- #root .workspace-mobile-team .workspace-bot .truncate{font-size:11px}
+ #root .workspace-mobile-team .workspace-bot .truncate{font-size:12px}
  #root .home-nav-inner{width:100%;margin:0;padding-inline:14px}
  #root .home-intro>.dv-flight-overlay{top:27%;height:73%}
  #root .home-hero .home-intro .home-cta{position:relative;z-index:2;width:fit-content;margin-left:0}
@@ -198,7 +198,7 @@ body{font-family:Inter,sans-serif;font-variant-numeric:tabular-nums}
  #root .workspace-chart-meta{flex-wrap:wrap}
  #root .workspace-topbar .workspace-title{font-size:17px;white-space:normal;line-height:1.25}
  #root .workspace-heading{gap:6px}
- #root .workspace-heading>span{font-size:11px}
+ #root .workspace-heading>span{font-size:12px}
  #root .drift-workspace[data-chat=true]{height:100dvh;min-height:0;grid-template-rows:minmax(0,1fr)}
  #root .drift-workspace[data-chat=true] main{min-height:0}
  #root .workspace-chat-scroll{min-height:0;padding:5px 0 0;overflow-y:auto}
@@ -207,7 +207,7 @@ body{font-family:Inter,sans-serif;font-variant-numeric:tabular-nums}
  #root .workspace-chat .workspace-reply{padding:13px}
  #root .drift-workspace[data-chat=true] .no-print:has(.drift-composer){position:static;padding:4px 10px max(9px,env(safe-area-inset-bottom));background:var(--bg)}
  #root .workspace-chat-starters{padding:6px 12px}
- #root .workspace-chat-starters p{font-size:11px;margin:0}
+ #root .workspace-chat-starters p{font-size:12px;margin:0}
  #root .workspace-chat-starters [role=group]{max-height:90px}
  #root .workspace-mobile-advisors button{min-height:42px}
  #root .workspace-chat-empty{min-height:auto;padding:12px}
@@ -222,7 +222,7 @@ body{font-family:Inter,sans-serif;font-variant-numeric:tabular-nums}
  #root .calendar-toolbar button{padding-inline:8px;white-space:nowrap}
  #root .calendar-toolbar button svg{display:none}
  #root .document-shell main.arch-frame{padding:12px 7px}
- #root .document-shell main.arch-frame .font-mono{overflow-wrap:anywhere;font-size:11px}
+ #root .document-shell main.arch-frame .font-mono{overflow-wrap:anywhere;font-size:12px}
  #root .workspace-chart .workspace-chart-meta{display:grid;grid-template-columns:1fr 1fr}
  #root .workspace-chart .workspace-chart-meta .workspace-segment{grid-column:1/-1;justify-self:start;inset:auto;transform:none}
 }

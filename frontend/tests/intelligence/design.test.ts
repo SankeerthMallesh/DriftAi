@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { dataIssues, normalizeTurnShape, parseBuilderTurn, type SiteDocument } from '../../src/intelligence/site/document.ts'
-import { CALC_SCRIPT, CALC_SCRIPT_SHA256, guessArt, renderSite, shortLabel, staticArtifactIssues } from '../../src/intelligence/site/renderer.ts'
+import { CALC_SCRIPT, CALC_SCRIPT_SHA256, SPIN_SCRIPT, SPIN_SCRIPT_SHA256, guessArt, renderSite, shortLabel, staticArtifactIssues } from '../../src/intelligence/site/renderer.ts'
 import { builderTurnSchema } from '../../src/intelligence/site/schema.ts'
 import { ILLUSTRATIONS, illustrationSvg } from '../../src/intelligence/site/illustrations.ts'
 
@@ -20,6 +20,7 @@ const parse = (d: unknown) => { const t = { kind: 'create', document: d, assumpt
 
 test('calculator script hash in the CSP matches the script', () => {
   assert.equal(createHash('sha256').update(CALC_SCRIPT).digest('base64'), CALC_SCRIPT_SHA256)
+  assert.equal(createHash('sha256').update(SPIN_SCRIPT).digest('base64'), SPIN_SCRIPT_SHA256)
 })
 
 test('a designed site validates, renders safely, and only includes the script with a calculator', () => {

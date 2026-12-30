@@ -16,6 +16,7 @@ import { useReducedMotion } from './HomeMotion'
 import { useLandingMotion } from './landing/motion'
 import PricePlay from './landing/PricePlay'
 import Showcase from './landing/Showcase'
+import TakeApart from './landing/TakeApart'
 import './workspace-rail.css'
 import './landing/landing.css'
 
@@ -134,6 +135,8 @@ export default function LandingPage({ bots, light, onToggleTheme, onStart, onNav
       </section>
 
       <Showcase title="Ask for a page. Then ask for changes." />
+
+      <TakeApart title="Take Drift apart." still={still} />
 
       <section id="numbers" className="numbers" tabIndex={-1}>
         <PricePlay title="One cent can change your whole day.">

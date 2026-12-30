@@ -111,7 +111,7 @@ export default function ModelPanel({ ai, compact = false }: { ai: LocalAi; compa
                   <input type="radio" name="drift-model" className="mt-1 size-4" checked={m.id === ai.model?.id} onChange={() => ai.chooseModel(m.id)} />
                   <span className="min-w-0 text-sm">
                     <span className="font-medium">{m.label}</span>
-                    {m.tier === ai.recommended && <span className="ml-1.5 rounded-full border border-good/40 px-1.5 py-px text-[11px] text-good">Recommended for this device</span>}
+                    {m.tier === ai.recommended && <span className="ml-1.5 rounded-full border border-good/40 px-1.5 py-px text-[12px] text-good">Recommended for this device</span>}
                     <span className="block text-soft">{m.blurb} {formatBytes(downloadBytes(m))} download · about {(m.vramMB / 1024).toFixed(1)} GB GPU memory.</span>
                   </span>
                 </label>

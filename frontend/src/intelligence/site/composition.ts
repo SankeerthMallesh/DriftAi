@@ -46,6 +46,13 @@ export function offerOf(doc: SiteDocument, max: number): { heading: string; item
   return s && items.length >= 2 ? { heading: s.heading, items } : null
 }
 
+/** The turning picture: a cafe's flavours, or a shop's different repairs. */
+const SPIN = `
+.tilt{position:absolute;inset:0}.tilt .y0{--by:-36px -20px}.tilt .y1{--by:-13px -7px}.tilt .y2{--by:11px 6px}.tilt .y3{--by:36px 20px}.tilt .illo{overflow:visible}.turn{position:absolute;inset:0;transform-style:preserve-3d}.turn .illo:not(.on){visibility:hidden}.look .has-sig .turn .f1{--a1:color-mix(in srgb,var(--ink) 42%,var(--art))}.look .has-sig .turn :is(.f2,.f3){--a2:color-mix(in srgb,var(--ink) 34%,var(--a1))}
+.look :is(.sig-spin,.cta-box){transition:background-color .5s ease}
+.look .plain .pick{display:flex;justify-content:space-between;align-items:baseline;gap:24px;width:100%;min-height:56px;padding:16px 0;border:0;border-top:1px solid color-mix(in srgb,var(--ink) 20%,var(--field));background:none;color:var(--ink);text-align:left;font:600 1.25rem/1.2 var(--display);letter-spacing:-.01em;cursor:pointer;transition:border-color .5s ease}.look .plain .pick:first-child{border-top:0}
+.pick span{display:flex;align-items:center;gap:0;transition:translate .25s var(--ease)}.pick span::before{content:"";flex:none;width:10px;height:10px;margin-right:12px;border-radius:50%;border:2px solid var(--ink)}.pick[aria-pressed=true] span::before{background:var(--ink)}.pick:active span{translate:4px 0}
+`
 /** Shared by every composition: the plain page, the two colour panels and the quiet middle. */
 const BASE = `
 .look{--R:clamp(24px,3vw,32px);--quiet:color-mix(in srgb,var(--ink) 4%,var(--bg));--hair:color-mix(in srgb,var(--ink) 14%,var(--bg));--line:var(--hair)}.look.sq{--R:8px}
@@ -80,12 +87,8 @@ const PHONE = `
 `
 
 const LOOKS: Record<Composition, string> = {
-  // What they make, each with its name and price under it.
-  shelf: `
-.sig-shelf .sig-list{display:grid;height:100%;padding:0 32px}.sig-shelf li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:16px;position:relative}.sig-shelf li+li{border-top:1px solid color-mix(in srgb,var(--ink) 20%,var(--field))}.sig-shelf li>.illo{width:100%;height:auto;max-height:200px}
-.sig-shelf .lab{margin:0;display:grid;gap:4px;font:600 1.25rem/1.2 var(--display);letter-spacing:-.01em;color:var(--ink)}.sig-shelf .lab b{font-weight:600;color:var(--ink)}
-.look .has-sig:not(.l-split) .sig-shelf .sig-list{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;padding:0 16px}.look .has-sig:not(.l-split) .sig-shelf li{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;border:0;gap:0;padding:0 16px 32px}.look .has-sig:not(.l-split) .sig-shelf li>.illo{align-self:center;max-height:none}.look .has-sig:not(.l-split) .sig-shelf .lab{display:flex;justify-content:space-between;gap:16px}
-@media (max-width:860px){.look .has-sig[class] .sig-shelf .sig-list{grid-auto-flow:row;grid-auto-columns:auto;padding:0 24px}.look .has-sig[class] .sig-shelf li{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:none;padding:0;gap:16px}.look .has-sig[class] .sig-shelf .lab{display:grid;gap:4px}}`,
+  // One big picture of what they make. Choosing another turns it into that, and the panel changes colour.
+  shelf: '',
   // One drawing over the price list.
   board: '',
   // Two quiet arches, the main one in colour.
@@ -108,6 +111,6 @@ const LOOKS: Record<Composition, string> = {
 @media (max-width:640px){.look-wall .tiles{grid-template-columns:minmax(0,1fr)}}`,
   // One drawing on one panel.
   poster: `
-.sig-poster>.illo{position:absolute;height:88%;width:auto;left:50%;top:50%;transform:translate(-50%,-48%)}.l-split .sig-poster>.illo{height:auto;width:112%}`,
+.sig-poster .illo{position:absolute;height:88%;width:auto;left:50%;top:50%;transform:translate(-50%,-48%)}.l-split .sig-poster .illo{height:auto;width:112%}`,
 }
-export const compositionCss = (kind: Composition | null): string => (kind ? BASE + LOOKS[kind] + PHONE : '')
+export const compositionCss = (kind: Composition | null): string => (kind ? BASE + SPIN + LOOKS[kind] + PHONE : '')

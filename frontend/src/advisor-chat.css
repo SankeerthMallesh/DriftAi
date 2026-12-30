@@ -74,7 +74,7 @@ dialog.advisor-chat::backdrop { background:#0009 }
 
 /* Message box */
 .ac-dock { position:relative; padding-bottom:max(12px,env(safe-area-inset-bottom)) }
-.ac-composer { position:relative; border:1px solid var(--ac-line); border-radius:var(--r-l); background:var(--well); box-shadow:0 18px 44px -22px #000a; transition:border-color 220ms ease,box-shadow 220ms ease }
+.ac-composer { position:relative; border:1px solid var(--ac-line); border-radius:var(--r-l); background:var(--well); box-shadow:0 18px 44px -22px var(--shadow); transition:border-color 220ms ease,box-shadow 220ms ease }
 .ac-composer:has(textarea:focus) { border-color:color-mix(in srgb,var(--accent) 68%,var(--ac-line)); box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 17%,transparent),0 18px 44px -20px color-mix(in srgb,var(--accent) 40%,#000) }
 #root .advisor-chat .ac-composer textarea { display:block; width:100%; min-height:54px; padding:17px 20px 6px; resize:none; border:0; background:none; font-size:16px; line-height:1.5; color:var(--ink); outline:none; box-shadow:none; overflow-y:auto; scrollbar-width:thin } .ac-composer textarea::placeholder { color:var(--soft); opacity:1 }
 .ac-composer>ul { display:flex; flex-wrap:wrap; gap:10px; margin:0; padding:14px 16px 0; list-style:none; font-size:13px } .ac-composer li { position:relative } .ac-composer li img { border-radius:var(--r-s); object-fit:cover }
@@ -85,7 +85,7 @@ dialog.advisor-chat::backdrop { background:#0009 }
 #root .advisor-chat .ac-chip { display:flex; align-items:center; gap:5px; height:36px; padding:0 10px 0 13px; border:0; border-radius:var(--r-pill); font-size:14px; font-weight:530; transition:background-color 160ms ease,transform 160ms cubic-bezier(.23,1,.32,1) }
 #root .advisor-chat .ac-send { display:grid; place-items:center; flex:none; width:40px; height:40px; margin-left:2px; border:0; border-radius:50%; background:var(--ink); color:var(--sky); transition:opacity 160ms ease,transform 160ms cubic-bezier(.23,1,.32,1) } #root .advisor-chat .ac-send:disabled { opacity:.32 } #root .advisor-chat .ac-send:enabled:active { transform:scale(.94) }
 .ac-level-box { position:relative }
-.ac-pop { position:absolute; left:0; bottom:calc(100% + 10px); z-index:5; width:min(368px,calc(100vw - 56px)); margin:0; padding:8px; border:1px solid var(--ac-line); border-radius:var(--r-l); background:color-mix(in srgb,var(--pane) 96%,var(--ink)); box-shadow:0 24px 60px -18px #000c; transform-origin:24px 100% }
+.ac-pop { position:absolute; left:0; bottom:calc(100% + 10px); z-index:5; width:min(368px,calc(100vw - 56px)); margin:0; padding:8px; border:1px solid var(--ac-line); border-radius:var(--r-l); background:color-mix(in srgb,var(--pane) 96%,var(--ink)); box-shadow:0 24px 60px -18px var(--shadow); transform-origin:24px 100% }
 .advisor-chat[data-empty=true] .ac-pop { bottom:auto; top:calc(100% + 10px); transform-origin:24px 0 }
 .ac-pop legend { float:left; width:100%; padding:8px 12px 6px; font-size:13px; color:var(--soft) } .ac-pop p { clear:both; margin:0; padding:8px 12px 6px; font-size:13px; color:var(--soft) }
 .ac-level { clear:both; display:flex; align-items:center; gap:10px; min-height:54px; padding:7px 12px; border-radius:var(--r-s); cursor:pointer; transition:background-color 140ms ease } .ac-level input { position:absolute; opacity:0; pointer-events:none } .ac-level span { flex:1; min-width:0 }
@@ -101,7 +101,7 @@ dialog.advisor-chat::backdrop { background:#0009 }
 .ac-spin { width:18px; height:18px; border:2px solid color-mix(in srgb,currentColor 28%,transparent); border-top-color:currentColor; border-radius:50% }
 
 /* Sheets */
-dialog.ac-sheet { width:min(480px,calc(100vw - 28px)); max-height:min(86dvh,720px); margin:auto; padding:0; border:1px solid var(--ac-line); border-radius:var(--r-l); background:var(--pane); color:var(--ink); box-shadow:0 40px 90px -30px #000d; overflow:auto } dialog.ac-sheet::backdrop { background:#0008 }
+dialog.ac-sheet { width:min(480px,calc(100vw - 28px)); max-height:min(86dvh,720px); margin:auto; padding:0; border:1px solid var(--ac-line); border-radius:var(--r-l); background:var(--pane); color:var(--ink); box-shadow:0 40px 90px -30px var(--shadow); overflow:auto } dialog.ac-sheet::backdrop { background:#0008 }
 .ac-sheet>div { padding:14px 26px 24px } .ac-sheet header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-right:-12px } #root .ac-sheet h3 { margin:0; font-size:19px; font-weight:600; letter-spacing:-.02em; text-wrap:balance }
 .ac-sheet p { margin:12px 0 0; font-size:15px; line-height:1.55; color:var(--soft) } .ac-sheet b { color:var(--ink); font-weight:570 } .ac-sheet dl { display:grid; gap:16px; margin:12px 0 0 } .ac-sheet dt { font-size:15px; font-weight:570 } .ac-sheet dd { margin:3px 0 0; font-size:15px; line-height:1.5; color:var(--soft) }
 .ac-sheet footer { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin-top:20px } #root .advisor-chat .ac-sheet .ac-soft { margin:0 } #root .advisor-chat .ac-sheet .ac-main { min-height:40px; padding:0 20px; border:0; border-radius:var(--r-pill); background:var(--ink); color:var(--pane); font-size:14px; font-weight:580; transition:transform 160ms cubic-bezier(.23,1,.32,1) }
@@ -168,10 +168,10 @@ dialog.advisor-chat{--sky:#10111a;--tide:#202944;--ember:#2e2549;--warm:#c7b6ff;
 .ac-sum+.ac-answer { border-color:var(--ac-line); background:var(--pane); padding-inline:22px }
 .ac-acts { flex-wrap:wrap; min-width:0 }
 .ac-by { overflow-wrap:anywhere; white-space:normal }
-.ac-voice-note { font-size:11px; color:var(--soft); padding:3px 5px }
+.ac-voice-note { font-size:12px; color:var(--soft); padding:3px 5px }
 .ac-credit-balance { font-variant-numeric:tabular-nums; font-weight:600 }
 .ac-attachment-box { position:relative; flex:none }
-.ac-attachment-options { position:absolute; z-index:6; bottom:calc(100% + 9px); left:0; width:min(250px,calc(100vw - 42px)); display:grid; padding:6px; gap:2px; border:1px solid var(--ac-line); border-radius:14px; background:color-mix(in srgb,var(--pane) 97%,var(--ink)); box-shadow:0 14px 45px #0005 }
+.ac-attachment-options { position:absolute; z-index:6; bottom:calc(100% + 9px); left:0; width:min(250px,calc(100vw - 42px)); display:grid; padding:6px; gap:2px; border:1px solid var(--ac-line); border-radius:14px; background:color-mix(in srgb,var(--pane) 97%,var(--ink)); box-shadow:0 14px 45px var(--shadow) }
 #root .advisor-chat .ac-attachment-options button { display:flex; align-items:center; gap:11px; text-align:left; padding:10px 12px; min-height:44px; border:0; border-radius:8px; color:var(--ink); background:none; font:inherit; font-size:14px }
 #root .advisor-chat .ac-attachment-options button:is(:hover,:focus-visible) { background:color-mix(in srgb,var(--warm) 14%,transparent); outline:2px solid var(--warm); outline-offset:-2px }
 .ac-attachment-options small,.ac-attachment-note { color:var(--soft); font-size:12px; line-height:1.4; padding:7px 10px; margin:0; overflow-wrap:anywhere }
@@ -181,8 +181,8 @@ dialog.advisor-chat{--sky:#10111a;--tide:#202944;--ember:#2e2549;--warm:#c7b6ff;
   .ac-answer { padding-inline:4px }
   .ac-you { max-width:90% }
   .ac-bar { flex-wrap:wrap }
-  .ac-bar .ac-price { font-size:11px; padding-right:2px }
-  .ac-voice-note { font-size:10px }
+  .ac-bar .ac-price { font-size:12px; padding-right:2px }
+  .ac-voice-note { font-size:12px }
 }
 @media(max-height:520px) { .advisor-chat[data-empty=true] .ac-attachment-options { top:auto; bottom:calc(100% + 9px); max-height:55vh; overflow:auto } }
 

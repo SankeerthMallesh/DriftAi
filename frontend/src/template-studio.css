@@ -29,7 +29,7 @@
 #root .talk-prompts button:hover{border-color:var(--petal);background:var(--raised)}
 #root .talk-note,#root #talk-disclosure{font-size:13px;color:var(--soft);margin:16px auto 0;line-height:1.45;text-wrap:balance}
 #root .talk-return,#root .talk-retry{display:flex;align-items:center;margin:auto;min-height:44px;font-size:14px;text-decoration:underline;text-underline-offset:4px;color:var(--accent)}
-body:has(dialog.talk[open]){overflow:hidden}
+
 #root .talk{background:var(--panel);color:var(--ink);margin:auto;border:1px solid var(--line);border-radius:26px;padding:0;width:min(96vw,1680px);max-width:none;height:94vh;height:94dvh;max-height:none;text-align:left;overflow:hidden;overscroll-behavior:contain;box-shadow:0 30px 90px #03011a55;letter-spacing:normal;line-height:1.5}
 #root .talk::backdrop{background:#050319a6;backdrop-filter:blur(12px)}
 #root .talk[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:clamp(340px,30vw,450px) minmax(0,1fr);grid-template-areas:"bar bar" "log site" "entry site"}
@@ -201,7 +201,7 @@ body:has(dialog.talk[open]){overflow:hidden}
 #root .free-launch .site-constellation li span{display:grid;place-items:center;width:46px;height:46px;margin-bottom:5px;border:1px solid #d7c1ff99;border-radius:50%;color:#fff;font-size:21px;line-height:1;background:radial-gradient(circle at 32% 28%,#a991f5,#352477 70%,#151943);box-shadow:0 0 0 5px #b8a3ff12,0 0 24px #a46fff77,inset 0 0 12px #ffffff30}
 #root .free-launch .site-constellation strong{color:#f7f5ff;font-size:14px;letter-spacing:.02em}
 #root .free-launch .site-constellation small{color:#c9cbe9;font-size:12px;line-height:1.35}
-@media(max-width:480px){#root .free-launch .site-constellation{margin:22px auto 12px}#root .free-launch .site-constellation small{font-size:11px}#root .free-launch .site-constellation strong{font-size:13px}}
+@media(max-width:480px){#root .free-launch .site-constellation{margin:22px auto 12px}#root .free-launch .site-constellation small{font-size:12px}#root .free-launch .site-constellation strong{font-size:13px}}
 @media(forced-colors:active){#root .free-launch .site-constellation li span{border:2px solid CanvasText;color:CanvasText}#root .free-launch .site-constellation strong,#root .free-launch .site-constellation small{color:CanvasText}}
 
 /* The host opens the shared conversation. Its identity never selects a recipient. */

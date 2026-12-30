@@ -770,7 +770,7 @@ export default function App({ scope, signedIn, justCreated=false, opening }: { s
                 </>}
               </div>
               {workspace === 'chat' ? <span className="ml-auto rounded-full border border-line text-xs text-soft">On this device</span> :
-                <span role="status" title={LINK_TEXT[link]} className={`ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] ${linkBadgeTone}`}>
+                <span role="status" title={LINK_TEXT[link]} className={`ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] ${linkBadgeTone}`}>
                   <span className={`size-1.5 rounded-full ${linkDotTone}`} />{syncing && link === 'live' ? 'Syncing…' : LINK_LABEL[link]}
                 </span>}
               {workspace==='chat' && <button ref={chatTools} type="button" className="workspace-icon chat-tools" aria-label="Chat options" aria-expanded={more} onClick={()=>setMore(v=>!v)}><Ellipsis size={20}/></button>}

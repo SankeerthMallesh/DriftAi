@@ -68,7 +68,7 @@ assert.ok(setup,'setup control')
 console.log('Action:',setup.textContent,mode)
 await step(()=>setup.props.onClick({currentTarget:setup}))
 assert.ok(parent.textContent.includes(brief))
-assert.ok(!parent.textContent.includes('Something went wrong rendering this view'))
+assert.ok(!parent.textContent.includes('This page could not be drawn'))
 if(disabled){
  assert.doesNotMatch(parent.textContent,/Check this device|Download and start/)
  if(!cloud)assert.match(parent.textContent,/Local AI is disabled/)

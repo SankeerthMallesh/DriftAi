@@ -154,7 +154,7 @@ export default function BuilderPane({ ai, store, scope }: { ai: LocalAi; store: 
       else if (out.kind === 'unsupported') await say(pid, 'assistant', `That’s outside what a static draft can do: ${out.reason}`, out.origin)
       else await say(pid, 'assistant', `${out.message}${out.issues?.length ? ` (${out.issues.slice(0, 3).join('; ')})` : ''}`, 'deterministic', out.code === 'canceled' ? 'interrupted' : 'error')
     } catch (err) {
-      await say(pid, 'assistant', err instanceof Error ? err.message : 'Something went wrong. Your last version is unchanged.', 'deterministic', 'error')
+      await say(pid, 'assistant', err instanceof Error ? err.message : 'This change stopped before it finished. Your last version is unchanged, so you can send it again.', 'deterministic', 'error')
     } finally {
       run.current = null
       setStage(null)

@@ -104,9 +104,14 @@
   --color-bot: var(--bot);
 }
 
+/* clip, not hidden: hidden makes the body its own scroll box, and nothing inside it can then hold still. */
 html, body {
-  overflow-x: hidden;
+  overflow-x: clip;
 }
+html { scrollbar-gutter: stable; }
+/* An open dialog stops the page behind it, without moving it. */
+html:has(dialog.talk[open], dialog.team-studio[open]) { overflow: hidden; }
+::selection { background: color-mix(in oklab, var(--accent) 34%, transparent); }
 
 body {
   background: var(--bg);
@@ -293,13 +298,13 @@ input[type='range']:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(
 .workspace-card-title {font-size:16px;font-weight:650;letter-spacing:-.02em}
 .workspace-chart-meta {display:flex;align-items:flex-start;gap:24px;flex-wrap:wrap;margin:17px 0 20px}
 .workspace-chart-stat {display:grid;gap:3px;min-width:115px}
-.workspace-chart-stat span {display:flex;align-items:center;gap:7px;font-size:11px;color:var(--faint)}
+.workspace-chart-stat span {display:flex;align-items:center;gap:7px;font-size:12px;color:var(--faint)}
 .workspace-chart-stat i {width:7px;height:7px;border-radius:100%;display:inline-block}
 .workspace-chart-stat strong {font-size:23px;line-height:1.15;font-weight:650;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
 .workspace-chart-stat small {font-size:12px;color:var(--soft)}
-.workspace-axis-caption {font-size:11px;color:var(--faint);padding-left:3px}
+.workspace-axis-caption {font-size:12px;color:var(--faint);padding-left:3px}
 .workspace-plot {height:clamp(290px,38vh,460px);min-width:0}
-.workspace-chart-caption {display:flex;justify-content:space-between;gap:8px;color:var(--faint);font-size:11px;margin-top:7px}
+.workspace-chart-caption {display:flex;justify-content:space-between;gap:8px;color:var(--faint);font-size:12px;margin-top:7px}
 .workspace-tooltip {border-radius:11px;background:var(--raised);border:1px solid var(--rail);padding:12px;box-shadow:0 8px 24px rgb(var(--shadow-rgb)/0.2);color:var(--ink);font-size:13px}
 .workspace-drawer {position:fixed;inset:0 0 0 auto;margin:0;height:100dvh;max-height:100dvh;width:min(420px,100vw);max-width:100vw;border:0;border-left:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0;box-shadow:-20px 0 65px rgb(var(--shadow-rgb)/0.27)}
 .workspace-drawer[open] {display:flex;flex-direction:column}
@@ -367,7 +372,7 @@ input[type='range']:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(
   .workspace-analytics {grid-template-columns:minmax(0,1.95fr) minmax(0,1fr)}
   .workspace-secondary-charts {grid-template-columns:minmax(0,1fr)}
   .workspace-secondary-charts .workspace-card {padding:16px}
-  .workspace-secondary-charts .recharts-wrapper {font-size:11px}
+  .workspace-secondary-charts .recharts-wrapper {font-size:12px}
   .workspace-chart .workspace-plot {height:clamp(310px,42vh,450px)}
   .workspace-secondary-charts .workspace-sensitivity-plot {height:185px}
 }
@@ -393,15 +398,15 @@ input[type='range']:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(
   .workspace-toolbar .workspace-primary{margin-left:0}
   .workspace-toolbar .workspace-secondary,.workspace-toolbar .workspace-primary{min-height:36px;white-space:nowrap}
   .workspace-mobile-advisors>section>div:first-child{min-height:31px}
-  .workspace-mobile-advisors>section h2{font-size:11px}
-  .workspace-mobile-advisors>section>div:first-child button{min-height:28px;font-size:11px}
+  .workspace-mobile-advisors>section h2{font-size:12px}
+  .workspace-mobile-advisors>section>div:first-child button{min-height:28px;font-size:12px}
   .workspace-mobile-advisors .workspace-mobile-team .workspace-bot{background:color-mix(in srgb,var(--panel) 80%,transparent);border:1px solid var(--line);border-radius:12px;min-height:58px}
   .workspace-mobile-advisors .workspace-mobile-team .workspace-bot[aria-pressed=true]{background:var(--raised);border-color:var(--bot)}
   .workspace-scroll {padding:12px 12px 32px}
   .workspace-content {gap:12px}
   .workspace-kpi-grid {display:flex;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x proximity;gap:7px;padding-bottom:4px;scrollbar-width:thin}
   .workspace-kpi-grid>.workspace-kpi{flex:0 0 clamp(148px,43%,218px);scroll-snap-align:start;padding:11px 12px;border-radius:14px;background:color-mix(in srgb,var(--panel) 91%,transparent)}
-  .workspace-kpi-grid>.workspace-kpi p:first-child{font-size:11px}.workspace-kpi-grid>.workspace-kpi .workspace-kpi-value{font-size:22px;margin-top:4px}.workspace-kpi-grid>.workspace-kpi>div{font-size:11px;margin-top:4px}
+  .workspace-kpi-grid>.workspace-kpi p:first-child{font-size:12px}.workspace-kpi-grid>.workspace-kpi .workspace-kpi-value{font-size:22px;margin-top:4px}.workspace-kpi-grid>.workspace-kpi>div{font-size:12px;margin-top:4px}
   .workspace-analytics-tabs{display:grid;grid-template-columns:1.12fr .8fr 1.15fr;gap:3px;padding:3px;background:color-mix(in srgb,var(--raised) 92%,transparent);border:1px solid var(--line);border-radius:13px}
   .workspace-analytics-tabs button{min-height:36px;border-radius:10px;font-size:12px;color:var(--soft);white-space:nowrap}
   .workspace-analytics-tabs button[aria-pressed=true]{background:var(--panel);border:1px solid var(--line);color:var(--ink);box-shadow:0 2px 8px rgb(var(--shadow-rgb)/.07);font-weight:650}
@@ -428,26 +433,26 @@ input[type='range']:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(
 .workspace-review::backdrop{background:#0008;backdrop-filter:blur(8px)}
 .workspace-review-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .workspace-review-grid>div{padding:10px;border:1px solid var(--line);background:var(--surface-1);border-radius:10px}
-.workspace-review-grid dt{color:var(--soft);font-size:11px}
+.workspace-review-grid dt{color:var(--soft);font-size:12px}
 .workspace-review-grid dd{font-weight:650;margin-top:5px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;font-size:14px}
 .workspace-review-grid dd span{color:var(--faint);font-weight:400}
-.workspace-review-grid small{display:block;font-size:11px;margin-top:4px}
-.workspace-reply .workspace-reply-basis{font-size:11px;line-height:1.5;margin:5px 0 8px}
+.workspace-review-grid small{display:block;font-size:12px;margin-top:4px}
+.workspace-reply .workspace-reply-basis{font-size:12px;line-height:1.5;margin:5px 0 8px}
 @media(max-width:1023px){.workspace-toolbar .workspace-primary{order:-1}.workspace-review{padding:15px}.workspace-review-grid dd{font-size:13px}}
 .workspace-more-advisors{display:grid;place-items:center;height:28px;width:28px;border:1px solid var(--line);border-radius:9px;color:var(--soft);background:color-mix(in srgb,var(--panel) 75%,transparent)}
 @media(max-width:1023px){
   .workspace-toolbar .workspace-select{min-width:0}
   .workspace-toolbar .workspace-select select{width:100px;padding-inline:8px}
-  .workspace-toolbar .workspace-segment button{padding-inline:8px;font-size:11px}
+  .workspace-toolbar .workspace-segment button{padding-inline:8px;font-size:12px}
 }
 @media(max-width:640px){
   .calendar-toolbar{flex-wrap:wrap;gap:6px;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(18px)}
   .calendar-toolbar>div{gap:6px}
-  .calendar-weekday{text-align:center;font-size:11px;padding:7px 0;letter-spacing:0}
+  .calendar-weekday{text-align:center;font-size:12px;padding:7px 0;letter-spacing:0}
   .calendar-day{min-height:68px;padding:3px;min-width:0}
   .calendar-day>div:first-child{justify-content:center;margin-bottom:3px}
   .calendar-day>div:first-child>svg{display:none}
-  .calendar-event{padding:2px 3px;font-size:11px;border-radius:4px;min-height:19px}
+  .calendar-event{padding:2px 3px;font-size:12px;border-radius:4px;min-height:19px}
   .calendar-event-amount{display:none}
 }
 @media(max-width:1023px){
@@ -501,7 +506,7 @@ input[type='range']:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(
 @media(max-width:800px){
 .drift-workspace .workspace-card,.drift-workspace .workspace-kpi{border-radius:16px}
 .workspace-chart .workspace-chart-meta{margin:14px 0;gap:12px}
-.workspace-chart-stat span,.workspace-chart-stat small,.workspace-chart-caption{font-size:11px}
+.workspace-chart-stat span,.workspace-chart-stat small,.workspace-chart-caption{font-size:12px}
 .workspace-chart-stat strong{font-size:20px}
 .drift-workspace .workspace-mobile-frame{background-color:color-mix(in srgb,var(--bg) 77%,transparent)}
 .workspace-analytics-tabs button{min-height:41px}
@@ -512,11 +517,11 @@ input[type='range']:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(
  .workspace-chart{position:relative}
  .workspace-chart .workspace-chart-meta{margin:18px 0 12px;gap:24px}
  .workspace-chart .workspace-chart-meta .workspace-segment{position:absolute;right:12px;top:10px;padding:2px}
- .workspace-chart .workspace-segment button{font-size:11px;padding:5px 9px}
+ .workspace-chart .workspace-segment button{font-size:12px;padding:5px 9px}
  .workspace-chart #curve{padding-right:112px;line-height:1.25}
  .workspace-toolbar .workspace-select{min-width:0;width:clamp(80px,24vw,115px)}
  .workspace-toolbar .workspace-select select{width:100%;padding-inline:7px;font-size:12px}
- .workspace-toolbar .workspace-segment button{padding:6px;font-size:11px}
+ .workspace-toolbar .workspace-segment button{padding:6px;font-size:12px}
  .workspace-toolbar .workspace-primary{padding-inline:9px;font-size:12px}
  .workspace-toolbar{scroll-snap-type:x proximity}
  .workspace-toolbar>*{scroll-snap-align:start}
@@ -543,4 +548,4 @@ input[type='range']:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(
 .staff-body td,.staff-body th{padding:7px 3px;border-bottom:1px solid var(--line)}
 .staff-body th{position:sticky;top:0;background:var(--panel);color:var(--soft);font-weight:500}
 .staff-body :is(td,th):last-child{text-align:right}
-@media(max-width:700px){.profit-view .workspace-chart-caption{font-size:11px}.profit-note{font-size:11px}.profit-view .workspace-tooltip{padding:9px}.profit-view .workspace-chart-meta{margin:16px 0 10px}}
+@media(max-width:700px){.profit-view .workspace-chart-caption{font-size:12px}.profit-note{font-size:12px}.profit-view .workspace-tooltip{padding:9px}.profit-view .workspace-chart-meta{margin:16px 0 10px}}

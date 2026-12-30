@@ -4,7 +4,7 @@
   border:1px solid var(--line);border-radius:14px;font:550 13px/1.3 'Inter',sans-serif;
 }
 #root button.appearance-trigger:hover{background:var(--raised)}
-body:has(dialog.team-studio[open]){overflow:hidden}
+
 dialog.team-studio {
   margin:auto; padding:0; width:min(752px,calc(100% - 24px)); max-width:none;
   max-height:calc(100dvh - 24px); box-sizing:border-box;
@@ -80,7 +80,7 @@ dialog.team-studio {
   .team-studio .studio-heading,.team-studio .studio-actions{padding:8px 14px;gap:6px}
   .team-studio .studio-heading h2{font-size:19px}
   .team-studio .studio-roster{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-  .team-studio .studio-roster button{font-size:11px;gap:1px;padding:5px 0}
+  .team-studio .studio-roster button{font-size:12px;gap:1px;padding:5px 0}
   .team-studio .studio-roster .drift-avatar{max-width:31px;max-height:31px}
   .team-studio .studio-split{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}
   .team-studio .studio-stage{padding:14px 12px;flex-direction:row;text-align:left;gap:12px;justify-content:flex-start}

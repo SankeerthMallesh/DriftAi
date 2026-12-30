@@ -11,7 +11,7 @@
 }
 #root .fd-launch:hover {background:var(--raised);border-color:var(--accent)}
 #root .fd-launch>span,.fd-dialog .fd-head span {
-  color:var(--soft);font-size:11px;border-radius:20px;
+  color:var(--soft);font-size:12px;border-radius:20px;
   background:var(--raised);padding:3px 8px;font-weight:560;letter-spacing:.01em;
 }
 #root .fd-launch>svg,.fd-dialog .fd-head>div>svg,.fd-panel h3 svg {color:var(--accent);flex-shrink:0}
@@ -72,7 +72,7 @@
 .fd-panel p:first-child {border:0;margin:0;padding:0}
 @media (max-width:374px) {
   .fd-route {gap:5px}
-  .fd-route li {font-size:11px;gap:4px}
+  .fd-route li {font-size:12px;gap:4px}
   .fd-route b {width:20px;height:20px}
   .fd-dialog .fd-actions {flex-direction:column}
   .fd-dialog .fd-actions button {width:100%}

@@ -44,6 +44,6 @@
  #root .home-nav-actions:has(.home-signin) .home-primary{display:none}
 }
 
-#root .drift-home .hero-kicker{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 18px;font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;opacity:.78}
+#root .drift-home .hero-kicker{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 18px;font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;opacity:.78}
 #root .drift-home .hero-kicker::before,#root .drift-home .hero-kicker::after{content:"";width:28px;height:1px;background:currentColor;opacity:.4}
 @media(min-width:901px){#root .drift-home[data-layout=studio] .hero-kicker{justify-content:flex-start}}

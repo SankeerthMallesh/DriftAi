@@ -237,7 +237,7 @@
  #root .home-hero .home-intro .home-cta{gap:7px;margin-top:20px}
  #root .home-intro .home-cta>*{font-size:13px;padding:10px 14px;min-height:46px}
  .welcome .overline{font-size:12px;margin-top:12px}
- #root .home-replay{bottom:16px;right:14px;min-height:44px;font-size:11px}
+ #root .home-replay{bottom:16px;right:14px;min-height:44px;font-size:12px}
  .launch-tools{border-radius:22px;padding:12px;width:calc(100% - 26px)}
  .worlds{gap:6px}
  .worlds button{padding:10px 0;flex-direction:column;gap:6px;font-size:12px;border-radius:13px}
@@ -254,7 +254,7 @@
  #root .home-demo .demo-layout{padding-block:16px;gap:13px}
  #root .home-demo .demo-controls{padding:8px;gap:9px}
  #root .home-demo .home-demo-metrics>div{padding:11px 8px;border-radius:13px}
- #root .home-demo .home-demo-metrics small{font-size:11px}
+ #root .home-demo .home-demo-metrics small{font-size:12px}
  #root .home-demo .home-demo-metrics span{font-size:12px}
  #root .home-demo .home-demo-metrics>div strong{font-size:21px}
  #root .home-demo .scene-list button{padding:6px 1px;font-size:12px}
@@ -340,7 +340,7 @@
  #root .workspace-chat-log .workspace-reply p{line-height:1.5}
  #root .workspace-chat-starters p{color:var(--soft)}
 }
-html:has(.drift-home),body:has(.drift-home){overflow-x:clip}
+
 #root .drift-home{--glass:color-mix(in srgb,var(--panel) 80%,transparent);--haze:inherit;--sky:var(--accent)}
 #root .drift-home .home-main{max-width:none;width:100%}
 #root .drift-home :is(.home-nav-inner,.home-footer){width:100%;max-width:calc(1160px + var(--pad)*2)}
@@ -381,7 +381,7 @@ html:has(.drift-home),body:has(.drift-home){overflow-x:clip}
 #root .workspace-chat-starters p{margin-top:6px}
 @media (max-width:760px){
  #root .workspace-mobile-advisors .workspace-mobile-team .workspace-bot{flex-basis:calc((100% - 18px)/4)}
- #root .workspace-mobile-advisors .workspace-mobile-team .workspace-bot .truncate{font-size:11px}
+ #root .workspace-mobile-advisors .workspace-mobile-team .workspace-bot .truncate{font-size:12px}
  #root .workspace-mobile-advisors>section>div:first-child button{min-height:34px}
  #root .workspace-chat-starters [role=group]{max-height:112px}
  #root .drift-workspace .workspace-chat-empty{padding:clamp(12px,4vh,38px) 22px;border-radius:24px}

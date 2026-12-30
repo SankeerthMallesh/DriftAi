@@ -188,7 +188,7 @@ export function BotSelector({ bots, target, onTarget, compact = false }: Selecto
             <BotIcon bot={b} size={compact ? 65 : i < 3 ? 46 : 37} />
             <span className="min-w-0 max-w-full">
               <span className="block truncate font-medium">{compact || i < 3 ? role : name}</span>
-              {!compact && <span className="block truncate text-[11px] text-faint">{i < 3 ? name : b.role}</span>}
+              {!compact && <span className="block truncate text-[12px] text-faint">{i < 3 ? name : b.role}</span>}
             </span>
           </button>
         })}

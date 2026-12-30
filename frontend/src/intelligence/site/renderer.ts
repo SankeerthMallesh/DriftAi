@@ -11,19 +11,22 @@ import { HEADING_FONT_CSS, HEADING_FONT_LETTERS } from './headingFont.ts'
 import { compositionCss, compositionFor, offerOf, type Composition } from './composition.ts'
 import { guessArt, ILLUSTRATIONS, illustrationSvg, type Illustration } from './illustrations.ts'
 import { defaultLogo, logoSvg, type Logo, type LogoColors } from './logo.ts'
-import { isDark, resolvePalette, styleCss } from './theme.ts'
+import { flavors, isDark, resolvePalette, styleCss } from './theme.ts'
 
 export { guessArt } from './illustrations.ts'
 export { PALETTE } from './theme.ts'
 
-export const RENDERER_VERSION = 'drift-site-renderer/5'
+export const RENDERER_VERSION = 'drift-site-renderer/6'
 
-/** The only script a Drift site may contain: the price calculator. Fixed text, allowed by hash. */
+/** The only two scripts a Drift site may contain, each fixed text allowed by its hash. First, the price calculator. */
 export const CALC_SCRIPT = String.raw`(()=>{for(const c of document.querySelectorAll('[data-calc]')){const opts=[...c.querySelectorAll('.calc-opt')];if(!opts.length)continue;let q=1,cur=opts.find(o=>o.getAttribute('aria-pressed')==='true')||opts[0];const qty=c.querySelector('[data-qty]'),tot=c.querySelector('[data-total]'),line=c.querySelector('[data-line]'),name=c.querySelector('[data-sum-name]');const fmt=(s,n)=>s+(Math.round(n*100)%100?n.toFixed(2):String(Math.round(n)));const draw=()=>{const p=Number(cur.dataset.price)||0,s=cur.dataset.cur||'';qty.textContent=String(q);name.textContent=cur.dataset.name||'';line.textContent=p?fmt(s,p)+' × '+q:'Free';tot.textContent=p?fmt(s,p*q):'Free';for(const o of opts)o.setAttribute('aria-pressed',o===cur?'true':'false')};for(const o of opts)o.addEventListener('click',()=>{cur=o;draw()});for(const b of c.querySelectorAll('[data-step]'))b.addEventListener('click',()=>{q=Math.min(30,Math.max(1,q+Number(b.dataset.step)));draw()});draw()}})()`
 export const CALC_SCRIPT_SHA256 = '0KyFdOZtUpqIOuSswyLw1NdKp+rSyMQfoBpbjRb4rqA='
+/** Second, the picture that turns into the next thing for sale. Without it the first picture and the whole list still show. */
+export const SPIN_SCRIPT = String.raw`(()=>{const calm=matchMedia('(prefers-reduced-motion:reduce)');for(const root of document.querySelectorAll('[data-spin]')){const picks=[...root.querySelectorAll('.pick')],arts=[...root.querySelectorAll('.turn .illo')],turn=root.querySelector('.turn');if(!turn||picks.length<2||arts.length!==picks.length)continue;let next=0,at=0,goal=0,frame=0,then=0;const show=()=>{root.dataset.at=String(next);arts.forEach((a,i)=>a.classList.toggle('on',i===next))};const step=now=>{const dt=Math.min(.032,(now-then)/1000||.016);then=now;at+=(goal-at)*(1-Math.exp(-dt*7));if(goal-at<.5)at=goal;if(goal-at<270)show();turn.style.transform=at===goal?'':'rotateY('+at%360+'deg)';frame=at===goal?0:requestAnimationFrame(step)};picks.forEach((b,i)=>b.addEventListener('click',()=>{if(i===next)return;next=i;picks.forEach((p,n)=>p.setAttribute('aria-pressed',String(n===i)));if(calm.matches)return show();goal+=360;if(!frame){then=performance.now();frame=requestAnimationFrame(step)}}))}})()`
+export const SPIN_SCRIPT_SHA256 = 'dVfltyGEnUvlbaDMZbU4AyTavkXXzorLPTsXcz0YbtI='
 
 export const ARTIFACT_CSP =
-  `default-src 'none'; script-src 'sha256-${CALC_SCRIPT_SHA256}'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src 'none'`
+  `default-src 'none'; script-src 'sha256-${CALC_SCRIPT_SHA256}' 'sha256-${SPIN_SCRIPT_SHA256}'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src 'none'`
 
 const ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
 export function escapeHtml(s: string): string {
@@ -131,6 +134,15 @@ function heroPanel(doc: SiteDocument): string {
   return `<div class="panel" role="img" aria-label="${escapeHtml(`${offer.heading}: ${items.map(it => it.title + (it.price ? ` ${it.price}` : '')).join(', ')}`)}"><div class="panel-top">${art ? `<span class="panel-ico">${illo(art, doc.name)}</span>` : ''}<p>${escapeHtml(offer.heading)}</p></div><ul aria-hidden="true">${rows}</ul>${chips ? `<div class="panel-chips" aria-hidden="true">${chips}</div>` : ''}</div>`
 }
 
+/** A drawing in up to four layers, back to front, so it can come apart and go together again. */
+function pieces(svg: string): string {
+  const shapes = svg.match(/<(?:path|circle|ellipse|rect)\b[^>]*\/>/g) ?? []
+  const solid = shapes.filter(x => !/class="i-(?:bg|shadow)"/.test(x)), layers = Math.min(4, solid.length)
+  if (layers < 2) return svg
+  const groups = Array.from({ length: layers }, (_, n) => `<g class="y${n + 4 - layers}">${solid.slice(Math.round(n * solid.length / layers), Math.round((n + 1) * solid.length / layers)).join('')}</g>`)
+  return svg.slice(0, svg.indexOf('>') + 1) + groups.join('') + '</svg>'
+}
+
 /** The opening picture for this kind of business (see composition.ts), filling its side of the
  *  screen. Drawings come from what the page offers, so two bakeries don't open on the same shelf. */
 function signature(kind: Composition, doc: SiteDocument, hero: Section, fallback: Illustration | null): string {
@@ -140,6 +152,7 @@ function signature(kind: Composition, doc: SiteDocument, hero: Section, fallback
   const named = doc.page.sections.flatMap(s => [...(s.items ?? []).map(it => it.art ?? guessArt(it.title)), s.art ?? null]).filter((a): a is Illustration => a !== null)
   const arts = [...new Set([...(main ? [main] : []), ...named])]
   const draw = (n: number) => illo(arts[n % arts.length], `${hero.id}-${n}`)
+  const tilt = (inner: string) => `<div class="tilt">${inner}</div>`
   const said = offer ? escapeHtml(`${offer.heading}: ${offer.items.map(it => it.title + (it.price ? ` ${it.price}` : '')).join(', ')}`) : ''
   const price = (it: Item) => it.price ? `<b>${escapeHtml(it.price)}</b>` : ''
   const box = (cls: string, inner: string, label = '') => `<div class="hero-art ${cls}"${label ? ` role="img" aria-label="${label}"` : ''}>${inner}</div>`
@@ -159,15 +172,17 @@ function signature(kind: Composition, doc: SiteDocument, hero: Section, fallback
   }
   if (photo) return box('is-photo sig-photo', photo)
   if (offer) {
-    // A row of the same drawing says nothing, so a shelf needs a different one for nearly everything on it.
-    const shelf = offer.items.slice(0, hero.layout === 'split' ? 3 : 4)
-    const shelfArts = shelf.map(it => it.art ?? guessArt(it.title))
-    if (kind === 'shelf' && shelfArts.every(Boolean) && new Set(shelfArts).size === shelf.length)
-      return box('sig-shelf is-panel', `<ul class="sig-list" aria-hidden="true">${shelf.map((it, n) => `<li>${illo(shelfArts[n]!, `${hero.id}-${n}`)}<p class="lab"><span>${escapeHtml(it.title)}</span>${price(it)}</p></li>`).join('')}</ul>`, said)
+    // Food comes in flavours, and other shops qualify once two things they sell look different.
+    const sold = offer.items.map(it => it.art ?? guessArt(it.title))
+    if (arts.length && offer.items.some(it => it.price) && (kind === 'shelf' || (kind === 'board' && new Set(sold.map(a => a ?? arts[0])).size > 1))) {
+      const turn = offer.items.map((_, n) => pieces(illo(sold[n] ?? arts[0], `${hero.id}-${n}`)).replace('class="illo"', `class="illo f${n}${n ? '' : ' on'}"`)).join('')
+      const picks = offer.items.map((it, n) => `<button type="button" class="pick" aria-pressed="${n === 0}"><span>${escapeHtml(it.title)}</span>${price(it)}</button>`).join('')
+      return `<div class="hero-art sig-spin is-panel" data-spin data-at="0"><div class="in"><div class="pic" aria-hidden="true"><div class="turn">${tilt(turn)}</div></div><div class="sig-list plain" role="group" aria-label="${escapeHtml(offer.heading)}">${picks}</div></div></div>`
+    }
     if (kind === 'ledger' || !arts.length) return box('sig-ledger is-panel', list(''), said)
-    if (offer.items.some(it => it.price)) return box('sig-board is-panel', `<div class="in"><div class="pic">${draw(0)}</div>${list('plain')}</div>`, said)
+    if (offer.items.some(it => it.price)) return box('sig-board is-panel', `<div class="in"><div class="pic">${tilt(pieces(draw(0)))}</div>${list('plain')}</div>`, said)
   }
-  return arts.length ? box('sig-poster', draw(0)) : ''
+  return arts.length ? box('sig-poster', tilt(pieces(draw(0)))) : ''
 }
 
 function blobArt(kind: 'abstract' | 'geometry', seed: string): string {
@@ -186,7 +201,8 @@ function linkHtml(s: Section, cls: string): string {
     const there = LINK_TARGETS.get(s.link.targetId)
     if (!here || !there || there.index === here.index + 1 || !['contact', 'pricing', 'cta'].includes(there.kind)) return ''
   }
-  return `<a class="${cls}" href="#${safeId(s.link.targetId)}">${escapeHtml(s.link.label)}</a>`
+  // A button is one line. Only a label too long for a small phone may take two.
+  return `<a class="${cls}${s.link.label.length > 20 ? ' long' : ''}" href="#${safeId(s.link.targetId)}">${escapeHtml(s.link.label)}</a>`
 }
 
 /** "$65" → { cur: "$", amount: 65 }; "Free" → amount 0. */
@@ -245,7 +261,8 @@ function sectionHtml(s: Section, index: number, doc: SiteDocument, fallbackArt: 
   const layout = `l-${escapeHtml(s.layout)}`
   const h = index === 0 ? 'h1' : 'h2'
   // A headline that is really a sentence steps down one size, so the button stays on the first screen.
-  const long = index === 0 && s.heading.length > 44 ? ' class="long"' : ''
+  const how = [index === 0 && s.heading.length > 44 ? 'long' : '', /^[“"‘]/.test(s.heading) ? 'hang' : ''].filter(Boolean).join(' ')
+  const long = how ? ` class="${how}"` : ''
   const heading = `<${h} id="${id}-title"${long}>${escapeHtml(s.heading)}</${h}>`
   const body = paragraphs(s.body)
   const items = s.items ?? []
@@ -315,23 +332,23 @@ function css(t: Theme): string {
   const font = t.display === 'serif'
     ? `ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, Cambria, "Times New Roman", serif`
     : `"Avenir Next", "Segoe UI Variable Display", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`
-  return `:root{--bg:${p.bg};--surface:${p.surface};--alt:${p.alt};--ink:${p.ink};--muted:${p.muted};--accent:${p.accent};--accent-ink:${p.accentInk};--fill:${p.fill};--fill-ink:${p.fillInk};--line:${p.line};--a1:${p.art1};--a2:${p.art2};--a3:${p.art3};--band:${p.band};--band-ink:${p.bandInk};--pad:${pad};--r:${radius};--rs:calc(var(--r)*.6);--display:${font};--field:${p.field};--rb:${t.corners === 'soft' ? '999px' : '4px'};--ease:cubic-bezier(.23,1,.32,1);--body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
-*{box-sizing:border-box}html{scroll-behavior:smooth;interpolate-size:allow-keywords}
-body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.6 var(--body);overflow-wrap:anywhere;-webkit-text-size-adjust:100%;overflow-x:hidden}
+  return `:root{--iso:rotateX(-20deg) rotateY(40deg) scale(.94);--bg:${p.bg};--surface:${p.surface};--alt:${p.alt};--ink:${p.ink};--muted:${p.muted};--accent:${p.accent};--accent-ink:${p.accentInk};--fill:${p.fill};--fill-ink:${p.fillInk};--line:${p.line};--a1:${p.art1};--art:${p.art1};--a2:${p.art2};--a3:${p.art3};--band:${p.band};--band-ink:${p.bandInk};--pad:${pad};--r:${radius};--rs:calc(var(--r)*.6);--display:${font};--field:${p.field};--rb:${t.corners === 'soft' ? '999px' : '4px'};--ease:cubic-bezier(.23,1,.32,1);--body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}::selection{background:color-mix(in srgb,var(--accent) 30%,transparent)}html{accent-color:var(--accent);scrollbar-gutter:stable;scroll-behavior:smooth;interpolate-size:allow-keywords}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.6 var(--body);overflow-wrap:anywhere;-webkit-text-size-adjust:100%;overflow-x:clip;hanging-punctuation:first last}.hang{text-indent:-.42em}:is(.l-centered,.cta-box) .hang{text-indent:0}
 .w{max-width:1200px;margin:0 auto;padding:0 24px}
 .skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:var(--bg);padding:8px 12px;border-radius:8px;z-index:9}.skip:focus{left:8px}
 h1,h2,h3{font-family:var(--display);line-height:1.05;margin:0 0 .5em;letter-spacing:-.022em;text-wrap:balance}h1{font-size:clamp(2.5rem,6vw,4.5rem);line-height:1;letter-spacing:-.032em}h2{font-size:clamp(2rem,4vw,3rem)}h3{font-size:1.25rem;line-height:1.2;letter-spacing:-.01em}
-p{margin:0 0 1em;max-width:62ch;text-wrap:pretty}p:last-child{margin-bottom:0}.lead{font-size:1.25rem;line-height:1.5;color:var(--muted);max-width:46ch}.price,.panel li b,.tot b,.stepper output{font-variant-numeric:tabular-nums}
+p{margin:0 0 1em;max-width:62ch;text-wrap:pretty}p:last-child{margin-bottom:0}.lead{font-size:1.25rem;line-height:1.5;color:var(--muted);max-width:46ch}.price,.panel li b,.tot b,.stepper output,.calc-sum{font-variant-numeric:tabular-nums slashed-zero}
 a:focus-visible,summary:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
 .eyebrow{font:600 1rem/1.3 var(--body);color:var(--accent);margin:0 0 16px}
 .eyebrow.pill{color:var(--ink)}
 .l-centered .eyebrow{margin-left:auto;margin-right:auto}
 .btn{display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:48px;padding:12px 24px;border-radius:var(--rb);background:var(--fill);color:var(--fill-ink);text-decoration:none;font-weight:650;border:0;transition:transform .16s var(--ease),background-color .16s ease}.btn:active{transform:scale(.97)}
-.btn.light{background:var(--ink);color:var(--bg)}.btn.full{width:100%}
+.btn:not(.long),.textlink{white-space:nowrap}.btn.long{text-wrap:balance}.btn.light{background:var(--ink);color:var(--bg)}.btn.full{width:100%}
 .textlink{color:var(--ink);font-weight:650;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:5px;display:inline-block;padding:12px 0}
 header.top{position:sticky;top:0;z-index:6;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
 .bar{display:flex;gap:16px;align-items:center;justify-content:space-between;min-height:68px}
-.brand{min-width:0;display:flex;align-items:center;gap:12px;font:700 1.25rem/1.1 var(--display);color:var(--ink);text-decoration:none}.brand .mark{width:38px;height:38px;flex:none}
+.brand{min-width:0;display:flex;align-items:center;gap:12px;font:700 1.25rem/1.1 var(--display);color:var(--ink);text-decoration:none}.brand .mark{width:38px;height:38px;flex:none;overflow:visible}.mark,.tilt{--side:color-mix(in srgb,var(--ink) 46%,var(--field));--thick:drop-shadow(-1px -.5px 0 var(--side)) drop-shadow(-2px -1px 0 var(--side)) drop-shadow(-3px -1.6px 0 var(--side))}.mark{--side:color-mix(in srgb,var(--ink) 40%,var(--fill))}.mark>:first-child{--by:-5px -3px}.mark>:last-child{--by:5px 3px}
 nav.main ul{display:flex;gap:4px 24px;list-style:none;margin:0;padding:0}nav.main a{white-space:nowrap;color:var(--muted);text-decoration:none;font-size:1rem;padding:12px 0;display:inline-block}
 .bar .btn{white-space:nowrap;flex:none;min-height:44px;padding:8px 16px;font-size:1rem}
 .ticker{background:var(--band);color:var(--band-ink);overflow:hidden;white-space:nowrap;font:600 1rem/1 var(--body);border-bottom:1px solid var(--line)}
@@ -387,9 +404,11 @@ footer.foot{background:var(--band);color:var(--band-ink);padding:64px 0 48px;bor
 .hero h1.long{font-size:clamp(2rem,4.4vw,3rem);max-width:20ch;line-height:1.08}
 @media (max-width:860px){.gallery.l-editorial .tile:first-child{grid-row:auto}.gallery.l-editorial .tile:first-child>.pic,.gallery.l-editorial .tile:first-child>.blob{min-height:0;aspect-ratio:4/3}.text.l-editorial .t-head{position:static}.text.l-editorial .prose-wrap>div{gap:16px}nav.main{display:none}.hero.l-split.has-art .w,.showcase,.calc,.faq-grid,.foot-grid,.text.l-editorial .prose-wrap>div{grid-template-columns:1fr}.showcase .shot{order:-1}.gallery.l-editorial .tiles{grid-template-columns:1fr}.steps-wrap[class] .step-list[class]{grid-template-columns:1fr}.step{grid-template-columns:52px 1fr;gap:16px}.rows li{grid-template-columns:minmax(0,1fr) auto;gap:6px 24px}.rows li>div{grid-column:1/-1;grid-row:2;padding:0}.rows .price{grid-column:2;grid-row:1}.contact-card,.cta.l-split .cta-box{grid-template-columns:minmax(0,1fr)}.cta.l-split .cta-box{align-items:start}.hero.l-split .hero-art::before,.hero.l-editorial .hero-art::before{inset:-24px -50vw calc(var(--hp)*-1)}.hero.l-split.has-art .w,.hero.l-editorial.has-art .w{gap:64px}.hero-art{padding-top:12px}.hero-art>.illo{width:min(112%,440px);margin:-6% 0}.hero-art.is-photo{aspect-ratio:4/3}}
 @media (max-width:520px){body{font-size:1rem}.w{padding:0 16px}.bar .btn{display:none}}
+@media (hover:hover) and (pointer:fine){.brand:hover .mark,:is(.pic,.sig-poster):hover .tilt{transform:var(--iso)}.brand:hover .mark>*{filter:var(--thick)}.brand:hover .mark>:not(:only-child){translate:var(--by)}:is(.pic,.sig-poster):hover .tilt g{translate:var(--by);filter:var(--thick)}}
 @media (hover:hover) and (pointer:fine){.btn:hover{background-color:color-mix(in srgb,var(--fill) 88%,#000)}.btn.light:hover{background-color:color-mix(in srgb,var(--ink) 86%,var(--bg))}nav.main a:hover{color:var(--ink)}.ticker:hover .ticker-track{animation-play-state:paused}.foot a:hover{opacity:1;text-decoration:underline}}
-@media (prefers-reduced-motion:no-preference){.hero-copy>:is(h1,.lead){animation:rise .5s var(--ease) both}.hero-copy>.lead{--y:8px}.hero-copy>.actions{--y:4px;animation:rise .4s var(--ease) .09s both}.hero-copy>.eyebrow,.hero-art{animation:show .5s ease both}@keyframes rise{from{opacity:0;transform:translateY(var(--y,16px))}}@keyframes show{from{opacity:0}}.qa details::details-content{height:0;overflow:clip;transition:height .2s var(--ease),content-visibility .2s allow-discrete}.qa details[open]::details-content{height:auto}}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.ticker-track{animation:none}.btn{transition:background-color .16s ease}.btn:active{transform:none}.calc-opt:active,.stepper button:active{transform:none}}
+@media (hover:none){.brand:active .mark,:is(.pic,.sig-poster):active .tilt{transform:var(--iso)}.brand:active .mark>*{filter:var(--thick)}.brand:active .mark>:not(:only-child){translate:var(--by)}:is(.pic,.sig-poster):active .tilt g{translate:var(--by);filter:var(--thick)}}
+@media (prefers-reduced-motion:no-preference){.mark,.mark>*,.tilt,.tilt g{transition:transform .45s var(--ease),translate .45s var(--ease),filter .45s var(--ease)}header .mark,.tilt{animation:flat 1s .4s var(--ease) backwards}header .mark>*,.tilt g{animation:apart 1s .4s var(--ease) backwards;animation-name:apart,thick}header .mark>:only-child{--by:0 0}@keyframes flat{from{transform:var(--iso)}}@keyframes apart{from{translate:var(--by)}}@keyframes thick{from{filter:var(--thick)}}.hero-copy>:is(h1,.lead){animation:rise .5s var(--ease) both}.hero-copy>.lead{--y:8px}.hero-copy>.actions{--y:4px;animation:rise .4s var(--ease) .09s both}.hero-copy>.eyebrow,.hero-art{animation:show .5s ease both}@keyframes rise{from{opacity:0;transform:translateY(var(--y,16px))}}@keyframes show{from{opacity:0}}.qa details::details-content{height:0;overflow:clip;transition:height .2s var(--ease),content-visibility .2s allow-discrete}.qa details[open]::details-content{height:auto}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.mark,.tilt{transform:none!important}.mark>*,.tilt g{translate:none!important;filter:none!important}.ticker-track{animation:none}.btn{transition:background-color .16s ease}.btn:active{transform:none}.calc-opt:active,.stepper button:active{transform:none}}
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more){header.top{background:var(--bg);backdrop-filter:none}.card,.panel{box-shadow:0 0 0 1px var(--ink)}}${styleCss(t.style)}`
 }
 
@@ -445,6 +464,7 @@ export function renderSite(doc: SiteDocument, images: SiteImages = new Map()): s
   const footMark = brandMark(doc, !LOOK && doc.theme.style !== 'simple')
   const headed = [doc.name, ...sections.flatMap(s => [s.heading, ...(s.items ?? []).flatMap(it => [it.title, it.price ?? ''])])].join(' ')
   const headingFont = LOOK && doc.theme.display === 'sans' && HEADING_FONT_LETTERS.test(headed) ? HEADING_FONT_CSS + '.look{--display:"Drift Heading",system-ui,sans-serif}' : ''
+  const body = sections.map((s, n) => sectionHtml(s, n, doc, fallbackArt)).join('\n')
   const html = `<!doctype html>
 <html lang="en">
 <head>
@@ -455,18 +475,23 @@ export function renderSite(doc: SiteDocument, images: SiteImages = new Map()): s
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(doc.page.title)}</title>
 <meta name="description" content="${escapeHtml(doc.page.description)}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${escapeHtml(doc.page.title)}">
+<meta property="og:description" content="${escapeHtml(doc.page.description)}">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="${resolvePalette(doc.theme).bg}">
 <meta name="generator" content="${RENDERER_VERSION}">
-<style>${css(doc.theme)}${hero?.layout==='editorial'||hero?.layout==='image-led'?CUSTOM_HERO_CSS:''}${compositionCss(LOOK)}${headingFont}</style>
+<style>${css(doc.theme)}${hero?.layout==='editorial'||hero?.layout==='image-led'?CUSTOM_HERO_CSS:''}${compositionCss(LOOK)}${body.includes(' data-spin') ? flavors(doc.theme).map((f, n) => `.look:has([data-at="${n + 1}"]){--field:${f}}`).join('') : ''}${headingFont}</style>
 </head>
 <body${LOOK ? ` class="look look-${LOOK}${doc.theme.corners === 'square' ? ' sq' : ''}${isDark(doc.theme) ? ' dk' : ''}"` : ''}>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="w bar"><a class="brand" href="#${safeId(hero?.id ?? 'main')}">${mark}${escapeHtml(doc.name)}</a>${navItems ? `<nav class="main" aria-label="Sections"><ul>${navItems}</ul></nav>` : ''}${headBtn}</div></header>
 ${ticker}
 <main id="main">
-${sections.map((s, n) => sectionHtml(s, n, doc, fallbackArt)).join('\n')}
+${body}
 </main>
 <footer class="foot"><div class="w"><div class="foot-grid"><div><a class="brand" href="#${safeId(hero?.id ?? 'main')}">${footMark}${escapeHtml(doc.name)}</a><p>${escapeHtml(doc.page.description)}</p></div><div><h4>On this page</h4><ul>${footItems}</ul></div></div><small>${escapeHtml(doc.name)} · Draft made with Drift. Not published.</small></div></footer>
-${needsScript ? `<script>${CALC_SCRIPT}</script>` : ''}
+${needsScript ? `<script>${CALC_SCRIPT}</script>` : ''}${body.includes(' data-spin') ? `<script>${SPIN_SCRIPT}</script>` : ''}
 </body>
 </html>
 `
@@ -481,11 +506,11 @@ export function staticArtifactIssues(html: string): string[] {
   const issues: string[] = []
   const bytes = new TextEncoder().encode(html).length
   if (bytes > LIMITS.maxRenderedHtmlBytes) issues.push(`artifact larger than ${LIMITS.maxRenderedHtmlBytes} bytes`)
-  // Our own CSP and our one calculator script are the only allowed exceptions; strip them first.
+  // Our own CSP and our two fixed scripts, once each, are the only allowed exceptions; strip them first.
   const cspTag = `<meta http-equiv="Content-Security-Policy" content="${ARTIFACT_CSP}">`
   let scanned = html.split(cspTag).join('')
   if (scanned.length !== html.length - cspTag.length) issues.push('CSP declaration missing or repeated')
-  scanned = scanned.split(`<script>${CALC_SCRIPT}</script>`).join('')
+  for (const own of [CALC_SCRIPT, SPIN_SCRIPT]) scanned = scanned.replace(`<script>${own}</script>`, () => '')
   // Our own heading font, exactly as built, once. Any other font, file or address is still refused.
   scanned = scanned.replace(HEADING_FONT_CSS, '')
   // Our own picture tags: an inline data: image (webp/jpeg, base64 only) and escaped alt text.

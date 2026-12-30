@@ -372,7 +372,7 @@ export function UserAvatar({ user, size = 24 }: { user: AuthUser; size?: number 
   return (
     <span
       aria-hidden="true"
-      className="grid shrink-0 place-items-center rounded-full border border-rail bg-surface-2 font-mono text-[11px] font-medium text-ink"
+      className="grid shrink-0 place-items-center rounded-full border border-rail bg-surface-2 font-mono text-[12px] font-medium text-ink"
       style={{ width: size, height: size }}
     >
       {userInitials(user)}

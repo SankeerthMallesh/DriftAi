@@ -85,6 +85,17 @@ export function resolvePalette(t: Theme): Colors & { fill: string; fillInk: stri
   }
 }
 
+/** Panel colours for the second, third and fourth thing on offer. Words stay as readable on them as on the first. */
+export function flavors(t: Theme): string[] {
+  const p = resolvePalette(t), own = PALETTE[t.palette]
+  const far = (a: string, b: string) => [1, 3, 5].reduce((sum, i) => sum + Math.abs(parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)), 0) >= 30
+  const chosen = [p.field]
+  // The owner's colours first. If those all come out alike (they picked white), the palette's, then a tint of the text.
+  const tries = [p.art1, p.art2, mix(p.art1, 0.5, p.art3), own.art1, own.art2, own.art3].map(c => fieldFor(c, p)).concat([0.08, 0.14, 0.2].map(k => mix(p.ink, k, p.bg)))
+  for (const f of tries) if (chosen.length < 4 && chosen.every(c => far(c, f))) chosen.push(f)
+  return chosen.slice(1)
+}
+
 /** Extra CSS for each preset, added after the base styles. */
 const STYLE_CSS: Record<SiteStyle, string> = {
   casual: `:root{--r:28px;--rb:999px;--display:ui-rounded,"SF Pro Rounded","Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}.sec.alt{background:none}.hero{background:color-mix(in srgb,var(--a3) 62%,var(--bg));border-radius:0 0 48px 48px}.hero .lead{color:var(--ink)}.cta{background:var(--fill);color:var(--fill-ink)}.cta .eyebrow{color:var(--fill-ink)}.cta-box .btn.light{background:var(--fill-ink);color:var(--fill)}h1,h2,h3{font-weight:800}h1{letter-spacing:-.03em}

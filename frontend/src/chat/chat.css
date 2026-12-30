@@ -67,7 +67,7 @@
  .dchat-acts button{min-width:44px;height:44px}
  .dchat-drift .dchat-acts{margin-left:-6px}
  /* Grows out of the + button, and leaves the same way a little faster. */
- .dchat-tools{display:none;opacity:0;transform:scale(.95);transform-origin:18px 100%;transition:opacity 120ms var(--ease-out),transform 120ms var(--ease-out),display 120ms allow-discrete;position:absolute;left:8px;bottom:60px;z-index:5;width:210px;padding:6px;border:1px solid var(--rail);border-radius:18px;background:var(--panel);box-shadow:0 12px 34px #0006}
+ .dchat-tools{display:none;opacity:0;transform:scale(.95);transform-origin:18px 100%;transition:opacity 120ms var(--ease-out),transform 120ms var(--ease-out),display 120ms allow-discrete;position:absolute;left:8px;bottom:60px;z-index:5;width:210px;padding:6px;border:1px solid var(--rail);border-radius:18px;background:var(--panel);box-shadow:0 12px 34px var(--shadow)}
  .dchat-tools[data-open=true]{display:grid;opacity:1;transform:none;transition-duration:180ms}
  @starting-style{.dchat-tools[data-open=true]{opacity:0;transform:scale(.95)}}
  .dchat-tools:not([data-open=true]){pointer-events:none}

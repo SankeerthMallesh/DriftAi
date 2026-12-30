@@ -9,7 +9,7 @@ Every site without a named style (casual, professional, simple, bold) shares the
 - **The page is nearly white or nearly black**, with a hint of the palette. Grey text and hairlines do the rest.
 - **One rounded panel of colour opens the page and one closes it.** Everything between is quiet: no bands, outlines or shadows.
 - **To stress something, make it bigger.** Don't add a box or a colour.
-- **The first screen fits the business**: a shelf of products, a price board, arches, a list of services, a wall of work, or one drawing. Drift works this out from the draft, so the AI's instructions stay short.
+- **The first screen fits the business**: a big picture that turns into each product, a price board, arches, a list of services, a wall of work, or one drawing. Drift works this out from the draft, so the AI's instructions stay short.
 - **The same drawing never appears twice in one opening.** Fewer pictures mean fewer frames, and photos never sit beside drawings.
 - **Headings use Gabarito**, carried inside the page (16 KB). It is the only font the safety check lets through. Headings with letters it lacks keep the reader's own font.
 
@@ -33,3 +33,33 @@ Source: [emilkowalski/skills](https://github.com/emilkowalski/skills) (MIT).
 - Questions open in 200ms, and nothing waits for a scroll to appear.
 - Movement, see-through bars and faint edges give way when a visitor asks for less motion, less transparency or more contrast.
 - Every look is checked with long names, long emails, one-word names and big prices, not just tidy samples (`break-ui`).
+
+## Flat, apart, and turning
+
+- **The logo and the opening drawing come apart.** They arrive in pieces and close up once. Pointing at them, or pressing on a phone, opens them again. This is CSS only.
+- **The opening picture turns into the next thing for sale** (`SPIN_SCRIPT`). The visitor picks a row; the picture, the panel colour and the closing panel change together, while the drawing is edge-on. It never runs by itself.
+- It is used for food, and for a shop whose items have at least two different drawings.
+- Pieces carry no labels. Drift doesn't know what the parts of someone's product are.
+- Without the script, or with less motion asked for, the first picture and every price still show.
+
+## So it doesn't look generated
+
+The owner's checklist, and where each point lives.
+
+1. Line everything up: one 1200 page width and the spacing ladder.
+2. Title and preview: `og:` tags and `theme-color` in every page. A preview picture needs a public address, so it waits until a site is online.
+3. Smooth movement, or none: all of it is off for people who ask.
+4. One kind of grey: `--muted` and `--hair` are mixed from the site's own ink.
+5. A button stays on one line. Only a label over 20 letters may take two.
+6. Soft colour: flat panels, no loud gradients.
+7. Slashed zeros in the price calculator.
+8. Things that belong together fade together.
+9. Readable text: checked for contrast in every palette.
+10. The site's own colours on selected text and controls.
+11. The focus outline is always there.
+12. No sideways scroll: checked from 320 to 1440.
+13. Nothing under 14px in a customer's site (12px in Drift itself), and no thin weights.
+14. Error messages say what happened and what to do.
+15. The page doesn't jump: room is kept for the scroll bar.
+16. Shadows take the page's hue, never plain black.
+17. Opening quote marks hang outside the text.

@@ -38,9 +38,9 @@ export default class ErrorBoundary extends Component<Props, State> {
         </div>
         <div className="space-y-1.5">
           <h2 className="text-[16px] font-semibold text-ink">
-            {this.props.fallbackTitle ?? 'Something went wrong rendering this view'}
+            {this.props.fallbackTitle ?? 'This page could not be drawn'}
           </h2>
-          <p className="text-[13px] text-soft">This view could not finish loading. Try opening it again.</p>
+          <p className="text-[13px] text-soft">Part of it stopped working while it loaded. What you saved is safe. Try opening it again.</p>
         </div>
         <button
           type="button"

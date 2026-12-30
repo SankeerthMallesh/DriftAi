@@ -15,8 +15,8 @@ const PROBLEMS: Record<string, string> = {
   reconnect: 'Access ended. Disconnect, then connect again.',
   not_connected: 'This is no longer connected.',
   one_at_a_time: 'Already loading. Try again in a moment.',
-  service_busy: 'The service is busy. Try again later.',
-  service_error: 'The service did not answer properly. Try again later.',
+  service_busy: 'The service is getting too many requests. Wait a minute, then try again.',
+  service_error: 'The service sent back an answer Drift could not read. Try again in a few minutes.',
 }
 async function ask(method: string, path = ''): Promise<{ ok: boolean; data: Record<string, unknown>; error: string; answered: boolean }> {
   let answered = false

@@ -20,7 +20,7 @@
 .gallery-option>span{font-size:12px;color:var(--soft)}
 .gallery-option small{color:var(--soft);display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;padding-top:12px;margin-top:auto}
 .gallery-selected{position:absolute;top:4px;right:3px;color:var(--good)}
-@media(max-width:600px){.business-gallery{padding:16px}.gallery-grid{gap:8px}.gallery-art{height:66px}.gallery-option{padding:10px}.gallery-option strong{font-size:14px}.business-trigger.compact{font-size:11px}.business-trigger.compact .business-trigger-icon{display:none}}
+@media(max-width:600px){.business-gallery{padding:16px}.gallery-grid{gap:8px}.gallery-art{height:66px}.gallery-option{padding:10px}.gallery-option strong{font-size:14px}.business-trigger.compact{font-size:12px}.business-trigger.compact .business-trigger-icon{display:none}}
 /* Integrated example instrument, with a real scenario path and capacity indicator. */
 .drift-home{--demo-purple:#be9cff}
 :root[data-theme=light] .drift-home{--demo-purple:#7850af}
@@ -59,13 +59,13 @@
 @media(max-width:720px){
 .home-demo .home-demo-heading{flex-wrap:wrap;gap:10px}.home-demo .home-demo-heading p{font-size:12px}
 .home-demo .business-trigger{padding:9px 12px;max-width:100%;min-height:42px}
-.home-demo .demo-controls{flex-wrap:wrap;gap:6px;margin:16px 0}.home-demo .scene-list{flex:1 1 100%}.home-demo .scene-list button{padding:4px 8px;font-size:11px}
+.home-demo .demo-controls{flex-wrap:wrap;gap:6px;margin:16px 0}.home-demo .scene-list{flex:1 1 100%}.home-demo .scene-list button{padding:4px 8px;font-size:12px}
 .home-demo .demo-layout{display:flex;flex-direction:column}
 .home-demo .demo-layout .home-demo-metrics{display:grid;grid-template-columns:1.25fr .75fr;gap:12px;border:none;padding:18px 0 12px}
 .home-demo .demo-layout .home-demo-metrics strong{font-size:29px}
 .home-demo .demo-layout .demo-crew{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:3px 12px}
 .home-demo .demo-crew strong{text-align:right;font-size:20px}
-.home-demo .demo-crew small{text-align:right;font-size:11px}
+.home-demo .demo-crew small{text-align:right;font-size:12px}
 .home-demo .plot-frame{border-top:1px solid var(--line);padding:15px 0}
 .home-demo .plot-frame .home-demo-chart{height:185px}
 .home-demo .demo-insight{gap:9px;margin-bottom:12px}
@@ -95,15 +95,15 @@
 .decision-input.border-bad{border-color:var(--bad)}
 .decision-input>.num{font-size:15px;color:var(--faint)}
 .decision-value{font-family:Inter,sans-serif;font-size:22px;font-weight:550;letter-spacing:-.045em;font-variant-numeric:tabular-nums;color:var(--ink);padding:3px;min-height:35px}
-.decision-input .text-xs{font-size:11px}
+.decision-input .text-xs{font-size:12px}
 .decision-field.decision-wide .decision-value{font-size:29px}
 .decision-field.decision-wide input[type=range]{--accent:var(--chart-a);margin:5px 0 0}
 .decision-field.decision-wide input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:20px}
-.decision-field p{font-size:11px;padding:7px 0 0}
+.decision-field p{font-size:12px;padding:7px 0 0}
 .decision-assumptions{margin-top:16px;border-top:1px solid var(--line);padding:5px 0}
 .decision-assumptions summary{font-size:13px;color:var(--soft)}
 .decision-assumptions .decision-field{grid-column:1/-1}
-@media(max-width:350px){.decision-field{padding:9px}.decision-tabs button{font-size:11px}.decision-value{font-size:19px}}
+@media(max-width:350px){.decision-field{padding:9px}.decision-tabs button{font-size:12px}.decision-value{font-size:19px}}
 @media(max-width:600px){
 .decision-editor>div:first-child{min-height:26px}
 .decision-editor>input{height:39px}

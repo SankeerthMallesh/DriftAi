@@ -1,8 +1,8 @@
 /** The look every Drift site gets, whichever AI wrote it. */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { renderSite, staticArtifactIssues } from '../../src/intelligence/site/renderer.ts'
-import { contrast, resolvePalette, STYLES } from '../../src/intelligence/site/theme.ts'
+import { renderSite, SPIN_SCRIPT, staticArtifactIssues } from '../../src/intelligence/site/renderer.ts'
+import { contrast, flavors, resolvePalette, STYLES } from '../../src/intelligence/site/theme.ts'
 import { DENSITIES, CORNERS, PALETTES } from '../../src/intelligence/site/document.ts'
 import { COMPOSITIONS, compositionFor } from '../../src/intelligence/site/composition.ts'
 import { bikeDoc } from './helpers.ts'
@@ -119,4 +119,50 @@ test('the heading font travels inside the page, only where it has every letter',
   d.name = 'Spoke'
   d.theme.display = 'serif'
   assert.ok(!renderSite(d).includes('"Drift Heading"'))
+})
+
+/** A cafe with three things for sale. */
+const cafe = () => {
+  const d = bikeDoc()
+  d.purpose = d.name = d.page.description = TRADE.shelf
+  d.theme = { palette: 'paper', display: 'sans', density: 'airy', corners: 'soft' }
+  const items = ['Rye loaf', 'Flat white', 'Lemon cake'].map((title, n) => ({ title, body: 'Made here.', price: `$${n + 4}` }))
+  d.page.sections = [d.page.sections[0], { id: 'sold', kind: 'services', layout: 'cards', heading: 'What we make', items }, ...d.page.sections.slice(1).filter(s => s.kind !== 'services' && s.kind !== 'pricing')]
+  return d
+}
+
+test('the opening picture turns into each thing for sale, and says everything without the script', () => {
+  const html = renderSite(cafe())
+  assert.deepEqual(staticArtifactIssues(html), [])
+  assert.equal(html.split(SPIN_SCRIPT).length, 2)
+  assert.equal((html.match(/class="pick"/g) ?? []).length, 3)
+  assert.equal((html.match(/class="pick" aria-pressed="true"/g) ?? []).length, 1)
+  assert.equal((html.match(/class="illo f\d on"/g) ?? []).length, 1)
+  for (const said of ['Rye loaf', 'Flat white', 'Lemon cake', '$4', '$5', '$6']) assert.ok(html.includes(said), said)
+  assert.ok(!/setInterval|autoplay/.test(html), 'it only moves when asked')
+  assert.ok(staticArtifactIssues(html.replace(SPIN_SCRIPT, () => SPIN_SCRIPT + ' ')).includes('script tag'), 'a changed script is refused')
+  assert.ok(staticArtifactIssues(html.replace('</body>', () => `<script>${SPIN_SCRIPT}</script></body>`)).includes('script tag'), 'and so is a second copy')
+})
+
+test('every colour the panel turns to is different, and readable', () => {
+  for (const palette of PALETTES) for (const accent of ACCENTS) {
+    const t = { palette, display: 'sans', density: 'airy', corners: 'soft', ...(accent ? { accent } : {}) } as const
+    const p = resolvePalette(t), all = [p.field, ...flavors(t)]
+    assert.equal(all.length, 4)
+    assert.equal(new Set(all).size, 4, `${palette} ${accent ?? ''} ${all}`)
+    for (const f of all) assert.ok(contrast(p.ink, f) >= 4.5, `${palette} ${accent ?? ''} ${f}`)
+  }
+})
+
+test('the page has a title and preview, buttons on one line, and hanging quotes', () => {
+  const d = cafe()
+  const hero = d.page.sections[0]
+  hero.heading = '“Best bread I ever had”'
+  hero.link = { targetId: 'sold', label: 'See the bread' }
+  const html = renderSite(d)
+  assert.match(html, /<meta property="og:title" content="[^"]+">/)
+  assert.match(html, /<meta property="og:description" content="[^"]+">/)
+  assert.match(html, /<meta name="theme-color" content="#[0-9a-f]{6}">/)
+  assert.match(html, /<h1 [^>]*class="hang"/)
+  assert.ok(html.includes('.btn:not(.long),.textlink{white-space:nowrap}'))
 })

@@ -59,7 +59,7 @@
 .cal-month-grid [data-outside=true]{color:var(--soft);background:color-mix(in srgb,var(--bg) 63%,transparent)}
 .cal-month-grid [aria-current=date] b{color:var(--cal-tone);font-weight:750;text-decoration:underline;text-underline-offset:3px}
 .drift-cal .cal-month-grid [aria-pressed=true]{background:var(--cal-wash);border-color:var(--cal-tone)}
-.cal-count{position:absolute;right:5px;top:3px;font-size:11px;color:var(--soft)}
+.cal-count{position:absolute;right:5px;top:3px;font-size:12px;color:var(--soft)}
 .cal-markers{display:flex;gap:3px;height:6px}
 .drift-cal [data-cat]{display:inline-block;background:var(--mark,var(--cal-tone));height:6px;width:6px;border-radius:100%}
 .cal-sheet>p{padding:14px 20px;border-top:1px solid var(--line);font-size:13px}

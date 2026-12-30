@@ -17,7 +17,7 @@
   text-align:left
 }
 #root .workspace-rail .rail-heading {
-  font-size:11px;line-height:1.35;color:var(--soft);letter-spacing:.1em;
+  font-size:12px;line-height:1.35;color:var(--soft);letter-spacing:.1em;
   font-weight:600;text-transform:uppercase;padding:8px 10px 9px
 }
 #root .workspace-rail .rail-heading:not(:first-child){border-top:1px solid var(--line);margin-top:9px;padding-top:20px}
@@ -90,7 +90,7 @@
   #root .workspace-shell[data-preview=true] .workspace-rail {padding-inline:6px}
   #root .workspace-shell[data-preview=true] .workspace-rail .rail-heading,
   #root .workspace-shell[data-preview=true] .workspace-rail small {display:none}
-  #root .workspace-shell[data-preview=true] .workspace-rail button {font-size:11px;text-align:center;padding:6px 3px;flex-direction:column;gap:5px}
+  #root .workspace-shell[data-preview=true] .workspace-rail button {font-size:12px;text-align:center;padding:6px 3px;flex-direction:column;gap:5px}
 }
 @media(max-width:860px){
   #root dialog.workspace-shell[open] {--strip:76px;padding:calc(var(--strip) + env(safe-area-inset-top)) 0 0}
@@ -99,7 +99,7 @@
     width:100%;height:calc(var(--strip) + env(safe-area-inset-top));gap:6px;
     border:0;border-bottom:1px solid var(--line);scroll-padding-inline:12px;scrollbar-width:none
   }
-  #root .workspace-rail button {width:auto;min-width:66px;max-width:118px;padding:3px 7px;gap:3px;flex-direction:column;justify-content:center;font-size:11px;text-align:center}
+  #root .workspace-rail button {width:auto;min-width:66px;max-width:118px;padding:3px 7px;gap:3px;flex-direction:column;justify-content:center;font-size:12px;text-align:center}
   #root .workspace-rail button>span:last-child {width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #root .workspace-rail small,#root .workspace-rail .rail-heading {display:none}
   #root .workspace-shell[data-intake=true] .talk-feed {padding-top:28px}
