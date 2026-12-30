@@ -45,6 +45,6 @@ const words = (): Plugin => {
 export default defineConfig({
   root: import.meta.dirname, base: './', publicDir: false,
   plugins: [words(), react(), tailwindcss()],
-  define: { 'import.meta.env.VITE_DRIFT_INTELLIGENCE_ENABLED': '"false"', 'import.meta.env.VITE_DRIFT_FREE_CLOUD_ENABLED': '"false"', 'import.meta.env.VITE_GOOGLE_CLIENT_ID': '""' },
+  define: { 'import.meta.env.VITE_DRIFT_PLANS': '"true"', 'import.meta.env.VITE_DRIFT_INTELLIGENCE_ENABLED': '"false"', 'import.meta.env.VITE_DRIFT_FREE_CLOUD_ENABLED': '"false"', 'import.meta.env.VITE_GOOGLE_CLIENT_ID': '""' },
   build: { outDir: 'dist', emptyOutDir: true },
 })

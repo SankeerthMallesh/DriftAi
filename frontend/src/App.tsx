@@ -708,7 +708,7 @@ export default function App({ scope, signedIn, justCreated=false, opening }: { s
       </ErrorBoundary>
     </> )
   }
-  if (view === 'dashboard' || view === 'skills' || view === 'connections') {
+  if (view === 'dashboard' || view === 'skills' || view === 'connections' || view === 'plans') {
     return (<>
       {sites}
       <ErrorBoundary fallbackTitle="Could not load this page">

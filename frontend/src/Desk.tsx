@@ -1,16 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, FileUp } from 'lucide-react'
 import { useAuth, UserAvatar } from './auth'
 import Connections from './ConnectionsPage'
 import Dashboard from './dashboard/Dashboard'
+import { PLANS_ON, type DeskPage } from './deskAddress'
 import DriftLogo from './DriftLogo'
 import SkillsPage from './skills/SkillsPage'
 import type { AppView, CalendarEvent } from './types'
 import './desk.css'
 
-export type DeskView = 'dashboard' | 'skills' | 'connections'
-export const DESK: DeskView[] = ['dashboard', 'skills', 'connections']
-const TAB = { dashboard: 'Dashboard', skills: 'Skills', connections: 'Connections' }
+const Plans = lazy(() => import('./billing/Plans'))
+export type DeskView = DeskPage
+export const DESK: DeskView[] = ['dashboard', 'skills', 'connections', ...(PLANS_ON ? ['plans' as const] : [])]
+const TAB = { dashboard: 'Dashboard', skills: 'Skills', connections: 'Connections', plans: 'Plans' }
 
 /** Dashboard, Skills and Connections share one black page and one bar at the top. */
 export default function Desk({ view, onNavigate, onBack, events, now }: { view: DeskView; onNavigate: (v: AppView) => void; onBack: () => void; events?: CalendarEvent[]; now?: Date }) {
@@ -30,6 +32,7 @@ export default function Desk({ view, onNavigate, onBack, events, now }: { view: 
     </header>
     {view === 'dashboard' ? <main id="desk-main"><Dashboard subject={me?.sub ?? null} events={events} now={now} onNavigate={onNavigate} file={file} onFile={setFile}/></main>
       : view === 'skills' ? <SkillsPage onNavigate={onNavigate}/>
+      : view === 'plans' ? <main id="desk-main"><div className="desk-title"><h1 tabIndex={-1}>Plans</h1></div><Suspense fallback={<p role="status">Loading the plans…</p>}><Plans onNavigate={onNavigate}/></Suspense></main>
       : <main id="desk-main"><div className="desk-title"><h1 tabIndex={-1}>Connections</h1><p>Link a service, and set up your business once.</p></div><Connections onNavigate={onNavigate}/></main>}
   </div>
 }

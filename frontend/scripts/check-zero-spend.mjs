@@ -7,7 +7,7 @@ import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
-const scanDirs = ['src/intelligence', 'server/intelligence', 'server/auth', 'server/connect', 'server/saved', 'functions/api']
+const scanDirs = ['src/intelligence', 'server/intelligence', 'server/auth', 'server/connect', 'server/saved', 'server/billing', 'src/billing', 'functions/api']
 const FORBIDDEN = [
   [/\bopenai\b/i, 'OpenAI'],
   [/anthropic/i, 'Anthropic'],
@@ -29,6 +29,8 @@ const FORBIDDEN = [
 const FREE_PLAN_ADAPTERS = {
   'server/intelligence/groqFree.js': { allowed: ['OpenAI', 'hosted inference provider', 'API key or token use'], must: [/DRIFT_GROQ_NO_CARD_CONFIRMED/, /status === 429/, /GROQ_FREE_KEY/], hosts: ['https://api.groq.com', 'https://drift-cloud-limit.invalid'] },
   'server/intelligence/geminiFree.js': { allowed: ['Gemini', 'API key or token use'], must: [/DRIFT_GEMINI_NO_BILLING_CONFIRMED/, /status === 429/, /GEMINI_FREE_KEY/], hosts: ['https://generativelanguage.googleapis.com'] },
+  // Not a model, and money comes in, not out: customers pay for a Drift plan at Stripe. Nothing here can buy or call AI.
+  'server/billing/stripe.js': { allowed: ['API key or token use'], must: [/DRIFT_BILLING/, /STRIPE_WEBHOOK_SECRET/], hosts: ['https://api.stripe.com'] },
   // Not a model: the person's own Notion or Google Calendar, read with the key they granted. No other host.
   'server/connect/providers.js': { allowed: ['API key or token use'], must: [/DRIFT_NOTION_CLIENT_SECRET/, /DRIFT_GOOGLE_CALENDAR_CLIENT_SECRET/], hosts: ['https://api.notion.com', 'https://accounts.google.com', 'https://oauth2.googleapis.com', 'https://www.googleapis.com'] },
 }

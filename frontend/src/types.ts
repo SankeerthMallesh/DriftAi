@@ -105,4 +105,4 @@ export interface CalendarEvent {
 }
 export type CalendarEventInput = Pick<CalendarEvent, 'date' | 'title' | 'category' | 'amount' | 'notes' | 'source'>
 
-export type AppView = 'landing' | 'simulator' | 'calendar' | 'questions' | 'how-it-works' | 'signin' | 'intelligence' | 'dashboard' | 'skills' | 'connections'
+export type AppView = 'landing' | 'simulator' | 'calendar' | 'questions' | 'how-it-works' | 'signin' | 'intelligence' | 'dashboard' | 'skills' | 'connections' | 'plans'

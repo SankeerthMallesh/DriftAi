@@ -2,6 +2,7 @@
 import { ADVISORS, advisorPrompt, profileOf, TEAM_ASSISTANT } from '../server/intelligence/workersAi/advisors.js'
 import { classify } from '../server/intelligence/workersAi/models.js'
 import { chooseAdvisor } from '../server/intelligence/workersAi/team.js'
+import { PLANS } from '../src/billing/plans.ts'
 import { TEMPLATES } from '../src/fallbackEngine.ts'
 import { checkMic, micProblem } from './recorder.ts'
 
@@ -85,6 +86,9 @@ window.fetch = async (input, init) => {
   if (path === '/api/plan') return json(200, method === 'GET' ? { version: 0, plan: null } : { version: 1 })
   if (path.startsWith('/api/calendar')) return calendar(path, method, init?.body ? JSON.parse(String(init.body)) : {})
   if (path === '/api/intelligence/ai') return method === 'GET' ? json(200, STATUS) : answer(JSON.parse(String(init?.body)) as Body, init?.signal)
+  // Plans can be looked at here. Paying needs the real site.
+  if (path === '/api/billing') return json(200, { mode: 'test', plans: PLANS.map(p => p.id), mine: null })
+  if (path === '/api/billing/checkout') return say('On the real site, Stripe’s payment page opens now. This demo can’t take payments.'), json(503, { ok: false, error: 'payments_off' })
   // The demo's recorder already has the words. See recorder.ts.
   if (path === '/api/intelligence/dictate') return json(200, JSON.parse(await (init!.body as Blob).text()))
   return json(503, { ok: false, error: 'not_configured' })

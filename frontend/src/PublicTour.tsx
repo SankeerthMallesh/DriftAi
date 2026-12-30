@@ -15,7 +15,7 @@ import { deskAt } from './deskAddress'
 const Desk = page(() => import('./Desk'))
 /** Reading pages open as a circle from the click. The working pages, used far more often, only cross-fade. */
 const kind = (to: AppView, from: AppView) => [to, from].some(v => v === 'questions' || v === 'how-it-works') ? 'circle' as const : 'fade' as const
-const deskView = (v: string): v is DeskView => v === 'dashboard' || v === 'skills' || v === 'connections'
+const deskView = (v: string): v is DeskView => deskAt('#' + v) !== null
 
 // The public route never mounts App, loads a plan or sends scenario data.
 export default function PublicTour({onWorkspace}:{onWorkspace?:(view?:'calendar')=>void}) {

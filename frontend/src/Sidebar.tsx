@@ -1,9 +1,10 @@
-import { Brain, CalendarDays, ChartColumn, ChartSpline, Check, ChevronRight, Ellipsis, FilePlus2, Folder, FolderOpen, FolderPlus, HelpCircle, Home, LogIn, LogOut, Moon, Pencil, Plug, Puzzle, Search, Sparkles, SquarePen, Sun, Trash2, Users, WandSparkles, X } from 'lucide-react'
+import { Brain, CalendarDays, ChartColumn, ChartSpline, Check, ChevronRight, CreditCard, Ellipsis, FilePlus2, Folder, FolderOpen, FolderPlus, HelpCircle, Home, LogIn, LogOut, Moon, Pencil, Plug, Puzzle, Search, Sparkles, SquarePen, Sun, Trash2, Users, WandSparkles, X } from 'lucide-react'
 import { Fragment, lazy, Suspense, useState, type ReactNode } from 'react'
 import { useAuth, UserAvatar } from './auth.tsx'
 import BotAvatar from './BotAvatar.tsx'
 import { changeChat, deleteAllChats, deleteChat, deleteProject, keeping, matches, setKeeping, when, type ChatLine, type Project } from './chat/history.ts'
 import type { History } from './chat/useHistory.ts'
+import { PLANS_ON } from './deskAddress'
 import DriftLogo from './DriftLogo.tsx'
 import Menu from './Menu.tsx'
 import { titleOf, type Note } from './notes.ts'
@@ -120,6 +121,7 @@ export default function Sidebar({ notes, openId, onOpen, onNew, onNavigate, ligh
             <button type="button" className="dside-item" onClick={() => onNavigate('dashboard')}><ChartColumn size={18} aria-hidden /><span>Dashboard</span></button>
             <button type="button" className="dside-item" onClick={() => onNavigate('skills')}><WandSparkles size={18} aria-hidden /><span>Skills</span></button>
             <button type="button" className="dside-item" onClick={() => onNavigate('connections')}><Plug size={18} aria-hidden /><span>Connections</span></button>
+            {PLANS_ON && <button type="button" className="dside-item" onClick={() => onNavigate('plans')}><CreditCard size={18} aria-hidden /><span>Plans</span></button>}
             {INTELLIGENCE_ENABLED && <button type="button" className="dside-item" onClick={() => onNavigate('intelligence')}><Sparkles size={18} aria-hidden /><span>Drift Intelligence</span></button>}
             {chat && <button type="button" className="dside-item" onClick={chat.onPlugins}><Puzzle size={18} aria-hidden /><span>Plugins</span></button>}
             {chat && <button type="button" className="dside-item" aria-current={team ? 'page' : undefined} onClick={onTeam}><Users size={18} aria-hidden /><span>Team chat on this device</span></button>}

@@ -4,6 +4,8 @@
 # (Google sign-in ID, API address, optional features) so nothing that works today breaks.
 # Type PREVIEW instead of DEPLOY to publish a separate copy (branch "new-ai", its own address). The live site
 # stays as it is. Only DEPLOY can reach the production branch.
+# Optional: a repository secret STRIPE_TEST_KEY (sk_test_… from Stripe) adds the Plans page and a pretend checkout to the
+# PREVIEW copy. No real money can move, and the live site is not touched. See frontend/docs/PAYMENTS.md
 # No paid AI: Drift Intelligence runs in visitors' browsers. Real-GPU model tests can't run here.
 name: Deploy Drift
 on:
@@ -70,6 +72,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
       - name: Build
         env:
+          VITE_DRIFT_PLANS: ${{ github.event.inputs.confirm == 'PREVIEW' && secrets.STRIPE_TEST_KEY != '' }}
           VITE_GOOGLE_CLIENT_ID: ${{ steps.live.outputs.gcid }}
           VITE_API_URL: ${{ steps.live.outputs.api }}
           VITE_SITE_BUILDER_ENABLED: ${{ steps.live.outputs.site_builder }}
@@ -95,6 +98,19 @@ jobs:
           echo "project=$PROJECT" >> "$GITHUB_OUTPUT"
           echo "branch=${BRANCH:-main}" >> "$GITHUB_OUTPUT"
           echo "Project: $PROJECT · production branch: ${BRANCH:-main}"
+      - name: Set up test payments for the separate copy
+        if: ${{ github.event.inputs.confirm == 'PREVIEW' }}
+        env:
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_TEST_KEY }}
+          PROJECT: ${{ steps.cf.outputs.project }}
+        run: |
+          [ -n "$STRIPE_SECRET_KEY" ] || { echo "No STRIPE_TEST_KEY secret, so this copy has no Plans page."; exit 0; }
+          case "$STRIPE_SECRET_KEY" in sk_test_*|rk_test_*) ;; *) echo "STRIPE_TEST_KEY has to be a test key. Stopping."; exit 1;; esac
+          node scripts/stripe-setup.mjs "https://new-ai.${LIVE#https://}" "$RUNNER_TEMP/notice-secret"
+          save() { npx -y "$WRANGLER" pages secret put "$1" --project-name "$PROJECT" --env preview; }
+          printf %s "$STRIPE_SECRET_KEY" | save STRIPE_SECRET_KEY
+          save STRIPE_WEBHOOK_SECRET < "$RUNNER_TEMP/notice-secret"
+          printf %s test | save DRIFT_BILLING
       - name: Deploy a separate copy
         if: ${{ github.event.inputs.confirm == 'PREVIEW' }}
         env:
@@ -103,6 +119,18 @@ jobs:
         run: |
           [ "$PRODUCTION" != "new-ai" ] || { echo "new-ai is the production branch. Not deploying."; exit 1; }
           npx -y "$WRANGLER" pages deploy dist --project-name "$PROJECT" --branch new-ai --commit-hash "$GITHUB_SHA" --commit-message "Separate copy (GitHub Actions)" --commit-dirty=true
+      - name: Check test payments
+        if: ${{ github.event.inputs.confirm == 'PREVIEW' }}
+        env:
+          HAS_KEY: ${{ secrets.STRIPE_TEST_KEY != '' }}
+        run: |
+          [ "$HAS_KEY" = "true" ] || exit 0
+          COPY="https://new-ai.${LIVE#https://}"
+          for i in $(seq 1 24); do
+            if curl -fsS --max-time 15 "$COPY/api/billing" | grep -q '"mode":"test"'; then echo "Test payments are on: $COPY/#plans"; exit 0; fi
+            sleep 5
+          done
+          echo "The copy is up, but test payments are not on. The preview copy also needs the DRIFT_USAGE_DB database binding (docs/PAYMENTS.md)."; exit 1
       - name: Deploy
         if: ${{ github.event.inputs.confirm == 'DEPLOY' }}
         run: npx -y "$WRANGLER" pages deploy dist --project-name "${{ steps.cf.outputs.project }}" --branch "${{ steps.cf.outputs.branch }}" --commit-hash "$GITHUB_SHA" --commit-message "Drift Intelligence (GitHub Actions)" --commit-dirty=true

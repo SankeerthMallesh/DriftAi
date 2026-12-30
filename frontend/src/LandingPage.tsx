@@ -9,6 +9,7 @@ import { ContactDock } from './motion/parts'
 import SettingsMenu from './SettingsMenu'
 import TemplateStudio from './TemplateStudio'
 import { Transit } from './landing/Branches'
+import { PLANS_ON } from './deskAddress'
 import DriftLogo from './DriftLogo'
 import { useAuth } from './auth'
 import type { AppView, Bot, BotId } from './types'
@@ -192,7 +193,7 @@ export default function LandingPage({ bots, light, onToggleTheme, onStart, onNav
     <footer className="foot">
       <div className="foot-in">
         <div><span className="site-logo"><DriftLogo size={26} showWordmark={false} />Drift</span><p>Websites and business planning for small businesses.</p><div className="foot-share"><ShareDrift /><Socials /></div></div>
-        <nav aria-label="Product"><h2>Product</h2>{PLACES.map(([name, to]) => <a key={to} href={to}>{name}</a>)}<button type="button" onClick={() => open('dashboard')}>Dashboard</button><button type="button" onClick={() => open('skills')}>Skills</button><button type="button" onClick={() => open('connections')}>Connections</button></nav>
+        <nav aria-label="Product"><h2>Product</h2>{PLACES.map(([name, to]) => <a key={to} href={to}>{name}</a>)}<button type="button" onClick={() => open('dashboard')}>Dashboard</button><button type="button" onClick={() => open('skills')}>Skills</button><button type="button" onClick={() => open('connections')}>Connections</button>{PLANS_ON && <button type="button" onClick={() => open('plans')}>Plans</button>}</nav>
         <nav aria-label="Learn"><h2>Learn</h2><button type="button" onClick={() => open('how-it-works')}>How it works</button><button type="button" onClick={() => open('questions')}>Common questions</button></nav>
         <nav aria-label="Legal"><h2>Legal</h2><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
       </div>
