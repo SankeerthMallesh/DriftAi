@@ -12,7 +12,7 @@ import './desk.css'
 const Plans = lazy(() => import('./billing/Plans'))
 export type DeskView = DeskPage
 export const DESK: DeskView[] = ['dashboard', 'skills', 'connections', ...(PLANS_ON ? ['plans' as const] : [])]
-const TAB = { dashboard: 'Dashboard', skills: 'Skills', connections: 'Connections', plans: 'Plans' }
+const TAB = { dashboard: 'Dashboard', skills: 'Skills', connections: 'Connections', plans: 'Pricing' }
 
 /** Dashboard, Skills and Connections share one black page and one bar at the top. */
 export default function Desk({ view, onNavigate, onBack, events, now }: { view: DeskView; onNavigate: (v: AppView) => void; onBack: () => void; events?: CalendarEvent[]; now?: Date }) {
@@ -32,7 +32,7 @@ export default function Desk({ view, onNavigate, onBack, events, now }: { view: 
     </header>
     {view === 'dashboard' ? <main id="desk-main"><Dashboard subject={me?.sub ?? null} events={events} now={now} onNavigate={onNavigate} file={file} onFile={setFile}/></main>
       : view === 'skills' ? <SkillsPage onNavigate={onNavigate}/>
-      : view === 'plans' ? <main id="desk-main"><div className="desk-title"><h1 tabIndex={-1}>Plans</h1></div><Suspense fallback={<p role="status">Loading the plans…</p>}><Plans onNavigate={onNavigate}/></Suspense></main>
+      : view === 'plans' ? <main id="desk-main"><div className="desk-title plans-top"><DriftLogo size={64} showWordmark={false}/><h1 tabIndex={-1}>Pick your plan</h1><p>Start for free. Move up when your business needs more.</p></div><Suspense fallback={<p role="status">Loading the prices…</p>}><Plans onNavigate={onNavigate}/></Suspense></main>
       : <main id="desk-main"><div className="desk-title"><h1 tabIndex={-1}>Connections</h1><p>Link a service, and set up your business once.</p></div><Connections onNavigate={onNavigate}/></main>}
   </div>
 }

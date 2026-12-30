@@ -16,14 +16,17 @@ test('Try chat, the characters and the reduced-motion switch stay',()=>{
   assert.match(page,/className="cast"[^\n]*bots\.map\([^\n]*onClick=\{\(\) => openTeam\(b\.bot_id\)\}/)
   assert.equal([...page.matchAll(/<Transit [^>]*reduced=\{reduceMotion\}/g)].length,2)
 })
-test('the header has six working tabs and a settings menu, and no Methodology entry',()=>{
+test('the header has six working tabs, Pricing when plans are on, and a settings menu, and no Methodology entry',()=>{
   const page=read('LandingPage.tsx')
   // The desktop and phone menus draw the same list.
   assert.equal([...page.matchAll(/<nav (?=[^>]*aria-label="(?:Main|Mobile) navigation")[\s\S]*?\{pages\}[\s\S]*?<\/nav>/g)].length,2)
   const pages=page.slice(page.indexOf('const pages = <>'),page.indexOf('</>',page.indexOf('const pages = <>')))
   const places=[...page.match(/const PLACES = \[(.*)\]/)[1].matchAll(/\['([^']+)', '#([^']+)'\]/g)]
   const names=[...places.map(m=>m[1]),...[...pages.matchAll(/>([A-Z][a-z ]+)<\//g)].map(m=>m[1])]
-  assert.deepEqual(names,['Websites','Numbers','Advisors','Skills','Dashboard','Questions'])
+  assert.deepEqual(names,['Websites','Numbers','Advisors','Skills','Dashboard','Pricing','Questions'])
+  // Pricing is left out of the live site until plans are switched on.
+  assert.match(pages,/\{PLANS_ON && <button [^\n]*>Pricing<\/button>\}/)
+  assert.match(page,/'Start for free'/)
   const sections=page+read('landing/Showcase.tsx')+read('landing/WhereItGoes.tsx')
   for(const [,,id] of places)assert.match(sections,new RegExp('<section id="'+id+'"'))
   // What Drift does, asks for and can't do is still on the page, and each advisor can still be talked to.

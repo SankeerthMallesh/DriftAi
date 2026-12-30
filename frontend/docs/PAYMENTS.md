@@ -1,6 +1,6 @@
 # Paid plans through Stripe
 
-Payments are **off** on the live site. The Plans page isn't in the live build, and the server answers "payments off" until its three settings exist.
+Payments are **off** on the live site. The Pricing page isn't in the live build, and the server answers "payments off" until its three settings exist.
 
 The names, prices and promises are in one file: `src/billing/plans.ts`. The page, the server and the Stripe setup all read it. The server won't open a checkout if Stripe's price is different.
 

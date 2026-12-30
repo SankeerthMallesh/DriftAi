@@ -108,6 +108,7 @@ export default function LandingPage({ bots, light, onToggleTheme, onStart, onNav
     {PLACES.map(([name, to]) => <a key={to} href={to} onClick={() => setMenu(false)}>{name}</a>)}
     <button type="button" onClick={() => open('skills')}>Skills</button>
     <button type="button" onClick={() => open('dashboard')}>Dashboard</button>
+    {PLANS_ON && <button type="button" onClick={() => open('plans')}>Pricing</button>}
     <button type="button" onClick={() => open('questions')}>Questions</button>
   </>
   // An advisor whose colour was changed takes the section along.
@@ -126,7 +127,7 @@ export default function LandingPage({ bots, light, onToggleTheme, onStart, onNav
           <SettingsMenu light={light} onToggleTheme={onToggleTheme} bots={bots} onCustomize={setEditing} onConnections={() => open('connections')} motion={reduceMotion ? undefined : { on: !paused, set: on => setPaused(!on) }} />
           {!member && !offline && <button type="button" className="site-in" onClick={() => open('signin')}>Sign in</button>}
           <button type="button" className="team-link site-in" aria-haspopup="dialog" onClick={() => openTeam('auto')}><MessageCircle size={16} aria-hidden /> Try chat</button>
-          <button type="button" className="btn small" data-pull onClick={begin}>{member ? 'Workspace' : 'Start free'}</button>
+          <button type="button" className="btn small" data-pull onClick={begin}>{member ? 'Workspace' : 'Start for free'}</button>
           <button type="button" className="site-icon site-burger" aria-label={menu ? 'Close navigation' : 'Open navigation'} aria-expanded={menu} onClick={() => setMenu(v => !v)}>{menu ? <X size={21} /> : <Menu size={21} />}</button>
         </div>
       </div>
@@ -186,14 +187,14 @@ export default function LandingPage({ bots, light, onToggleTheme, onStart, onNav
       <section className="last">
         {/* Starts further down the list, so together the two networks show every brand, even on a small phone. */}
         <Transit light={light} paused={paused || busy} reduced={reduceMotion} from={36} />
-        <div className="last-in" data-clear><h2>Start with one sentence.</h2><p>No account and no payment. Keep the file when you like it.</p><button type="button" className="btn" data-pull onClick={begin}>{member ? 'Open your workspace' : 'Start free'} <ArrowRight size={17} /></button></div>
+        <div className="last-in" data-clear><h2>Start with one sentence.</h2><p>No account and no payment. Keep the file when you like it.</p><button type="button" className="btn" data-pull onClick={begin}>{member ? 'Open your workspace' : 'Start for free'} <ArrowRight size={17} /></button></div>
       </section>
     </main>
 
     <footer className="foot">
       <div className="foot-in">
         <div><span className="site-logo"><DriftLogo size={26} showWordmark={false} />Drift</span><p>Websites and business planning for small businesses.</p><div className="foot-share"><ShareDrift /><Socials /></div></div>
-        <nav aria-label="Product"><h2>Product</h2>{PLACES.map(([name, to]) => <a key={to} href={to}>{name}</a>)}<button type="button" onClick={() => open('dashboard')}>Dashboard</button><button type="button" onClick={() => open('skills')}>Skills</button><button type="button" onClick={() => open('connections')}>Connections</button>{PLANS_ON && <button type="button" onClick={() => open('plans')}>Plans</button>}</nav>
+        <nav aria-label="Product"><h2>Product</h2>{PLACES.map(([name, to]) => <a key={to} href={to}>{name}</a>)}<button type="button" onClick={() => open('dashboard')}>Dashboard</button><button type="button" onClick={() => open('skills')}>Skills</button><button type="button" onClick={() => open('connections')}>Connections</button>{PLANS_ON && <button type="button" onClick={() => open('plans')}>Pricing</button>}</nav>
         <nav aria-label="Learn"><h2>Learn</h2><button type="button" onClick={() => open('how-it-works')}>How it works</button><button type="button" onClick={() => open('questions')}>Common questions</button></nav>
         <nav aria-label="Legal"><h2>Legal</h2><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
       </div>
