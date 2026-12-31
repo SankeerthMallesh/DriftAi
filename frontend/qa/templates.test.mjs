@@ -1,10 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {templates,fields,initialCopy,siteHTML} from '../src/siteTemplates.ts'
+import {SOLID_SCRIPT} from '../src/intelligence/site/solidScript.ts'
 import {HEADING_FONT_CSS,SERIF_FONT_CSS} from '../src/intelligence/site/headingFont.ts'
 
-// Our own two letterings travel inside the page. Only those exact rules are set aside; any other url( still fails.
-const bare=html=>html.replace(HEADING_FONT_CSS,'').replace(SERIF_FONT_CSS,'')
+// Our own two letterings and our one script travel inside the page. Only those exact bytes are set aside, once each; any other url( or script still fails.
+const bare=html=>html.replace(HEADING_FONT_CSS,'').replace(SERIF_FONT_CSS,'').replace(`<script>${SOLID_SCRIPT}</script>`,'')
 
 test('three fixed templates, different sites, no arbitrary template IDs',()=>{
   assert.deepEqual(templates.map(t=>t.id),['ember','forma','solstice'])

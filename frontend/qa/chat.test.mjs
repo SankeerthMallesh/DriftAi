@@ -2,6 +2,8 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {respond} from '../src/siteChat.ts'
 import {templates,fields,siteHTML} from '../src/siteTemplates.ts'
+import {SOLID_SCRIPT} from '../src/intelligence/site/solidScript.ts'
+const bare=html=>html.replace(`<script>${SOLID_SCRIPT}</script>`,'')
 const draft=respond('Make a café website called Juniper').page
 test('examples resolve to their corresponding drafts',()=>{
   for(const t of templates){
@@ -39,7 +41,7 @@ test('all fields by message, data escaped in preview and download',()=>{
     const p=respond(label+': '+attack,draft).page
     assert.equal(p.copy[k],attack)
     const html=siteHTML(p.id,p.copy,p.shade,p.general)
-    assert.doesNotMatch(html,/<script/i)
+    assert.doesNotMatch(bare(html),/<script/i)
     assert.match(html,/&lt;script&gt;/)
     assert.equal(respond(label+': '+'A'.repeat(max+1),draft).page,undefined)
   }
@@ -135,7 +137,7 @@ test('all new template variants render real escaped HTML and support a grounded 
     const html=siteHTML(q.id,q.copy,q.shade,q.general,q.genre)
     assert.match(html,/Day &amp; Night/)
     assert.match(html,/&lt;script&gt;/)
-    assert.doesNotMatch(html,/<script|Solstice|Portraits/)
+    assert.doesNotMatch(bare(html),/<script|Solstice|Portraits/)
     const summary=respond('Describe my site',q)
     assert.ok(summary.reply.includes(q.copy.headline))
     assert.ok(summary.reply.includes(q.copy.item3))

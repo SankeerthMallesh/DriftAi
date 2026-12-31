@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { dataIssues, normalizeTurnShape, parseBuilderTurn, type SiteDocument } from '../../src/intelligence/site/document.ts'
 import { CALC_SCRIPT, CALC_SCRIPT_SHA256, SPIN_SCRIPT, SPIN_SCRIPT_SHA256, guessArt, renderSite, shortLabel, staticArtifactIssues } from '../../src/intelligence/site/renderer.ts'
+import { SOLID_SCRIPT, SOLID_SCRIPT_SHA256 } from '../../src/intelligence/site/solidScript.ts'
 import { builderTurnSchema } from '../../src/intelligence/site/schema.ts'
 import { ILLUSTRATIONS, illustrationSvg } from '../../src/intelligence/site/illustrations.ts'
 
@@ -21,6 +22,7 @@ const parse = (d: unknown) => { const t = { kind: 'create', document: d, assumpt
 test('calculator script hash in the CSP matches the script', () => {
   assert.equal(createHash('sha256').update(CALC_SCRIPT).digest('base64'), CALC_SCRIPT_SHA256)
   assert.equal(createHash('sha256').update(SPIN_SCRIPT).digest('base64'), SPIN_SCRIPT_SHA256)
+  assert.equal(createHash('sha256').update(SOLID_SCRIPT).digest('base64'), SOLID_SCRIPT_SHA256)
 })
 
 test('a designed site validates, renders safely, and only includes the script with a calculator', () => {
@@ -30,10 +32,13 @@ test('a designed site validates, renders safely, and only includes the script wi
   const html = renderSite(d)
   assert.deepEqual(staticArtifactIssues(html), [])
   assert.ok(html.includes('class="ticker"') && html.includes('class="illo"') && html.includes('class="step-list"') && html.includes('data-calc'))
-  assert.equal((html.match(/<script>/g) ?? []).length, 1)
+  // One for the calculator and one for the 3D objects, each exactly ours and there once.
+  assert.equal(html.split(`<script>${CALC_SCRIPT}</script>`).length, 2)
+  assert.equal(html.split(`<script>${SOLID_SCRIPT}</script>`).length, 2)
+  assert.equal((html.match(/<script/g) ?? []).length, 2)
   d.page.sections = d.page.sections.filter(s => s.kind !== 'pricing')
   d.page.sections[0].link = { label: 'Say hello', targetId: 'hello' }
-  assert.equal(renderSite(d).includes('<script'), false)
+  assert.equal(renderSite(d).replace(`<script>${SOLID_SCRIPT}</script>`, '').includes('<script'), false)
 })
 
 test('prices must be ones the person gave; prices must look like prices', () => {

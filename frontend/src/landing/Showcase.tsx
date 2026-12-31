@@ -50,7 +50,7 @@ export default function Showcase({ title, onUse }: { title: string; onUse: (idea
     </div>
     <div className="show-stage"><div className="show-window">
       <div className="show-bar"><i /><i /><i /><span>{site.name}</span></div>
-      <div className="show-view" ref={view}><div className="show-slide" ref={slide}>{html && <iframe key={site.id + ask} title={`Example website: ${site.name}, a fictional business`} srcDoc={html} sandbox="" tabIndex={-1} loading="lazy" />}</div></div>
+      <div className="show-view" ref={view}><div className="show-slide" ref={slide}>{html && <iframe key={site.id + ask} title={`Example website: ${site.name}, a fictional business`} srcDoc={html} sandbox="allow-scripts" tabIndex={-1} loading="lazy" />}</div></div>
     </div></div>
     </div>
   </section>

@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "node scripts/check-zero-spend.mjs && tsc --noEmit && vite build",
     "preview": "vite preview",
+    "build:solids": "node solids/build.mjs",
     "test:intelligence": "node --test tests/intelligence/*.test.ts",
     "check:zero-spend": "node scripts/check-zero-spend.mjs"
   },

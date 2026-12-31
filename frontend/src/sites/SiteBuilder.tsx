@@ -126,7 +126,7 @@ export default function SiteBuilder() {
                   <a href={urls.file} download={preview.filename}><Download size={15}/> Export HTML</a>
                 </div>
                 {/* Keyed by version, so each new page fades in as it replaces the build screen. */}
-                <iframe key={preview.versionId} className="sb-fresh" sandbox="" title="Website draft" src={urls.view}/>
+                <iframe key={preview.versionId} className="sb-fresh" sandbox="allow-scripts" title="Website draft" src={urls.view}/>
               </>
             : build.mode !== 'building' && <p className="sb-empty">The preview appears here once a version is saved.</p>}
           {/* The words are already announced from the conversation log, so this screen is for the eye only. */}

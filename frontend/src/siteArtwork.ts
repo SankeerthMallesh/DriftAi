@@ -1,6 +1,7 @@
 // Original, self-contained four-ink illustrations. All coordinates, outlines and
 // colors are from this module and trusted palettes. No network or linked content.
 import type {Genre,SiteId} from './siteData.ts'
+import {sceneModel,solidModel} from './intelligence/site/solids.ts'
 
 type Illustration = SiteId | Genre
 type Palette = readonly [string,string,string,string]
@@ -129,7 +130,13 @@ const pages=()=>path('M120 52c-22-13-50-15-76-8v92c26-7 54-5 76 8Z',T)+path('M12
 const heart=()=>path('M120 148S56 108 56 70c0-20 15-34 33-34 15 0 25 8 31 21 6-13 16-21 31-21 18 0 33 14 33 34 0 38-64 78-64 78Z',T)+line('M82 68c2-10 8-14 17-14',P,6)
 const goods:Partial<Record<Illustration,ReadonlyArray<()=>string>>>={forma:[cup,bowl,jar],solstice:[lens,pages,heart]}
 /** One small picture per thing on offer, or none. The page's own colours come in through CSS. */
-export const goodsArt=(kind:Illustration)=>(goods[kind]??[]).map(draw=>`<svg class="good" aria-hidden="true" viewBox="0 0 240 180">${draw()}</svg>`)
+const goodsSolid:Partial<Record<Illustration,string[]>>={forma:[solidModel('coffee'),sceneModel('bowl'),solidModel('vase')],solstice:[solidModel('camera'),solidModel('book'),solidModel('heart')]}
+/** Each site's main thing as a real object, for the 3D script. The flat picture stays for browsers without it. */
+export const sceneArt:Record<Illustration,string>={
+  ember:sceneModel('coffee'),forma:sceneModel('pottery'),solstice:solidModel('camera'),bakery:solidModel('cake'),florist:sceneModel('bouquet'),
+  barber:solidModel('scissors'),fitness:solidModel('dumbbell'),design:sceneModel('shapes'),services:sceneModel('blocks'),
+}
+export const goodsArt=(kind:Illustration)=>(goods[kind]??[]).map((draw,n)=>`<svg class="good" data-m="${goodsSolid[kind]![n]}" aria-hidden="true" viewBox="0 0 240 180">${draw()}</svg>`)
 const graphics:Record<Illustration,()=>string>={
   ember:coffee,forma:vase,solstice:portrait,bakery:loaf,florist:bouquet,
   barber,fitness:training,design:()=>abstract(true),services:()=>abstract(false),

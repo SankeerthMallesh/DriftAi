@@ -10,6 +10,8 @@ import type { Item, Section, SiteDocument, Theme } from './document.ts'
 import { HEADING_FONT_CSS, HEADING_FONT_LETTERS, SERIF_FONT_CSS } from './headingFont.ts'
 import { compositionCss, compositionFor, offerOf, type Composition } from './composition.ts'
 import { guessArt, ILLUSTRATIONS, illustrationSvg, type Illustration } from './illustrations.ts'
+import { solidModel } from './solids.ts'
+import { SOLID_SCRIPT, SOLID_SCRIPT_SHA256 } from './solidScript.ts'
 import { nameWidth } from './finish.ts'
 import { defaultLogo, logoSvg, type Logo, type LogoColors } from './logo.ts'
 import { flavors, isDark, resolvePalette, styleCss } from './theme.ts'
@@ -17,7 +19,7 @@ import { flavors, isDark, resolvePalette, styleCss } from './theme.ts'
 export { guessArt } from './illustrations.ts'
 export { PALETTE } from './theme.ts'
 
-export const RENDERER_VERSION = 'drift-site-renderer/7'
+export const RENDERER_VERSION = 'drift-site-renderer/8'
 
 /** The only two scripts a Drift site may contain, each fixed text allowed by its hash. First, the price calculator. */
 export const CALC_SCRIPT = String.raw`(()=>{for(const c of document.querySelectorAll('[data-calc]')){const opts=[...c.querySelectorAll('.calc-opt')];if(!opts.length)continue;let q=1,cur=opts.find(o=>o.getAttribute('aria-pressed')==='true')||opts[0];const qty=c.querySelector('[data-qty]'),tot=c.querySelector('[data-total]'),line=c.querySelector('[data-line]'),name=c.querySelector('[data-sum-name]');const fmt=(s,n)=>s+(Math.round(n*100)%100?n.toFixed(2):String(Math.round(n)));const draw=()=>{const p=Number(cur.dataset.price)||0,s=cur.dataset.cur||'';qty.textContent=String(q);name.textContent=cur.dataset.name||'';line.textContent=p?fmt(s,p)+' × '+q:'Free';tot.textContent=p?fmt(s,p*q):'Free';for(const o of opts)o.setAttribute('aria-pressed',o===cur?'true':'false')};for(const o of opts)o.addEventListener('click',()=>{cur=o;draw()});for(const b of c.querySelectorAll('[data-step]'))b.addEventListener('click',()=>{q=Math.min(30,Math.max(1,q+Number(b.dataset.step)));draw()});draw()}})()`
@@ -27,7 +29,7 @@ export const SPIN_SCRIPT = String.raw`(()=>{const calm=matchMedia('(prefers-redu
 export const SPIN_SCRIPT_SHA256 = 'dVfltyGEnUvlbaDMZbU4AyTavkXXzorLPTsXcz0YbtI='
 
 export const ARTIFACT_CSP =
-  `default-src 'none'; script-src 'sha256-${CALC_SCRIPT_SHA256}' 'sha256-${SPIN_SCRIPT_SHA256}'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src 'none'`
+  `default-src 'none'; script-src 'sha256-${CALC_SCRIPT_SHA256}' 'sha256-${SPIN_SCRIPT_SHA256}' 'sha256-${SOLID_SCRIPT_SHA256}'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src 'none'`
 
 const ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
 export function escapeHtml(s: string): string {
@@ -70,7 +72,8 @@ function paragraphs(text: string | undefined, cls = ''): string {
 }
 
 const eyebrow = (s: Section) => (s.eyebrow ? `<p class="eyebrow">${escapeHtml(s.eyebrow)}</p>` : '')
-const illo = (id: Illustration, seed: string, label = '') => illustrationSvg(id, hashNum(seed), label ? escapeHtml(label) : '')
+/** A drawing, with the same thing as a real object for SOLID_SCRIPT to put in its place. */
+const illo = (id: Illustration, seed: string, label = '') => illustrationSvg(id, hashNum(seed), label ? escapeHtml(label) : '').replace('<svg ', `<svg data-m="${solidModel(id)}" `)
 
 /** AI pictures for this render, keyed by slot ("<sectionId>" or "<sectionId>/<itemIndex>"). */
 export type SiteImages = ReadonlyMap<string, string>
@@ -132,7 +135,8 @@ function heroPanel(doc: SiteDocument): string {
   const art = doc.page.sections[0].art ?? guessArt(`${doc.name} ${doc.purpose}`)
   const rows = items.map(it => `<li><span>${escapeHtml(it.title)}</span>${it.price ? `<b>${escapeHtml(it.price)}</b>` : ''}</li>`).join('')
   const chips = (doc.highlights ?? []).slice(0, 2).map(h => `<span>${escapeHtml(h)}</span>`).join('')
-  return `<div class="panel" role="img" aria-label="${escapeHtml(`${offer.heading}: ${items.map(it => it.title + (it.price ? ` ${it.price}` : '')).join(', ')}`)}"><div class="panel-top">${art ? `<span class="panel-ico">${illo(art, doc.name)}</span>` : ''}<p>${escapeHtml(offer.heading)}</p></div><ul aria-hidden="true">${rows}</ul>${chips ? `<div class="panel-chips" aria-hidden="true">${chips}</div>` : ''}</div>`
+  // One real object standing on the card, so the first screen has something to look at.
+  return `${art ? `<div class="panel-obj" aria-hidden="true">${illo(art, doc.name)}</div>` : ''}<div class="panel" role="img" aria-label="${escapeHtml(`${offer.heading}: ${items.map(it => it.title + (it.price ? ` ${it.price}` : '')).join(', ')}`)}"><div class="panel-top"><p>${escapeHtml(offer.heading)}</p></div><ul aria-hidden="true">${rows}</ul>${chips ? `<div class="panel-chips" aria-hidden="true">${chips}</div>` : ''}</div>`
 }
 
 /** A drawing in up to four layers, back to front, so it can come apart and go together again. */
@@ -191,7 +195,7 @@ function signature(kind: Composition, doc: SiteDocument, hero: Section, fallback
       const picks = offer.items.map((it, n) => `<button type="button" class="pick" aria-pressed="${n === 0}"><span>${escapeHtml(it.title)}</span>${price(it)}</button>`).join('')
       return `<div class="hero-art sig-spin is-panel" data-spin data-at="0"><div class="in"><div class="pic" aria-hidden="true"><div class="turn">${tilt(turn)}</div></div><div class="sig-list plain" role="group" aria-label="${escapeHtml(offer.heading)}">${picks}</div></div></div>`
     }
-    if (kind === 'ledger' || !arts.length) return box('sig-ledger is-panel', list(''), said)
+    if (kind === 'ledger' || !arts.length) return box('sig-ledger is-panel', (arts.length ? `<div class="led-obj">${tilt(pieces(draw(0)))}</div>` : '') + list(''), said)
     if (offer.items.some(it => it.price)) return box('sig-board is-panel', `<div class="in"><div class="pic">${tilt(pieces(draw(0)))}</div>${list('plain')}</div>`, said)
   }
   return arts.length ? box('sig-poster', tilt(pieces(draw(0)))) : ''
@@ -333,7 +337,7 @@ function sectionHtml(s: Section, index: number, doc: SiteDocument, fallbackArt: 
       return `${open('gallery')}<div class="sec-head">${eb}${heading}${body}</div><div class="tiles">${tiles}</div>${close}`
     }
     case 'cta': {
-      const near = LOOK && !IMAGES.size ? artsOf(doc, fallbackArt).slice(0, 2) : []
+      const near = (LOOK || doc.theme.style === 'casual' || doc.theme.style === 'bold') && !IMAGES.size ? artsOf(doc, fallbackArt).slice(0, 2) : []
       const objects = near.map((a, n) => `<span class="cta-obj" aria-hidden="true">${illo(a, `${id}-${n}`)}</span>`).join('')
       return `<section id="${id}" class="sec cta ${layout}" aria-labelledby="${id}-title"><div class="w"><div class="cta-box${objects ? ' has-obj' : ''}">${objects}<div>${eyebrow(s)}${heading}${body}</div>${linkHtml(s, 'btn light')}</div></div></section>`
     }
@@ -377,12 +381,12 @@ nav.main ul{display:flex;gap:4px 24px;list-style:none;margin:0;padding:0}nav.mai
 .hero-art::before{content:"";position:absolute;z-index:-1;background:var(--field);inset:calc(var(--hp)*-1) -50vw calc(var(--hp)*-1) calc(clamp(18px,3vw,44px)*-1)}.hero.l-centered .hero-art::before{inset:50% -50vw calc(var(--hp)*-1)}.hero-art .i-bg,.hero-art .i-shadow{opacity:0}
 .hero .actions{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin-top:32px}.hero.l-centered .actions{justify-content:center}
 .hero-art{position:relative;width:100%;align-self:stretch;display:grid;place-items:center}.hero.l-centered .hero-art{max-width:520px}.hero-art>.illo{width:150%;max-width:680px}.hero-art>.illo,.shot>.illo{--a3:var(--surface)}.hero.l-centered .hero-art>.illo{width:100%}.hero-art>.blob{width:100%;border:0}
-.illo{display:block;width:100%;height:auto}.i-bg{fill:var(--a3);opacity:.55}.i-1{fill:var(--a1)}.i-2{fill:var(--a2)}.i-3{fill:var(--a3)}.i-ink{fill:var(--ink)}.i-paper{fill:var(--surface)}.i-shadow{fill:var(--ink);opacity:.08}.i-line{fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.i-wline{fill:none;stroke:var(--surface);stroke-width:4;stroke-linecap:round;opacity:.85}
+.illo{display:block;width:100%;height:auto}.solid[class]{filter:none!important;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}.solid[class]:active{cursor:grabbing}.is-solid.is-solid.is-solid{transform:none!important;animation:none!important}.i-bg{fill:var(--a3);opacity:.55}.i-1{fill:var(--a1)}.i-2{fill:var(--a2)}.i-3{fill:var(--a3)}.i-ink{fill:var(--ink)}.i-paper{fill:var(--surface)}.i-shadow{fill:var(--ink);opacity:.08}.i-line{fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.i-wline{fill:none;stroke:var(--surface);stroke-width:4;stroke-linecap:round;opacity:.85}
 .photo{display:block;width:100%;height:100%;object-fit:cover}.hero-art.is-photo{aspect-ratio:4/5;max-height:min(74svh,680px);border-radius:var(--r);overflow:hidden}.hero.l-centered .hero-art.is-photo{aspect-ratio:16/9;max-width:none}.shot.is-photo{padding:0;overflow:hidden;aspect-ratio:4/3}.pic.is-photo{padding:0;aspect-ratio:4/3;overflow:hidden}.tile .pic.is-photo{padding:0}
 .hero-art.is-photo[class]{padding:0}.hero-art.is-photo::before{display:none}
 .sec-head{max-width:720px;margin-bottom:clamp(32px,4vw,48px)}.sec-head p{color:var(--muted)}
 .showcase{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,6vw,96px);align-items:center}.showcase.flip>:first-child{order:0}
-.shot{margin:0;background:var(--field);border-radius:var(--r);padding:clamp(24px,4vw,48px);overflow:hidden}.shot>.illo{width:124%;margin:-12%}.shot .i-bg,.shot .i-shadow{opacity:0}
+.shot{margin:0;background:var(--field);border-radius:var(--r);padding:clamp(24px,4vw,48px);overflow:hidden}.shot>.illo{width:124%;margin:-12%}.shot>.solid{width:100%;margin:0}.shot .i-bg,.shot .i-shadow{opacity:0}
 .text.l-centered .prose-wrap{text-align:center}.text.l-centered p{margin-left:auto;margin-right:auto}.text.l-editorial .prose-wrap>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:48px}.text.l-editorial .t-head{grid-row:span 2;align-self:start;position:sticky;top:96px}.text.l-editorial .prose p:first-child,.text.l-centered .prose p:first-child{font:400 clamp(1.25rem,2.2vw,1.5rem)/1.45 var(--display);color:var(--ink);letter-spacing:-.01em}.prose p{color:var(--muted)}
 .cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:24px}
 .cards.n-1{grid-template-columns:minmax(0,560px)}.cards.n-2,.cards.n-4{grid-template-columns:repeat(2,minmax(0,1fr))}.cards.n-3,.cards.n-5,.cards.n-6{grid-template-columns:repeat(3,minmax(0,1fr))}.cards.n-7,.cards.n-8{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -394,7 +398,7 @@ nav.main ul{display:flex;gap:4px 24px;list-style:none;margin:0;padding:0}nav.mai
 .hero-art.is-panel{max-width:none}
 .panel{width:100%;max-width:420px;background:var(--surface);border-radius:var(--r);padding:24px 24px;text-align:left;box-shadow:0 1px 2px color-mix(in srgb,var(--ink) 10%,transparent),0 18px 40px -22px color-mix(in srgb,var(--ink) 38%,transparent)}
 .panel-top{display:flex;align-items:center;gap:12px;margin-bottom:16px}.hero .panel-top p{margin:0;font:600 1rem/1.2 var(--body);color:var(--muted)}
-.panel-ico{width:56px;flex:none;border-radius:14px;overflow:hidden;background:color-mix(in srgb,var(--a3) 45%,var(--surface))}.panel-ico .illo{filter:none}
+.is-panel{display:grid;justify-items:center}.panel-obj{width:min(100%,380px);margin-bottom:-24px;position:relative;z-index:1}.panel-obj :is(.i-bg,.i-shadow),.cta-obj :is(.i-bg,.i-shadow){opacity:0}.cta-obj{display:none}.led-obj{position:relative;aspect-ratio:4/3;width:min(76%,330px);margin:8px auto -8px}
 .panel ul{list-style:none;margin:0;padding:0}.panel li{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:12px 0;border-top:1px solid var(--line);font:600 1rem/1.3 var(--display);color:var(--ink)}
 .panel li span{min-width:0}.panel li b{font:700 1.25rem/1 var(--display);color:var(--accent);white-space:nowrap}
 .panel-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.panel-chips span{font:600 .875rem/1 var(--body);padding:8px 12px;border-radius:999px;background:color-mix(in srgb,var(--accent) 14%,var(--surface));color:var(--ink)}
@@ -514,7 +518,7 @@ ${ticker}
 ${body}
 </main>
 <footer class="foot"><div class="w${word ? ' foot-in' : ''}"><div class="foot-grid"><div><a class="brand" href="#${safeId(hero?.id ?? 'main')}">${footMark}${escapeHtml(doc.name)}</a><p>${escapeHtml(doc.page.description)}</p></div><div><p class="foot-h">On this page</p><ul>${footItems}</ul></div></div><small>${escapeHtml(doc.name)} · Draft made with Drift. Not published.</small>${word}</div></footer>
-${needsScript ? `<script>${CALC_SCRIPT}</script>` : ''}${body.includes(' data-spin') ? `<script>${SPIN_SCRIPT}</script>` : ''}
+${needsScript ? `<script>${CALC_SCRIPT}</script>` : ''}${body.includes(' data-m=') ? `<script>${SOLID_SCRIPT}</script>` : ''}${body.includes(' data-spin') ? `<script>${SPIN_SCRIPT}</script>` : ''}
 </body>
 </html>
 `
@@ -529,11 +533,11 @@ export function staticArtifactIssues(html: string): string[] {
   const issues: string[] = []
   const bytes = new TextEncoder().encode(html).length
   if (bytes > LIMITS.maxRenderedHtmlBytes) issues.push(`artifact larger than ${LIMITS.maxRenderedHtmlBytes} bytes`)
-  // Our own CSP and our two fixed scripts, once each, are the only allowed exceptions; strip them first.
+  // Our own CSP and our three fixed scripts, once each, are the only allowed exceptions; strip them first.
   const cspTag = `<meta http-equiv="Content-Security-Policy" content="${ARTIFACT_CSP}">`
   let scanned = html.split(cspTag).join('')
   if (scanned.length !== html.length - cspTag.length) issues.push('CSP declaration missing or repeated')
-  for (const own of [CALC_SCRIPT, SPIN_SCRIPT]) scanned = scanned.replace(`<script>${own}</script>`, () => '')
+  for (const own of [CALC_SCRIPT, SOLID_SCRIPT, SPIN_SCRIPT]) scanned = scanned.replace(`<script>${own}</script>`, () => '')
   // Our own heading fonts, exactly as built, once each. Any other font, file or address is still refused.
   scanned = scanned.replace(HEADING_FONT_CSS, '').replace(SERIF_FONT_CSS, '')
   // Our own picture tags: an inline data: image (webp/jpeg, base64 only) and escaped alt text.

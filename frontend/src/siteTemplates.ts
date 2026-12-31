@@ -1,5 +1,6 @@
 import {colors,fields,template,type Copy,type Genre,type Shade,type SiteId} from './siteData.ts'
-import {artwork,goodsArt} from './siteArtwork.ts'
+import {artwork,goodsArt,sceneArt} from './siteArtwork.ts'
+import {SOLID_SCRIPT,SOLID_SCRIPT_SHA256} from './intelligence/site/solidScript.ts'
 import {FOOT_WORD,THICK_ART,nameWidth} from './intelligence/site/finish.ts'
 import {HEADING_FONT_CSS,HEADING_FONT_LETTERS,SERIF_FONT_CSS} from './intelligence/site/headingFont.ts'
 export * from './siteData.ts'
@@ -54,13 +55,13 @@ export function siteHTML(id:SiteId,copy:Copy,shade:Shade='original',general=fals
     <article>${goods[i-1]??''}<h3 dir="auto">${safe[`item${i}`]}</h3><p dir="auto">${safe[`body${i}`]}</p></article>`).join('')
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; script-src 'sha256-${SOLID_SCRIPT_SHA256}'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${safe.name} · Fictional Drift template</title>
 <meta property="og:title" content="Drift template">
 <meta name="theme-color" content="${plain(paper)}">
 <style>
-:root{--paper:${paper};--ink:${ink};--accent:${accent};--tint:${tint};--page:${plain(paper)};--display:${serif?'"Drift Serif",Georgia,serif':'"Drift Heading",system-ui,sans-serif'};--em:${wide||1};--quiet:color-mix(in srgb,var(--ink) 4%,var(--page));--hair:color-mix(in srgb,var(--ink) 14%,var(--page));--side:color-mix(in srgb,var(--accent) 56%,#000);--floor:color-mix(in srgb,var(--side) 34%,transparent);--space:clamp(64px,8vw,96px);--R:clamp(24px,3vw,32px);--ease:cubic-bezier(.23,1,.32,1);color-scheme:${rgb(paper)[1]<128?'dark':'light'}}
+:root{--paper:${paper};--ink:${ink};--accent:${accent};--tint:${tint};--page:${plain(paper)};--pale:${rgb(paper)[1]<128?ink:paper};--deep:${rgb(paper)[1]<128?paper:ink};--display:${serif?'"Drift Serif",Georgia,serif':'"Drift Heading",system-ui,sans-serif'};--em:${wide||1};--quiet:color-mix(in srgb,var(--ink) 4%,var(--page));--hair:color-mix(in srgb,var(--ink) 14%,var(--page));--side:color-mix(in srgb,var(--accent) 56%,#000);--floor:color-mix(in srgb,var(--side) 34%,transparent);--space:clamp(64px,8vw,96px);--R:clamp(24px,3vw,32px);--ease:cubic-bezier(.23,1,.32,1);color-scheme:${rgb(paper)[1]<128?'dark':'light'}}
 *{box-sizing:border-box}
 ::selection{background:color-mix(in srgb,var(--accent) 28%,transparent)}
 body{margin:0;background:var(--page);color:var(--ink);font:1rem/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:anywhere;overflow-x:clip;-webkit-text-size-adjust:100%}
@@ -81,7 +82,12 @@ p{max-width:52ch;text-wrap:pretty}
 .hero>div{padding-block:24px}
 .hero p{max-width:38ch;margin:24px 0 32px;font-size:1.25rem;line-height:1.5}
 .hero .art{padding:0;overflow:hidden;border-radius:var(--R)}
-.art svg{display:block;width:100%;height:auto}
+.art svg,.art .solid{display:block;width:100%;height:auto}
+.art{--a1:var(--accent);--a2:color-mix(in srgb,var(--accent) 62%,#000);--a3:var(--pale);background:radial-gradient(110% 100% at 26% 6%,color-mix(in srgb,var(--tint) 62%,var(--pale)),var(--tint) 72%)}
+.cards{--a1:color-mix(in srgb,var(--tint) 88%,var(--accent));--a2:var(--accent);--a3:var(--pale)}
+.i-1{fill:var(--a1)}.i-2{fill:var(--a2)}.i-3{fill:var(--a3)}.i-ink{fill:var(--deep)}.i-paper{fill:var(--pale)}
+.solid[class]{filter:none;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.solid[class]:active{cursor:grabbing}
 .hero .o{${THICK_ART}}
 .cta{justify-content:center;min-height:48px;padding:12px 24px;background:var(--accent);color:var(--paper);border-radius:999px;text-decoration:none;font-weight:650;white-space:nowrap}
 #offer,.info{margin-top:var(--space)}
@@ -140,7 +146,7 @@ ${own?serif?SERIF_FONT_CSS:HEADING_FONT_CSS:''}
 <section class="hero">
   <div><h1 dir="auto">${safe.headline}</h1><p dir="auto">${safe.intro}</p>
   <a class="cta" href="#offer">View ${t.offer.toLowerCase()}</a></div>
-  <div class="art">${artwork(kind,palette)}</div>
+  <div class="art">${artwork(kind,palette).replace('<svg ',`<svg class="scene" data-m="${sceneArt[kind]}" `)}</div>
 </section>
 <section id="offer" tabindex="-1"${goods.length||!ROWS.has(kind)?'':' class="rows"'}><h2>${t.offer}</h2><div class="cards">${cards}
 </div></section>
@@ -148,5 +154,5 @@ ${own?serif?SERIF_FONT_CSS:HEADING_FONT_CSS:''}
   <section id="story" tabindex="-1"><h2>${t.about}</h2><p dir="auto">${safe.story}</p></section>
   <section id="visit" tabindex="-1"><h2>${t.visit}</h2><p dir="auto">${safe.details}</p></section>
 </div></main>
-<footer class="foot-in"><div><small>Fictional example · Drift template</small><a href="#top">Back to top</a></div><p class="foot-word" aria-hidden="true">${safe.name}</p></footer></body></html>`
+<footer class="foot-in"><div><small>Fictional example · Drift template</small><a href="#top">Back to top</a></div><p class="foot-word" aria-hidden="true">${safe.name}</p></footer><script>${SOLID_SCRIPT}</script></body></html>`
 }

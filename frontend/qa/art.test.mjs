@@ -2,17 +2,18 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {artwork} from '../src/siteArtwork.ts'
 import {templates,colors,initialCopy,siteHTML,thumbnail} from '../src/siteTemplates.ts'
+import {SOLID_SCRIPT} from '../src/intelligence/site/solidScript.ts'
 import {HEADING_FONT_CSS,SERIF_FONT_CSS} from '../src/intelligence/site/headingFont.ts'
 
-// Our own two letterings travel inside the page. Only those exact rules are set aside; any other url( still fails.
-const bare=html=>html.replace(HEADING_FONT_CSS,'').replace(SERIF_FONT_CSS,'')
+// Our own two letterings and our one script travel inside the page. Only those exact bytes are set aside, once each; any other url( or script still fails.
+const bare=html=>html.replace(HEADING_FONT_CSS,'').replace(SERIF_FONT_CSS,'').replace(`<script>${SOLID_SCRIPT}</script>`,'')
 
 const variants=[
   ...templates.map(({id})=>({id})),
   ...['bakery','florist','barber','fitness','design','services'].map(genre=>({id:'solstice',genre})),
 ]
 const render=({id,genre},shade='original',copy=initialCopy(id))=>siteHTML(id,copy,shade,!!genre,genre)
-const svg=html=>html.match(/<svg[^>]*>[\s\S]*?<\/svg>/)[0]
+const svg=html=>html.match(/<svg[^>]*>[\s\S]*?<\/svg>/)[0].replace(/ class="scene" data-m="[^"]+"/,'')
 
 function luminance(hex){
   const [r,g,b]=hex.slice(1).match(/../g).map(c=>{
@@ -69,7 +70,7 @@ test('genre, palette and edited content cannot insert executable art or markup',
   const edited=Object.fromEntries(Object.keys(source).map(k=>[k,attack]))
   for(const v of variants){
     const html=render(v,'original',edited)
-    assert.doesNotMatch(html,/<script/)
+    assert.doesNotMatch(bare(html),/<script/)
     assert.equal(svg(html),svg(render(v)))
     assert.deepEqual(html.match(/<[^>]*>/g),render(v).match(/<[^>]*>/g))
   }

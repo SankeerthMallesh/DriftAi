@@ -38,13 +38,25 @@ Source: [emilkowalski/skills](https://github.com/emilkowalski/skills) (MIT).
 
 `finish.ts` holds it, and the example sites (`src/siteTemplates.ts`) use the same code.
 
-- **Drawings and big letters have thickness**: a side in a darker shade of their own colour, and a soft shadow on the floor below.
+- **Big letters have thickness**: a side in a darker shade of their own colour, and a soft shadow on the floor below. So do the flat backup drawings.
 - **A card shows a big 3D drawing only when every item gets a different one.** Otherwise the cards stay plain words. A drawing must fit the item: whole words are matched, so "current" never becomes a house for rent.
 - **The page closes on a colour panel, then the business name** in 3D, as wide as the page. A name with letters our fonts lack, or a very long one, is left out rather than squeezed.
 - **Light on colour panels fades in steps** so no edge shows.
 - **Prices use full-height numerals.** Young Serif's old-style ones made "$11" look like "$II".
 
 What we took from other skills, as rules only: Impeccable (no small label above a heading, shadows that fall one way, letter spacing no tighter than -.04em), taste-skill (one subject leads, the scale changes down the page, the name appears large once), Vercel's web interface guidelines (`color-scheme`, `touch-action`, heading order, visible focus).
+
+## Real 3D objects
+
+A shadow behind a flat drawing is not 3D. Every drawing also has a real object, and that is what people see.
+
+- **`solids.ts` holds the objects**, one line of text each, made by hand from four shapes: rounded boxes and balls, things turned on a wheel, bent rods, and outlines with depth. `SCENES` holds the bigger sets for the example sites.
+- **`solids/engine.js` draws them** inside the page (WebGL2, no library, nothing downloaded). It takes the site's own colours, lights them from the upper left, and casts a soft shadow. After changing it, run `npm run build:solids`; a test fails if you forget.
+- **It moves only for a reason.** The opening object arrives apart and closes up once. It turns a little with the pointer and the scroll, goes round when dragged, and comes apart when pressed. At rest nothing is redrawn. With reduced motion it is a still picture.
+- **The flat drawing is the backup.** It stays in the page, and shows if the browser can't do 3D.
+- **Slow devices get a lighter picture while something moves**, then a sharp one when it stops.
+- **The script is fixed.** A page may carry it once, byte for byte, allowed by its fingerprint. Anything else is refused, as before.
+- **Named styles have it too**: the object stands on the offer card. Casual and bold also have two by the closing call.
 
 ## Flat, apart, and turning
 

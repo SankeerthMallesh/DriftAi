@@ -5,6 +5,7 @@ import { safeParseJson } from '../../src/intelligence/json.ts'
 import { dataIssues, parseBuilderTurn, semanticIssues } from '../../src/intelligence/site/document.ts'
 import { applyEdits, scopeIssues } from '../../src/intelligence/site/editor.ts'
 import { ARTIFACT_CSP, escapeHtml, renderSite, safeFileName, sha256Hex, staticArtifactIssues } from '../../src/intelligence/site/renderer.ts'
+import { SOLID_SCRIPT } from '../../src/intelligence/site/solidScript.ts'
 import { bikeDoc } from './helpers.ts'
 
 describe('strict JSON intake (RUN-02, SEC-01)', () => {
@@ -136,14 +137,14 @@ describe('atomic edits and scope (WEB-03, WEB-05)', () => {
 })
 
 describe('trusted renderer and artifact (SEC-01, WEB-06)', () => {
-  test('escapes model text once and produces a script-free, link-free artifact with CSP first', async () => {
+  test('escapes model text once and produces a link-free artifact with no script but our own with CSP first', async () => {
     const d = bikeDoc()
     d.page.sections[2].items![0].title = 'Is "5 > 3" & fine?'
     const html = renderSite(d)
     assert.ok(html.includes('Is &quot;5 &gt; 3&quot; &amp; fine?'))
     assert.deepEqual(staticArtifactIssues(html), [])
     assert.ok(html.indexOf(ARTIFACT_CSP) < html.indexOf('<body'))
-    assert.ok(!/<script/i.test(html))
+    assert.ok(!/<script/i.test(html.replace(`<script>${SOLID_SCRIPT}</script>`, '')))
     assert.equal((await sha256Hex(html)).length, 64)
   })
   test('static checks catch anything unsafe in bytes', () => {

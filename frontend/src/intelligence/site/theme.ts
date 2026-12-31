@@ -102,11 +102,12 @@ const STYLE_CSS: Record<SiteStyle, string> = {
 .btn{min-height:54px;padding:12px 24px 16px;font-weight:750;box-shadow:0 5px 0 color-mix(in srgb,var(--fill) 68%,#000)}.bar .btn{min-height:44px;box-shadow:0 4px 0 color-mix(in srgb,var(--fill) 68%,#000)}.btn.light{box-shadow:none}
 .card{background:color-mix(in srgb,var(--a3) 34%,var(--surface))}.card:nth-child(even){background:color-mix(in srgb,var(--a1) 24%,var(--surface))}.card p,.card .price small{color:var(--ink)}
 .hero-art.is-photo{transform:rotate(1.6deg);border-radius:36px}.shot{transform:rotate(-2deg)}.flip .shot{transform:rotate(2deg)}.step{border-top:0;padding-top:0}.qa{border:0}.qa details{border:0;background:var(--surface);border-radius:20px;padding:4px 24px;margin-bottom:12px}
+.cta-box{position:relative}.cta-obj{display:block;position:absolute;bottom:-40px;left:-24px;width:300px}.cta-obj+.cta-obj{left:auto;right:-24px}.has-obj h2{max-width:12ch;margin-inline:auto}@media (max-width:1100px){.cta-obj{display:none}}
 @media (prefers-reduced-motion:reduce){.hero-art.is-photo,.shot,.flip .shot{transform:none}}`,
   professional: `:root{--r:8px;--display:"Helvetica Neue",Helvetica,"Segoe UI",Arial,system-ui,sans-serif}h1{font-size:clamp(2.5rem,4.7vw,4rem);line-height:1.1}h2{font-size:clamp(2rem,3vw,2.5rem)}h1,h2,h3{font-weight:650}
 .ticker{display:none}.btn{border-radius:7px;font-weight:600}.eyebrow.pill{border:0;background:none;padding:0;color:var(--accent);font-weight:600}
 
-.panel{box-shadow:none}.card h3{font-size:1.25rem}.card-ico,.panel-ico{border-radius:8px}
+.panel{box-shadow:none}.card h3{font-size:1.25rem}.card-ico{border-radius:8px}
 .sec-head{max-width:640px}.step{border-top-width:1px}.num{font-size:2rem}.tag,.panel-chips span{border-radius:5px}.cta-box[class]{justify-items:start;text-align:left}.cta-box p{margin-left:0}`,
   simple: `.hero-art>.illo[class],.shot>.illo[class]{--a3:var(--line)}:root{--r:6px;--pad:clamp(64px,9vw,160px)}h1,h2,h3{font-weight:500}h1{font-size:clamp(2.5rem,5.6vw,4rem);letter-spacing:-.03em}h2{font-size:clamp(2rem,3.2vw,2.5rem)}
 .ticker,.hero-art::before{display:none}.sec.alt,.cta{background:none}header.top{border-bottom:0}.w{max-width:1040px}.eyebrow.pill{border:0;background:none;padding:0;color:var(--muted)}
@@ -119,6 +120,7 @@ footer.foot{background:none;color:var(--ink);border-top:1px solid var(--line)}.f
 .btn{border-radius:6px;min-height:56px;padding:16px 32px;font-weight:800;font-size:1.25rem}.bar .btn{min-height:44px;font-size:1rem}header.top{border-bottom:3px solid var(--ink)}.eyebrow.pill{border:2.5px solid var(--ink);border-radius:6px;font-weight:800}
 .card,.calc-panel,.calc-sum,.panel,.shot,.hero-art.is-photo{border:3px solid var(--ink);border-radius:6px;box-shadow:8px 8px 0 var(--ink)}.cards{gap:32px}.step{border-top-width:3px}.num{font-weight:900}.pic.is-photo{border-bottom:3px solid var(--ink)}
 footer.foot{border-top:3px solid var(--band-ink)}.ticker{border-bottom:3px solid var(--ink)}.ticker span{font:900 1.25rem/1 var(--display)}.cta-box h2{font-size:clamp(2.5rem,6.4vw,4.5rem)}.qa details{border-bottom:3px solid var(--ink)}.rows,.qa{border-color:var(--ink);border-width:3px}.rows li{border-top:3px solid var(--ink)}
+.cta-box{position:relative}.cta-obj{display:block;position:absolute;bottom:-40px;left:-24px;width:300px}.cta-obj+.cta-obj{left:auto;right:-24px}.has-obj h2{max-width:12ch;margin-inline:auto}@media (max-width:1100px){.cta-obj{display:none}}
 @media (max-width:520px){.card,.calc-panel,.calc-sum,.panel,.shot,.hero-art.is-photo{box-shadow:5px 5px 0 var(--ink)}}`,
 }
 export const styleCss = (style: SiteStyle | undefined): string => (style ? `\n${STYLE_CSS[style]}` : '')

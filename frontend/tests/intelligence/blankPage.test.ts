@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { composePage, renderChecked, type SectionInput } from '../../src/intelligence/site/blankPage.ts'
 import { dataIssues, parseBuilderTurn } from '../../src/intelligence/site/document.ts'
 import { ARTIFACT_CSP, renderSite, staticArtifactIssues } from '../../src/intelligence/site/renderer.ts'
+import { SOLID_SCRIPT } from '../../src/intelligence/site/solidScript.ts'
 import { bikeDoc } from './helpers.ts'
 
 function page(): Parameters<typeof composePage>[0] {
@@ -33,7 +34,7 @@ test('keeps the author’s words, order, layout and prices without adding sectio
   assert.ok(html.includes(ARTIFACT_CSP))
   assert.ok(html.includes('<title>Oak &amp; Clay</title>'))
   assert.ok(html.includes('<p>Small bowls are $25.</p><p>Large bowls are $40.</p>'))
-  assert.doesNotMatch(html, /<script\b|<form\b|href="(?!#)|<iframe\b/i)
+  assert.doesNotMatch(html.replace(`<script>${SOLID_SCRIPT}</script>`, ''), /<script\b|<form\b|href="(?!#)|<iframe\b/i)
   assert.deepEqual(staticArtifactIssues(html), [])
 })
 
