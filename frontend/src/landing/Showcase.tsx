@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { ArrowUp, Check } from 'lucide-react'
 import DriftLogo from '../DriftLogo'
-import { colors, initialCopy, siteHTML, templates, type Shade } from '../siteTemplates'
+import { colors, initialCopy, templates, type Shade } from '../siteData'
 
 const KIND = ['Coffee shop', 'Ceramics', 'Photography']
 const ASKS: [string, Shade][] = [['As designed', 'original'], ['Make it dark', 'dark'], ['Make it blue', 'blue'], ['Make it pink', 'pink']]
@@ -13,14 +13,21 @@ export default function Showcase({ title, onUse }: { title: string; onUse: (idea
   const view = useRef<HTMLDivElement>(null), slide = useRef<HTMLDivElement>(null)
   const site = templates[pick]
   const shade = ASKS[ask][1], palette = shade === 'original' ? site.palette : colors[shade]
-  const html = useMemo(() => siteHTML(site.id, initialCopy(site.id), ASKS[ask][1]), [site, ask])
+  // The pages carry their own fonts and drawings, so they load after the homepage's words.
+  const [draw, setDraw] = useState<typeof import('../siteTemplates').siteHTML>()
+  useEffect(() => {
+    let here = true
+    import('../siteTemplates').then(m => { if (here) setDraw(() => m.siteHTML) }, () => {})
+    return () => { here = false }
+  }, [])
+  const html = useMemo(() => draw?.(site.id, initialCopy(site.id), shade), [draw, site, shade])
   useEffect(() => {
     const box = view.current!
     const fit = () => {
       const scale = Math.max(.42, box.clientWidth / WIDE), wide = box.clientWidth / scale
       box.style.setProperty('--fit', String(scale)); box.style.setProperty('--wide', `${wide}px`)
       // The site glides inside the window as the page scrolls past it.
-      if (slide.current) slide.current.dataset.far = String(Math.max(0, (wide < 1000 ? 1025 : 1215) * scale - box.clientHeight))
+      if (slide.current) slide.current.dataset.far = String(Math.max(0, (wide < 1000 ? 1400 : 1560) * scale - box.clientHeight))
     }
     const size = new ResizeObserver(fit); size.observe(box); fit()
     return () => size.disconnect()
@@ -43,7 +50,7 @@ export default function Showcase({ title, onUse }: { title: string; onUse: (idea
     </div>
     <div className="show-stage"><div className="show-window">
       <div className="show-bar"><i /><i /><i /><span>{site.name}</span></div>
-      <div className="show-view" ref={view}><div className="show-slide" ref={slide}><iframe key={site.id + ask} title={`Example website: ${site.name}, a fictional business`} srcDoc={html} sandbox="" tabIndex={-1} loading="lazy" /></div></div>
+      <div className="show-view" ref={view}><div className="show-slide" ref={slide}>{html && <iframe key={site.id + ask} title={`Example website: ${site.name}, a fictional business`} srcDoc={html} sandbox="" tabIndex={-1} loading="lazy" />}</div></div>
     </div></div>
     </div>
   </section>

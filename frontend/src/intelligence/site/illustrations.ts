@@ -70,18 +70,18 @@ export function illustrationSvg(id: Illustration, seed: number, label = ''): str
 
 /** Keyword → built-in illustration, so a site still gets fitting art when the model named none. */
 const GUESS: Array<[RegExp, Illustration]> = [
-  [/\b(dog|puppy|canine|walker|walking|groom)/i, 'dog'], [/\b(cat|kitten|feline)/i, 'cat'], [/\b(pet|vet|animal|paw)/i, 'paw'],
+  [/\b(dog|puppy|canine|walker|walking|groom)/i, 'dog'], [/\b(cats?\b|kitten|feline)/i, 'cat'], [/\b(pets?\b|vets?\b|veterinar|animal|paws?\b)/i, 'paw'],
   [/\b(bak|bread|loaf|sourdough|pastr)/i, 'bread'], [/\b(coffee|café|cafe|espresso|tea\b|roaster)/i, 'coffee'], [/\b(cake|dessert|sweet|cupcake)/i, 'cake'],
   [/\b(taco|burrito|mexican|truck)/i, 'taco'], [/\b(restaurant|kitchen|food|meal|cater|chef|bowl|soup)/i, 'bowl'],
-  [/\b(bike|bicycle|cycl)/i, 'bike'], [/\b(car\b|auto|mechanic|garage|driving)/i, 'car'], [/\b(repair|fix|handy|plumb|electric|tool)/i, 'wrench'],
-  [/\b(hair|barber|salon|cut)/i, 'scissors'], [/\b(flower|florist|bouquet|wedding)/i, 'flower'], [/\b(garden|landscap|lawn|tree|eco)/i, 'leaf'],
-  [/\b(plant|nursery|green)/i, 'plant'], [/\b(home|house|clean|real estate|rent|cottage)/i, 'house'], [/\b(piano)/i, 'piano'],
-  [/\b(music|guitar|band|sing|lesson)/i, 'note'], [/\b(book|tutor|school|read|library|writ)/i, 'book'], [/\b(photo|camera|film)/i, 'camera'],
-  [/\b(yoga|meditat|spa|massage|wellness|calm)/i, 'lotus'], [/\b(pottery|ceramic|clay)/i, 'vase'], [/\b(climb|hike|outdoor|mountain|trail)/i, 'mountain'],
-  [/\b(camp|tent)/i, 'tent'], [/\b(care|nurs|health|therap|love)/i, 'heart'], [/\b(consult|law|account|bookkeep|ledger|tax|office)/i, 'briefcase'],
-  [/\b(finance|invest|growth|market|sales)/i, 'chart'], [/\b(gym|fitness|train|strength|sport)/i, 'dumbbell'], [/\b(knit|yarn|sew|craft|wool|tailor|alteration|needle|stitch|hem)/i, 'yarn'],
-  [/\b(tech|software|web|app|computer|it\b)/i, 'laptop'], [/\b(paint|art|design|mural|decor)/i, 'brush'], [/\b(dent|teeth|tooth|smile)/i, 'tooth'],
-  [/\b(solar|sun|summer|beach)/i, 'sun'],
+  [/\b(bike|bicycle|cycl)/i, 'bike'], [/\b(cars?\b|autos?\b|automotive|mechanic|garage|driving)/i, 'car'], [/\b(repair|fix|handy|plumb|electric|tool)/i, 'wrench'],
+  [/\b(hair|barber|salon|cuts?\b)/i, 'scissors'], [/\b(flower|florist|bouquet|wedding)/i, 'flower'], [/\b(garden|landscap|lawn|trees?\b|eco\b)/i, 'leaf'],
+  [/\b(plant|nursery|green)/i, 'plant'], [/\b(home|house|clean|real estate|rent(?:al|als|ing)?\b|cottage)/i, 'house'], [/\b(piano)/i, 'piano'],
+  [/\b(music|guitar|bands?\b|sing(?:er|ers|ing)?\b|lesson)/i, 'note'], [/\b(books?\b|bookshop|bookstore|tutor|school|read(?:er|ers|ing)\b|library|writ(?:er|ers|ing)\b)/i, 'book'], [/\b(photo|camera|film)/i, 'camera'],
+  [/\b(yoga|meditat|spas?\b|massage|wellness|calm)/i, 'lotus'], [/\b(pottery|ceramic|clay)/i, 'vase'], [/\b(climb|hike|outdoor|mountain|trail)/i, 'mountain'],
+  [/\b(camp(?:s|ing|site)?\b|tents?\b)/i, 'tent'], [/\b(care\b|carers?\b|caring|nurs(?:e|es|ing)\b|health|therap|love\b)/i, 'heart'], [/\b(consult|law\b|lawyer|account|bookkeep|ledger|tax|office)/i, 'briefcase'],
+  [/\b(finance|invest|growth|marketing|sales)/i, 'chart'], [/\b(gym|fitness|train|strength|sport)/i, 'dumbbell'], [/\b(knit|yarn|sew|craft|wool|tailor|alteration|needle|stitch|hems?\b|hemming)/i, 'yarn'],
+  [/\b(tech\b|technolog|software|websites?\b|web design|apps?\b|computer|it support)/i, 'laptop'], [/\b(paint|arts?\b|artist|design|mural|decor)/i, 'brush'], [/\b(dent|teeth|tooth|smile)/i, 'tooth'],
+  [/\b(solar|sun\b|sunny|sunshine|summer|beach)/i, 'sun'],
 ]
 export function guessArt(text: string): Illustration | null {
   for (const [re, id] of GUESS) if (re.test(text)) return id

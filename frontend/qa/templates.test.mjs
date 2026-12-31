@@ -1,6 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {templates,fields,initialCopy,siteHTML} from '../src/siteTemplates.ts'
+import {HEADING_FONT_CSS,SERIF_FONT_CSS} from '../src/intelligence/site/headingFont.ts'
+
+// Our own two letterings travel inside the page. Only those exact rules are set aside; any other url( still fails.
+const bare=html=>html.replace(HEADING_FONT_CSS,'').replace(SERIF_FONT_CSS,'')
 
 test('three fixed templates, different sites, no arbitrary template IDs',()=>{
   assert.deepEqual(templates.map(t=>t.id),['ember','forma','solstice'])
@@ -19,7 +23,7 @@ for(const t of templates){
     assert.match(baseline,/name="viewport"/)
     assert.match(baseline,/@media\(max-width:700px\)/)
     assert.match(baseline,/default-src 'none'/)
-    assert.doesNotMatch(baseline,/<(?:script|iframe|form|object|embed|link|img)\b|@import|url\s*\(|\bsrc\s*=/i)
+    assert.doesNotMatch(bare(baseline),/<(?:script|iframe|form|object|embed|link|img)\b|@import|url\s*\(|\bsrc\s*=/i)
     const refs=[...baseline.matchAll(/href="([^"]+)"/g)]
     assert.equal(refs.length,5)
     for(const [,href] of refs){

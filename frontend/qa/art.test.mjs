@@ -2,6 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {artwork} from '../src/siteArtwork.ts'
 import {templates,colors,initialCopy,siteHTML,thumbnail} from '../src/siteTemplates.ts'
+import {HEADING_FONT_CSS,SERIF_FONT_CSS} from '../src/intelligence/site/headingFont.ts'
+
+// Our own two letterings travel inside the page. Only those exact rules are set aside; any other url( still fails.
+const bare=html=>html.replace(HEADING_FONT_CSS,'').replace(SERIF_FONT_CSS,'')
 
 const variants=[
   ...templates.map(({id})=>({id})),
@@ -40,7 +44,7 @@ test('all 81 exported combinations use local artwork, readable color pairs and a
     assert.match(html,/Fictional template[\s\S]*?<h1/)
     assert.match(html,/:focus-visible/)
     assert.match(html,/prefers-reduced-motion:no-preference/)
-    assert.doesNotMatch(html,/<(?:script|form|iframe|object|embed|link|img|image)\b|@import|url\s*\(|\bsrc\s*=|\son\w+\s*=/i)
+    assert.doesNotMatch(bare(html),/<(?:script|form|iframe|object|embed|link|img|image)\b|@import|url\s*\(|\bsrc\s*=|\son\w+\s*=/i)
     assert.doesNotMatch(svg(html),/NaN|undefined|var\(|Infinity/)
     const anchors=[...html.matchAll(/href="([^"]+)"/g)]
     assert.equal(anchors.length,5)
@@ -48,7 +52,8 @@ test('all 81 exported combinations use local artwork, readable color pairs and a
       assert.match(href,/^#[a-z]+$/)
       assert.ok(html.includes('id="'+href.slice(1)+'"'))
     }
-    assert.ok(Buffer.byteLength(html)<32000)
+    assert.ok(Buffer.byteLength(bare(html))<32000)
+    assert.ok(Buffer.byteLength(html)<56000)
   }
 })
 

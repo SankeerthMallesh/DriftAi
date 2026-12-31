@@ -1,87 +1,19 @@
-import {artwork} from './siteArtwork.ts'
+import {colors,fields,template,type Copy,type Genre,type Shade,type SiteId} from './siteData.ts'
+import {artwork,goodsArt} from './siteArtwork.ts'
+import {FOOT_WORD,THICK_ART,nameWidth} from './intelligence/site/finish.ts'
+import {HEADING_FONT_CSS,HEADING_FONT_LETTERS,SERIF_FONT_CSS} from './intelligence/site/headingFont.ts'
+export * from './siteData.ts'
 
-export type Genre='bakery'|'florist'|'barber'|'fitness'|'design'|'services'
-// Each template controls its own structure, color and artwork. Only text nodes are editable.
-export const templates = [
-  {
-    id:'ember', name:'Ember Coffee', prompt:'Make a café website with a menu and opening hours.',
-    palette:['#fff5e5','#402217','#b04420','#ffc98e'],
-    headline:'Coffee for slow mornings.', intro:'Single origins, tiny cakes and a sunny window seat in the East Quarter.',
-    offer:'Menu', items:[
-      ['House filter','A light roast with notes of apricot and honey.'],
-      ['Oat flat white','Double espresso under silky oat milk.'],
-      ['Olive oil cake','A slice of lemon cake with a sugar crust.']
-    ],
-    about:'Our table', story:'It started with a borrowed grinder and a Saturday stall. Now there’s room for the whole neighborhood. Grab a book from the shelf and stay for another cup.',
-    visit:'Visit the café', details:'12 Lantern Lane, East Quarter\nTuesday to Sunday, 8 am to 3 pm'
-  },
-  {
-    id:'forma', name:'Forma Clay', prompt:'Showcase a ceramics collection and an open studio.',
-    palette:['#f5f2ff','#252041','#50419a','#b6aff6'],
-    headline:'Small rituals, in stoneware.', intro:'A collection of quiet objects, hand thrown in a two-person studio.',
-    offer:'Collection', items:[
-      ['Dawn cups','Satin porcelain with a softly rounded lip.'],
-      ['River bowls','Broad forms with a speckled cobalt glaze.'],
-      ['Still vases','Tall, narrow silhouettes for single stems.']
-    ],
-    about:'From clay to kiln', story:'We throw in short runs and let the pots dry slowly between firings. A brush leaves its own mark on each rim, so even a matching set has a little variation.',
-    visit:'Open studio', details:'6 Foundry Row, East Quarter\nSaturdays, 11 am to 4 pm'
-  },
-  {
-    id:'solstice', name:'Solstice Studio', prompt:'Introduce a photography studio and its portrait sessions.',
-    palette:['#fffaef','#31271e','#925225','#ffd270'],
-    headline:'Portraits in natural light.', intro:'Quiet portraits and editorial photography, on location and in our daylight studio.',
-    offer:'Sessions', items:[
-      ['Portraits','A relaxed hour by the studio window.'],
-      ['Editorial','On-location stories for independent publications.'],
-      ['Families','Unhurried afternoons in familiar places.']
-    ],
-    about:'How we work', story:'First we talk about where you feel at home. Then we plan the light, setting and pace together. A walk, a kitchen table or a favorite chair can be the start of a portrait.',
-    visit:'Session inquiries', details:'Weekdays by appointment\nhello@solstice.example'
-  }
-] as const
-
-export type SiteId = typeof templates[number]['id']
-export const fields = [
-  ['name','Business name',60],['headline','Headline',110],['intro','Introduction',280],
-  ['item1','First offering',80],['body1','First description',200],
-  ['item2','Second offering',80],['body2','Second description',200],
-  ['item3','Third offering',80],['body3','Third description',200],
-  ['story','Story',480],['details','Visitor information',240]
-] as const
-export type Copy = Record<typeof fields[number][0],string>
-
-function template(id:SiteId){
-  const t=templates.find(item=>item.id===id)
-  if(!t) throw new Error('Unknown website template.')
-  return t
-}
 // Thumbnails reuse only built-in art and colors. Never interpolate edited text.
 export function thumbnail(id:SiteId){
   const t=template(id)
   return 'data:image/svg+xml,'+encodeURIComponent(artwork(t.id,t.palette))
-}
-export function initialCopy(id:SiteId):Copy{
-  const {name,headline,intro,story,details,items:[[item1,body1],[item2,body2],[item3,body3]]}=template(id)
-  return {name,headline,intro,story,details,item1,body1,item2,body2,item3,body3}
 }
 function escapeText(value:string){
   return value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
     .replaceAll('"','&quot;').replaceAll("'","&#39;")
 }
 
-// No user values in CSS, SVG, attributes, URLs, file names, or executable contexts.
-export const colors = {
-  dark:['#161625','#f7f5ff','#c3b5ff','#353055'],
-  light:['#fffcf7','#242134','#574388','#e1dafa'],
-  blue:['#f3f7ff','#112853','#2d5494','#bad8ff'],
-  pink:['#fff5f8','#4c1933','#992764','#ffcce0'],
-  violet:['#f6f3ff','#251749','#6642ac','#d7c3ff'],
-  orange:['#fff5e5','#402217','#a3411e','#ffc98e'],
-  black:['#111111','#ffffff','#f0d786','#494442'],
-  red:['#fff6f2','#4f1414','#a42a1d','#ffc4ba']
-} as const
-export type Shade=keyof typeof colors|'original'
 const genres={
   bakery:{offer:'Bakes',about:'Our kitchen',visit:'Visit us',palette:['#fff7e9','#492113','#9f3519','#f1bf70']},
   florist:{offer:'Flowers',about:'The studio',visit:'Get in touch',palette:['#fff8f8','#381632','#98205c','#f8b6bf']},
@@ -90,6 +22,13 @@ const genres={
   design:{offer:'Services',about:'The practice',visit:'Get in touch',palette:['#f5f2eb','#161315','#243cba','#d7d1fc']},
   services:{offer:'Services',about:'About us',visit:'Get in touch',palette:['#f7faff','#14223c','#105696','#b7dafc']},
 } as const
+
+const rgb=(h:string)=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))
+/** The page stays nearly white with a hint of the paper colour, so the pictures carry the colour. Dark pages stay as they are. */
+const plain=(h:string)=>rgb(h)[1]<128?h:'#'+rgb(h).map(v=>Math.round(255-(255-v)*.3).toString(16).padStart(2,'0')).join('')
+/** Things people read as a list, a menu or a price board. The others get cards. */
+const ROWS=new Set<string>(['ember','bakery','barber','florist'])
+const SERIF=new Set<string>(['ember','solstice','bakery','florist'])
 
 export function siteHTML(id:SiteId,copy:Copy,shade:Shade='original',general=false,genre:Genre='services'):string{
   const original=template(id)
@@ -106,114 +45,108 @@ export function siteHTML(id:SiteId,copy:Copy,shade:Shade='original',general=fals
       throw new Error(`Enter 1–${limit} characters for ${label.toLowerCase()}.`)
     safe[key]=escapeText(text)
   }
+  // The headings' own font comes along inside the page, unless they need letters it doesn't have.
+  const own=HEADING_FONT_LETTERS.test([copy.name,copy.headline,copy.item1,copy.item2,copy.item3].join(' '))
+  const serif=SERIF.has(kind)
+  const wide=own?nameWidth(copy.name,serif?'serif':'sans'):0
+  const goods=general?[]:goodsArt(id)
   const cards=([1,2,3] as const).map(i=>`
-    <article><span aria-hidden="true">0${i}</span>
-      <h3 dir="auto">${safe[`item${i}`]}</h3>
-      <p dir="auto">${safe[`body${i}`]}</p>
-    </article>`).join('')
+    <article>${goods[i-1]??''}<h3 dir="auto">${safe[`item${i}`]}</h3><p dir="auto">${safe[`body${i}`]}</p></article>`).join('')
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${safe.name} · Fictional Drift template</title>
+<meta property="og:title" content="Drift template">
+<meta name="theme-color" content="${plain(paper)}">
 <style>
-:root{--paper:${paper};--ink:${ink};--accent:${accent};--tint:${tint};--display:Georgia,"Times New Roman",serif;--edge:clamp(18px,5vw,84px);--space:clamp(30px,4.8vw,80px)}
+:root{--paper:${paper};--ink:${ink};--accent:${accent};--tint:${tint};--page:${plain(paper)};--display:${serif?'"Drift Serif",Georgia,serif':'"Drift Heading",system-ui,sans-serif'};--em:${wide||1};--quiet:color-mix(in srgb,var(--ink) 4%,var(--page));--hair:color-mix(in srgb,var(--ink) 14%,var(--page));--side:color-mix(in srgb,var(--accent) 56%,#000);--floor:color-mix(in srgb,var(--side) 34%,transparent);--space:clamp(64px,8vw,96px);--R:clamp(24px,3vw,32px);--ease:cubic-bezier(.23,1,.32,1);color-scheme:${rgb(paper)[1]<128?'dark':'light'}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:clamp(16px,1.3vw,20px)/1.56 system-ui,sans-serif;overflow-wrap:anywhere}
-main,header,footer{max-width:1600px;margin:auto;padding-inline:var(--edge)}
-a{display:inline-flex;gap:16px;align-items:center;min-height:44px;color:inherit;text-underline-offset:5px}
-a:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
-header,nav,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:2px clamp(12px,2.6vw,44px)}
-header{padding-block:clamp(10px,1.3vw,22px);position:relative}
-header:after{content:"";position:absolute;bottom:0;left:var(--edge);right:var(--edge);height:1px;background:currentColor}
-header b{max-width:100%;font:700 clamp(22px,2.2vw,38px)/1.15 var(--display);letter-spacing:-.045em}
-nav,footer,.cta{font-size:clamp(14px,1.15vw,17px);font-weight:550}
+::selection{background:color-mix(in srgb,var(--accent) 28%,transparent)}
+body{margin:0;background:var(--page);color:var(--ink);font:1rem/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:anywhere;overflow-x:clip;-webkit-text-size-adjust:100%}
+main,header,footer{max-width:1200px;margin:auto;padding-inline:24px}
+a{display:inline-flex;gap:12px;align-items:center;min-height:44px;color:inherit;text-underline-offset:5px;touch-action:manipulation}
+a:focus-visible{outline:3px solid var(--accent);outline-offset:4px;border-radius:6px}
+.note{margin:0;max-width:none;padding:8px 24px;text-align:center;font-size:.875rem;line-height:1.4;background:var(--quiet)}
+header,nav,footer>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 32px}
+header{min-height:80px}
+header b{max-width:100%;font:600 1.5rem/1.15 var(--display);letter-spacing:-.02em}
 nav a{text-decoration:none}
-nav a:hover,footer a:hover{color:var(--accent);text-decoration:underline}
 h1,h2,h3,p{margin:0;white-space:pre-line}
-h1,h2,h3{font:normal clamp(42px,6.3vw,102px)/1 var(--display);letter-spacing:-.055em;text-wrap:balance}
-h2{font-size:clamp(34px,4.2vw,70px)}
-h3{font-size:clamp(25px,2.45vw,40px);letter-spacing:-.035em;line-height:1.14}
+h1,h2,h3{font:600 clamp(2.5rem,6vw,4.5rem)/1 var(--display);letter-spacing:-.035em;text-wrap:balance}
+h2{font-size:clamp(2rem,4.6vw,3rem);line-height:1.04}
+h3{font-size:1.5rem;letter-spacing:-.015em;line-height:1.15}
 p{max-width:52ch;text-wrap:pretty}
-.hero{display:grid;grid-template-columns:46fr 54fr;align-items:center;gap:var(--space);padding-block:var(--space)}
-.hero>*{min-width:0}
-.hero small{display:flex;align-items:center;gap:10px;margin-bottom:14px;color:var(--accent);font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase}
-.hero small:before{content:"";width:26px;height:1px;background:currentColor}
-.hero p{max-width:41ch;margin:1em 0 1.4em}
-.hero svg{display:block;width:100%;height:auto}
-.cta{background:var(--ink);color:var(--paper);border-radius:40px;padding:11px 22px;text-decoration:none}
-.cta:hover{background:var(--accent)}
-.cta span{font:normal 20px/1 system-ui,sans-serif}
-#offer{border-top:1px solid;padding-block:var(--space)}
-.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,54px);margin-top:calc(.65 * var(--space))}
-article{border-top:1px solid var(--accent);padding-top:14px}
-article span{color:var(--accent);font:600 14px/1.5 ui-monospace,monospace}
-article h3{margin:12px 0}
-article p{font-size:.96em}
-.info{display:grid;grid-template-columns:3fr 2fr}
-.info section{min-width:0;padding:calc(.8 * var(--space));background:var(--tint)}
-.info h2{margin-bottom:.55em}
-#visit{background:var(--ink);color:var(--paper)}
-footer{padding-block:24px}
-footer small{font-size:13px;color:var(--accent)}
-.ember .hero svg,.bakery .hero svg{border-radius:45% 45% 4% 4% / 52% 52% 5% 5%}
-.ember h1,.bakery h1{font-weight:bold;letter-spacing:-.065em}
-.ember #offer,.bakery #offer,.barber #offer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:var(--space)}
-:is(.ember,.bakery,.barber) .cards{display:block;margin:0}
-:is(.ember,.bakery,.barber) article{display:grid;grid-template-columns:auto minmax(0,4fr) minmax(0,6fr);align-items:baseline;gap:20px;padding-block:18px}
-:is(.ember,.bakery,.barber) article:first-child{border:0;padding-top:0}
-:is(.ember,.bakery,.barber) article:last-child{padding-bottom:0}
-:is(.ember,.bakery,.barber) h3{margin:0}
-.forma .hero svg,.services .hero svg{border-radius:4%}
-.forma h1,.florist h1{font-style:italic;line-height:1.05}
-.florist .hero svg{border-radius:50%}
-.solstice h1{letter-spacing:-.04em}
-.solstice .hero svg{border:5px solid var(--paper);outline:1px solid var(--ink)}
-:is(.design,.fitness,.services,.barber){--display:Arial,Helvetica,sans-serif}
-:is(.design,.fitness,.services,.barber) :is(h1,h2,h3){font-weight:700}
-:is(.fitness,.barber) :is(h1,h2,header b){text-transform:uppercase;font-weight:900;line-height:.97}
-.fitness h1{font-style:italic}
-:is(.design,.fitness,.barber,.solstice) .cta{border-radius:0}
-:is(.forma,.design,.services) article{border:0;padding:clamp(16px,2vw,32px);background:var(--tint)}
-:is(.forma,.design,.services) article span{color:inherit}
-:is(.forma,.design,.services) #story{background:transparent;border:1px solid}
+.hero{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:center;gap:24px 64px}
+.hero>div{padding-block:24px}
+.hero p{max-width:38ch;margin:24px 0 32px;font-size:1.25rem;line-height:1.5}
+.hero .art{padding:0;overflow:hidden;border-radius:var(--R)}
+.art svg{display:block;width:100%;height:auto}
+.hero .o{${THICK_ART}}
+.cta{justify-content:center;min-height:48px;padding:12px 24px;background:var(--accent);color:var(--paper);border-radius:999px;text-decoration:none;font-weight:650;white-space:nowrap}
+#offer,.info{margin-top:var(--space)}
+#offer,#story,#visit{scroll-margin-top:24px}
+#offer:focus,#story:focus,#visit:focus{outline:0}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:clamp(32px,4vw,48px)}
+article{min-width:0;padding:32px;border-radius:var(--R);background:var(--quiet)}
+article h3{margin:0 0 8px}
+.good{display:block;width:100%;height:clamp(180px,20vw,240px);margin-bottom:16px;--d:.7;overflow:visible;${THICK_ART}}
+.good [fill="var(--tint)"]{fill:color-mix(in srgb,var(--tint) 88%,var(--accent))}
+.rows .cards{display:block;border-top:1px solid var(--hair)}
+.rows article{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:baseline;gap:8px 48px;padding:32px 0;border-radius:0;background:none;border-bottom:1px solid var(--hair)}
+.rows article h3{margin:0;font-size:clamp(1.5rem,2.6vw,2rem)}
+.rows article p{font-size:1.25rem;line-height:1.45}
+#story{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px 48px}
+#story p{font-size:clamp(1.25rem,2.3vw,1.5rem);line-height:1.45;letter-spacing:-.01em}
+#visit{--cp:clamp(24px,5vw,64px);display:grid;grid-template-columns:calc((100% + 2*var(--cp) - 48px)/2.4 - var(--cp)) minmax(0,1fr);gap:24px 48px;align-items:end;margin-top:var(--space);padding:clamp(48px,8vw,96px) var(--cp);border-radius:var(--R);background:var(--tint)}
+#visit h2{font-size:clamp(2.5rem,5.4vw,4rem);line-height:1}
+#visit p{font-size:1.25rem;line-height:1.5}
+footer{padding-block:48px}
+footer small{font-size:.875rem}
+${FOOT_WORD}
+.foot-word{margin-top:32px;color:var(--accent)${wide?'':';display:none'}}
+.ember .art,.bakery .art{border-radius:45% 45% var(--R) var(--R) / 52% 52% var(--R) var(--R)}
+:is(.design,.fitness,.barber,.solstice){--R:8px}
+:is(.design,.fitness,.barber,.solstice) .cta{border-radius:4px}
 @media(min-width:1000px){
-  :is(.forma,.barber) .hero{grid-template-columns:54fr 46fr}
-  :is(.forma,.barber) .hero svg{grid-row:1;grid-column:1}
+  :is(.forma,.barber) .hero{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}
+  :is(.forma,.barber) .art{grid-row:1;grid-column:1}
 }
 @media(max-width:700px){
-  header{gap:6px 14px;padding-block:14px 6px}
-  nav{flex:1 0 100%;justify-content:flex-start;gap:0 22px}
-  nav a{min-height:44px}
-  .hero,.cards,.info,.ember #offer,.bakery #offer,.barber #offer{grid-template-columns:minmax(0,1fr)}
-  .hero{gap:24px;padding-top:24px}
-  h1{font-size:clamp(36px,11.5vw,68px)}
-  .hero svg{max-width:500px;justify-self:center}
-  .hero p{margin:14px 0 18px}
-  :is(.ember,.bakery,.barber) article{grid-template-columns:auto minmax(0,1fr);gap:6px 14px}
-  :is(.ember,.bakery,.barber) article p{grid-column:2}
-  .info section{padding:24px}
+  main,header,footer{padding-inline:16px}
+  header{padding-block:12px 0}
+  nav{flex:1 0 100%;justify-content:flex-start;gap:0 24px}
+  .hero,.cards,#story,#visit,.rows article{grid-template-columns:minmax(0,1fr)}
+  .hero>div:not(.art){padding-block:32px 8px}
+  .rows article{padding-block:24px}
+}
+@media(hover:hover) and (pointer:fine){
+  .cta:hover{background:color-mix(in srgb,var(--accent) 88%,#000)}
+  :is(nav,footer) a:hover{text-decoration:underline}
 }
 @media(prefers-reduced-motion:no-preference){
   html{scroll-behavior:smooth}
-  a{transition:color .16s,background-color .16s}
+  .cta{transition:transform .16s var(--ease),background-color .16s ease}
+  .cta:active{transform:scale(.97)}
 }
 @media(forced-colors:active){.cta{border:1px solid}}
+${own?serif?SERIF_FONT_CSS:HEADING_FONT_CSS:''}
 </style></head>
 <body id="top" class="${kind}">
+<p class="note">Fictional template</p>
 <header><b dir="auto">${safe.name}</b>
 <nav aria-label="Main"><a href="#offer">${t.offer}</a><a href="#story">Story</a><a href="#visit">Contact</a></nav></header>
 <main>
 <section class="hero">
-  <div><small>Fictional template</small><h1 dir="auto">${safe.headline}</h1><p dir="auto">${safe.intro}</p>
-  <a class="cta" href="#offer">View ${t.offer.toLowerCase()} <span aria-hidden="true">↓</span></a></div>
-  ${artwork(kind,palette)}
+  <div><h1 dir="auto">${safe.headline}</h1><p dir="auto">${safe.intro}</p>
+  <a class="cta" href="#offer">View ${t.offer.toLowerCase()}</a></div>
+  <div class="art">${artwork(kind,palette)}</div>
 </section>
-<section id="offer" tabindex="-1"><h2>${t.offer}</h2><div class="cards">${cards}
+<section id="offer" tabindex="-1"${goods.length||!ROWS.has(kind)?'':' class="rows"'}><h2>${t.offer}</h2><div class="cards">${cards}
 </div></section>
 <div class="info">
   <section id="story" tabindex="-1"><h2>${t.about}</h2><p dir="auto">${safe.story}</p></section>
   <section id="visit" tabindex="-1"><h2>${t.visit}</h2><p dir="auto">${safe.details}</p></section>
 </div></main>
-<footer><small>Fictional example · Drift template</small><a href="#top">Back to top ↑</a></footer></body></html>`
+<footer class="foot-in"><div><small>Fictional example · Drift template</small><a href="#top">Back to top</a></div><p class="foot-word" aria-hidden="true">${safe.name}</p></footer></body></html>`
 }

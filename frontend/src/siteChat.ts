@@ -1,6 +1,6 @@
-import {colors, fields, initialCopy, templates, type Copy, type Genre, type Shade, type SiteId} from './siteTemplates.ts'
+import {colors, fields, initialCopy, templates, type Copy, type Genre, type Shade, type SiteId} from './siteData.ts'
 
-export type {Genre} from './siteTemplates.ts'
+export type {Genre} from './siteData.ts'
 export type Page = {id:SiteId, copy:Copy, shade:Shade, general:boolean, genre?:Genre}
 export type Answer = {reply:string, page?:Page, step?:1|-1}
 

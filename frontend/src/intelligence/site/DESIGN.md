@@ -11,7 +11,7 @@ Every site without a named style (casual, professional, simple, bold) shares the
 - **To stress something, make it bigger.** Don't add a box or a colour.
 - **The first screen fits the business**: a big picture that turns into each product, a price board, arches, a list of services, a wall of work, or one drawing. Drift works this out from the draft, so the AI's instructions stay short.
 - **The same drawing never appears twice in one opening.** Fewer pictures mean fewer frames, and photos never sit beside drawings.
-- **Headings use Gabarito**, carried inside the page (16 KB). It is the only font the safety check lets through. Headings with letters it lacks keep the reader's own font.
+- **Headings use Gabarito** (16 KB), or **Young Serif** (14 KB) on serif sites, carried inside the page. They are the only fonts the safety check lets through. Headings with letters it lacks keep the reader's own font.
 
 ## From Figma's own website kit
 
@@ -34,6 +34,18 @@ Source: [emilkowalski/skills](https://github.com/emilkowalski/skills) (MIT).
 - Movement, see-through bars and faint edges give way when a visitor asks for less motion, less transparency or more contrast.
 - Every look is checked with long names, long emails, one-word names and big prices, not just tidy samples (`break-ui`).
 
+## The 3D finish
+
+`finish.ts` holds it, and the example sites (`src/siteTemplates.ts`) use the same code.
+
+- **Drawings and big letters have thickness**: a side in a darker shade of their own colour, and a soft shadow on the floor below.
+- **A card shows a big 3D drawing only when every item gets a different one.** Otherwise the cards stay plain words. A drawing must fit the item: whole words are matched, so "current" never becomes a house for rent.
+- **The page closes on a colour panel, then the business name** in 3D, as wide as the page. A name with letters our fonts lack, or a very long one, is left out rather than squeezed.
+- **Light on colour panels fades in steps** so no edge shows.
+- **Prices use full-height numerals.** Young Serif's old-style ones made "$11" look like "$II".
+
+What we took from other skills, as rules only: Impeccable (no small label above a heading, shadows that fall one way, letter spacing no tighter than -.04em), taste-skill (one subject leads, the scale changes down the page, the name appears large once), Vercel's web interface guidelines (`color-scheme`, `touch-action`, heading order, visible focus).
+
 ## Flat, apart, and turning
 
 - **The logo and the opening drawing come apart.** They arrive in pieces and close up once. Pointing at them, or pressing on a phone, opens them again. This is CSS only.
@@ -51,7 +63,7 @@ The owner's checklist, and where each point lives.
 3. Smooth movement, or none: all of it is off for people who ask.
 4. One kind of grey: `--muted` and `--hair` are mixed from the site's own ink.
 5. A button stays on one line. Only a label over 20 letters may take two.
-6. Soft colour: flat panels, no loud gradients.
+6. Soft colour: the light on panels is an eased fade, with no loud gradients.
 7. Slashed zeros in the price calculator.
 8. Things that belong together fade together.
 9. Readable text: checked for contrast in every palette.
@@ -60,6 +72,6 @@ The owner's checklist, and where each point lives.
 12. No sideways scroll: checked from 320 to 1440.
 13. Nothing under 14px in a customer's site (12px in Drift itself), and no thin weights.
 14. Error messages say what happened and what to do.
-15. The page doesn't jump: room is kept for the scroll bar.
+15. The page doesn't jump: room is kept for the scroll bar, and full screens use `svh`.
 16. Shadows take the page's hue, never plain black.
 17. Opening quote marks hang outside the text.
