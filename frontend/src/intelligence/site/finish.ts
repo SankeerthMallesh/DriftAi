@@ -35,12 +35,13 @@ export interface FilmStop { model: string; say: string; more?: string; back: str
  * also in the page, so it is hidden from screen readers, and stays hidden for everyone unless it can play.
  * Words come in already escaped. The last stop has no object of its own.
  */
-export const filmHtml = (stops: FilmStop[]) => `<section class="film" aria-hidden="true"><div class="film-pin"><canvas></canvas>${stops.map((s, n) => `<p class="film-cap"${s.model && s.model !== stops[n - 1]?.model ? ` data-film="${s.model}"` : ''} style="border-color:${s.back}">${s.say}${s.more ? `<small>${s.more}</small>` : ''}</p>`).join('')}</div></section>`
+export const filmHtml = (stops: FilmStop[]) => `<section class="film" aria-hidden="true"><div class="film-pin"><canvas></canvas>${stops.map((s, n) => `<p class="film-cap"${s.model && s.model !== stops[n - 1]?.model ? ` data-film="${s.model}"` : ''} style="--room:${s.back};border-color:var(--room)">${s.say}${s.more ? `<small>${s.more}</small>` : ''}</p>`).join('')}</div></section>`
 export const FILM_CSS = `.film{display:none}
 @media screen{.film.live{display:block}}
 .film-pin{position:sticky;top:0;height:100vh;height:100svh;overflow:clip}
 .film canvas{display:block;width:100%;height:100%}
 .film-cap{position:absolute;left:max(24px,calc(50vw - 576px));bottom:clamp(48px,12vh,96px);width:min(40%,560px);max-width:none;margin:0;border:0 solid;font:600 clamp(2.5rem,6.4vw,4.5rem)/1 var(--display);letter-spacing:-.04em;text-wrap:balance;color:var(--ink);pointer-events:none}
+.film-cap::before{content:"";position:absolute;z-index:-1;inset:-96px -64px -96px -160px;background:radial-gradient(closest-side,var(--room) 45%,transparent);opacity:.8}
 .film-cap small{display:block;margin-top:16px;font-size:1.5rem;line-height:1.25;letter-spacing:-.01em}
 .film-cap:last-child{color:var(--film-end,var(--ink))}
 @media(max-width:860px){.film-cap{left:24px;right:24px;width:auto;bottom:48px}}`
