@@ -22,6 +22,7 @@ import Showcase from './landing/Showcase'
 import TakeApart from './landing/TakeApart'
 import WhereItGoes from './landing/WhereItGoes'
 import FootWord from './landing/FootWord'
+import Film from './landing/Film'
 import './landing/landing.css'
 import './landing/live-parts.css'
 
@@ -146,6 +147,8 @@ export default function LandingPage({ bots, light, onToggleTheme, onStart, onNav
           {offline && <p className="preview-offline" role="status">Local preview · Sign-in unavailable <button type="button" onClick={retrySession}>Retry</button></p>}
         </div>
       </section>
+
+      <Film title="Now picture yours." still={still} onUse={text => { setIdea({ text }); startFree() }} onStart={begin} />
 
       <Showcase title="Ask for a page. Then ask for changes." onUse={text => { setIdea({ text }); startFree() }} />
 

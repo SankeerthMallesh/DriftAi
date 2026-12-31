@@ -12,14 +12,14 @@ import { compositionCss, compositionFor, offerOf, type Composition } from './com
 import { guessArt, ILLUSTRATIONS, illustrationSvg, type Illustration } from './illustrations.ts'
 import { solidModel } from './solids.ts'
 import { SOLID_SCRIPT, SOLID_SCRIPT_SHA256 } from './solidScript.ts'
-import { nameWidth } from './finish.ts'
+import { FILM_CSS, filmHtml, filmLength, nameWidth, scrollCss, TITLE_CSS, type FilmStop } from './finish.ts'
 import { defaultLogo, logoSvg, type Logo, type LogoColors } from './logo.ts'
 import { flavors, isDark, resolvePalette, styleCss } from './theme.ts'
 
 export { guessArt } from './illustrations.ts'
 export { PALETTE } from './theme.ts'
 
-export const RENDERER_VERSION = 'drift-site-renderer/8'
+export const RENDERER_VERSION = 'drift-site-renderer/9'
 
 /** The only two scripts a Drift site may contain, each fixed text allowed by its hash. First, the price calculator. */
 export const CALC_SCRIPT = String.raw`(()=>{for(const c of document.querySelectorAll('[data-calc]')){const opts=[...c.querySelectorAll('.calc-opt')];if(!opts.length)continue;let q=1,cur=opts.find(o=>o.getAttribute('aria-pressed')==='true')||opts[0];const qty=c.querySelector('[data-qty]'),tot=c.querySelector('[data-total]'),line=c.querySelector('[data-line]'),name=c.querySelector('[data-sum-name]');const fmt=(s,n)=>s+(Math.round(n*100)%100?n.toFixed(2):String(Math.round(n)));const draw=()=>{const p=Number(cur.dataset.price)||0,s=cur.dataset.cur||'';qty.textContent=String(q);name.textContent=cur.dataset.name||'';line.textContent=p?fmt(s,p)+' × '+q:'Free';tot.textContent=p?fmt(s,p*q):'Free';for(const o of opts)o.setAttribute('aria-pressed',o===cur?'true':'false')};for(const o of opts)o.addEventListener('click',()=>{cur=o;draw()});for(const b of c.querySelectorAll('[data-step]'))b.addEventListener('click',()=>{q=Math.min(30,Math.max(1,q+Number(b.dataset.step)));draw()});draw()}})()`
@@ -159,6 +159,14 @@ function itemArts(items: Item[]): Illustration[] | null {
   if (!LOOK || IMAGES.size) return null
   const arts = items.map(it => it.art ?? guessArt(it.title) ?? guessArt(it.body)).filter((a): a is Illustration => a !== null)
   return items.length > 1 && new Set(arts).size === items.length ? arts : null
+}
+/** The film's stops: what is for sale, one object each. With one drawing for it all, the camera goes round that instead. */
+function filmStops(doc: SiteDocument, items: Item[], fallback: Illustration | null): FilmStop[] {
+  const own = items.map(it => it.art ?? guessArt(it.title)), main = doc.page.sections[0].art ?? fallback
+  const each = own.every(a => a !== null) && new Set(own).size === items.length
+  if (IMAGES.size || (!each && !main)) return []
+  const rooms = [resolvePalette(doc.theme).field, ...flavors(doc.theme)], shown = each ? items : items.slice(0, 3)
+  return [...shown.map((it, n) => ({ model: solidModel(each ? own[n]! : main!), say: escapeHtml(it.title), more: it.price ? escapeHtml(it.price) : '', back: rooms[n % rooms.length] })), { model: '', say: escapeHtml(doc.name), back: resolvePalette(doc.theme).band }]
 }
 const tilt = (inner: string) => `<div class="tilt">${inner}</div>`
 
@@ -429,9 +437,9 @@ footer.foot{background:var(--band);color:var(--band-ink);padding:64px 0 48px;bor
 @media (hover:hover) and (pointer:fine){.brand:hover .mark,:is(.pic,.sig-poster):hover .tilt{transform:var(--iso)}.brand:hover .mark>*{filter:var(--thick)}.brand:hover .mark>:not(:only-child){translate:var(--by)}:is(.pic,.sig-poster):hover .tilt g{translate:var(--by);filter:var(--thick)}}
 @media (hover:hover) and (pointer:fine){.btn:hover{background-color:color-mix(in srgb,var(--fill) 88%,#000)}.btn.light:hover{background-color:color-mix(in srgb,var(--ink) 86%,var(--bg))}nav.main a:hover{color:var(--ink)}.ticker:hover .ticker-track{animation-play-state:paused}.foot a:hover{opacity:1;text-decoration:underline}}
 @media (hover:none){.brand:active .mark,:is(.pic,.sig-poster):active .tilt{transform:var(--iso)}.brand:active .mark>*{filter:var(--thick)}.brand:active .mark>:not(:only-child){translate:var(--by)}:is(.pic,.sig-poster):active .tilt g{translate:var(--by);filter:var(--thick)}}
-@media (prefers-reduced-motion:no-preference){.mark,.mark>*,.tilt,.tilt g{transition:transform .45s var(--ease),translate .45s var(--ease),filter .45s var(--ease)}header .mark,.hero-art .tilt{animation:flat 1s .4s var(--ease) backwards}header .mark>*,.hero-art .tilt g{animation:apart 1s .4s var(--ease) backwards;animation-name:apart,thick}header .mark>:only-child{--by:0 0}@keyframes flat{from{transform:var(--iso)}}@keyframes apart{from{translate:var(--by)}}@keyframes thick{from{filter:var(--thick)}}.hero-copy>:is(h1,.lead){animation:rise .5s var(--ease) both}.hero-copy>.lead{--y:8px}.hero-copy>.actions{--y:4px;animation:rise .4s var(--ease) .09s both}.hero-copy>.eyebrow,.hero-art{animation:show .5s ease both}@keyframes rise{from{opacity:0;transform:translateY(var(--y,16px))}}@keyframes show{from{opacity:0}}.qa details::details-content{height:0;overflow:clip;transition:height .2s var(--ease),content-visibility .2s allow-discrete}.qa details[open]::details-content{height:auto}}
+@media (prefers-reduced-motion:no-preference){.mark,.mark>*,.tilt,.tilt g{transition:transform .45s var(--ease),translate .45s var(--ease),filter .45s var(--ease)}header .mark,.hero-art .tilt{animation:flat 1s .4s var(--ease) backwards}header .mark>*,.hero-art .tilt g{animation:apart 1s .4s var(--ease) backwards;animation-name:apart,thick}header .mark>:only-child{--by:0 0}@keyframes flat{from{transform:var(--iso)}}@keyframes apart{from{translate:var(--by)}}@keyframes thick{from{filter:var(--thick)}}.hero-copy>.lead{--y:8px;animation:rise .5s var(--ease) .2s both}.hero-copy>.actions{--y:4px;animation:rise .4s var(--ease) .3s both}.hero-copy>.eyebrow,.hero-art{animation:show .5s ease both}@keyframes rise{from{opacity:0;transform:translateY(var(--y,16px))}}@keyframes show{from{opacity:0}}.qa details::details-content{height:0;overflow:clip;transition:height .2s var(--ease),content-visibility .2s allow-discrete}.qa details[open]::details-content{height:auto}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.mark,.tilt{transform:none!important}.mark>*,.tilt g{translate:none!important;filter:none!important}.ticker-track{animation:none}.btn{transition:background-color .16s ease}.btn:active{transform:none}.calc-opt:active,.stepper button:active{transform:none}}
-@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){header.top{background:var(--bg);backdrop-filter:none}.card,.panel{box-shadow:0 0 0 1px var(--ink)}}${styleCss(t.style)}`
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){header.top{background:var(--bg);backdrop-filter:none}.card,.panel{box-shadow:0 0 0 1px var(--ink)}}${TITLE_CSS}${scrollCss('header.top', '.look .cta-box,.look .contact.end .contact-card')}${styleCss(t.style)}`
 }
 
 /** The site's logo choice: the person's own, or one Drift picks for the business. */
@@ -491,7 +499,9 @@ export function renderSite(doc: SiteDocument, images: SiteImages = new Map()): s
   // Only with a font whose widths are known: any other could run off the page.
   const em = own ? nameWidth(doc.name, serif ? 'serif' : 'sans') : 0
   const word = em ? `<p class="foot-word" aria-hidden="true" style="--em:${em}">${escapeHtml(doc.name.trim())}</p>` : ''
-  const body = sections.map((s, n) => sectionHtml(s, n, doc, fallbackArt)).join('\n')
+  // The film plays just before the list it is about.
+  const offer = offerOf(doc, 4), stops = offer ? filmStops(doc, offer.items, fallbackArt) : []
+  const body = sections.map((s, n) => (stops.length && s.items?.[0] === offer!.items[0] ? filmHtml(stops) : '') + sectionHtml(s, n, doc, fallbackArt)).join('\n')
   const html = `<!doctype html>
 <html lang="en">
 <head>
@@ -508,7 +518,7 @@ export function renderSite(doc: SiteDocument, images: SiteImages = new Map()): s
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="${resolvePalette(doc.theme).bg}">
 <meta name="generator" content="${RENDERER_VERSION}">
-<style>${css(doc.theme)}${hero?.layout==='editorial'||hero?.layout==='image-led'?CUSTOM_HERO_CSS:''}${compositionCss(LOOK)}${LOOK ? `.look{${flavors(doc.theme).map((f, n) => `--f${n + 1}:${f}`).join(';')}}` : ''}${body.includes(' data-spin') ? [1, 2, 3].map(n => `.look:has([data-at="${n}"]){--field:var(--f${n})}`).join('') : ''}${headingFont}</style>
+<style>${css(doc.theme)}${hero?.layout==='editorial'||hero?.layout==='image-led'?CUSTOM_HERO_CSS:''}${compositionCss(LOOK)}${LOOK ? `.look{${flavors(doc.theme).map((f, n) => `--f${n + 1}:${f}`).join(';')}}` : ''}${body.includes(' data-spin') ? [1, 2, 3].map(n => `.look:has([data-at="${n}"]){--field:var(--f${n})}`).join('') : ''}${headingFont}${stops.length ? `${FILM_CSS}${filmLength(stops.length)}:root{--film-end:var(--band-ink)}` : ''}</style>
 </head>
 <body${LOOK ? ` class="look look-${LOOK}${doc.theme.corners === 'square' ? ' sq' : ''}${isDark(doc.theme) ? ' dk' : ''}"` : ''}>
 <a class="skip" href="#main">Skip to content</a>

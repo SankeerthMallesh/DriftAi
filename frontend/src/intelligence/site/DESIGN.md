@@ -51,12 +51,22 @@ What we took from other skills, as rules only: Impeccable (no small label above 
 A shadow behind a flat drawing is not 3D. Every drawing also has a real object, and that is what people see.
 
 - **`solids.ts` holds the objects**, one line of text each, made by hand from four shapes: rounded boxes and balls, things turned on a wheel, bent rods, and outlines with depth. `SCENES` holds the bigger sets for the example sites.
-- **`solids/engine.js` draws them** inside the page (WebGL2, no library, nothing downloaded). It takes the site's own colours, lights them from the upper left, and casts a soft shadow. After changing it, run `npm run build:solids`; a test fails if you forget.
+- **`solids/` draws them** (`core.js` makes the shapes, light and shadow, `engine.js` shows one object, `film.js` a whole scene) inside the page (WebGL2, no library, nothing downloaded). It takes the site's own colours, lights them from the upper left, and casts a soft shadow. After changing it, run `npm run build:solids`; a test fails if you forget.
 - **It moves only for a reason.** The opening object arrives apart and closes up once. It turns a little with the pointer and the scroll, goes round when dragged, and comes apart when pressed. At rest nothing is redrawn. With reduced motion it is a still picture.
 - **The flat drawing is the backup.** It stays in the page, and shows if the browser can't do 3D.
 - **Slow devices get a lighter picture while something moves**, then a sharp one when it stops.
 - **The script is fixed.** A page may carry it once, byte for byte, allowed by its fingerprint. Anything else is refused, as before.
 - **Named styles have it too**: the object stands on the offer card. Casual and bold also have two by the closing call.
+
+## The film
+
+- **What it is.** On a tall section, a camera goes round the things for sale as the visitor scrolls: it stops at each one, pulls focus to it, and ends on the business's name with everything in view. Scrolling back plays it backwards. Nothing plays by itself.
+- **What it may say.** Only names and prices already on the page. It is hidden from screen readers, because the list right after it says the same.
+- **When there is none.** Fewer than two things for sale, the owner's own photos, reduced motion, no 3D, printing, or a device that is too slow (it times one small frame first). The section then takes no room.
+- **The opening shot** starts close and pulls back. The camera moves in again as the page scrolls away. Later objects arrive in pieces and close as they rise.
+- **Around it, in CSS only:** the headline rises out of its line, a thin line under the header fills as you read, and the closing panel grows to full size. Scrolling may move or grow something; it never decides whether it can be seen.
+- **Left out on purpose:** loading screens (they make people wait), custom cursors (they get in the way of real pointers) and page transitions (these are one-page sites).
+- Drift's homepage uses the same `film.js` in `src/landing/Film.tsx`. Without the film it shows a grid of cards.
 
 ## Flat, apart, and turning
 

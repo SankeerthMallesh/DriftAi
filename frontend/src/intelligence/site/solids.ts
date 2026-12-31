@@ -1,5 +1,5 @@
 /**
- * Every built-in drawing again as a real object, for the 3D engine in solids/engine.js. Built by hand,
+ * Every built-in drawing again as a real object, for the 3D engine in solids/. Built by hand,
  * never by the model. One line of text each, parts split by "|". The first letter is the shape, the
  * number after it the colour (1 to 3 the site's art colours, 4 dark, 5 light), then:
  *
@@ -60,6 +60,7 @@ const leafy = (x: number, y: number, z: number, a: number, tone = 4) => `b${tone
 /** Bigger sets for the example sites, one per kind of business. */
 export const SCENES = {
   coffee: [...PARTS.coffee, 'b4 -66 -46 34 9 6 6.4 99 0 30 0', 'b4 -50 -47 48 9 6 6.4 99 0 -40 0', 'b4 70 -46 38 9 6 6.4 99 0 60 0'],
+  glass: ['l3 0 -50 0:0 -4 40 -4 56 0 57 2 40 2 0 1', 'l5 0 0 0:0 -46 24 -46 27 -43 37 34 39 37 35 37 33 32 0 32', 'l1 0 0 0:0 33 32 33 33 35 0 35', 'l5 -3 1.6 2:0 34 14 34 15 35 0 35.6', 't3 44 2.4:M176 138 136 146'],
   pottery: ['l1 -30 4 0:0 -58 26 -58 30 -56 48 -26 42 6 18 24 15 40 24 54 21 56 10 42 12 28 0 22', 'l5 -30 -14 0:46.4 -7 48.8 -7 48.6 2 46.6 2 46.4 -7', 'l5 -30 0 0:42.4 -2 45.6 -2 44.4 3 41 3 42.4 -2', 't4 0 2:M90 40c0-14 10-22 20-28', 't4 0 2:M90 40c-2-14-8-20-18-26', leafy(-6, 80, 0, -44), leafy(-52, 78, 0, 40), leafy(-28, 86, 2, 4),
     'l5 42 -12 -22:0 -42 22 -42 25 -40 33 -16 30 14 24 26 27 34 24 36 20 28 24 14 0 8', 'l2 42 -18 -22:32.4 -5 34.6 -5 34.4 4 32 4 32.4 -5', 'l2 48 -40 34:0 -14 13 -14 15 -12 32 8 30 10 26 7 0 2'],
   bouquet: ['l1 0 -34 0:0 -26 22 -26 25 -24 34 -2 28 18 32 28 29 30 24 20 0 14', 'l5 0 -36 0:32 -3 35 -3 35 3 32.6 3 32 -3', ...([[-34, 30, 6, 5, 20], [0, 52, -6, 2, 0], [36, 32, 2, 3, -20], [4, 16, 24, 5, 0]] as const).flatMap(([x, y, z, tone, turn]) => [...Array.from({ length: 7 }, (_, i) => { const a = turn + i * 360 / 7, r = a * Math.PI / 180; return `b${tone} ${(x - Math.sin(r) * 13).toFixed(1)} ${(y + Math.cos(r) * 13).toFixed(1)} ${z} 6.6 11 5 99 0 0 ${a.toFixed(0)}` }), `b${tone === 2 ? 5 : 4} ${x} ${y} ${z + 3} 7.4 7.4 6 99`]), leafy(-46, 0, 0, 56), leafy(48, 2, -4, -58), leafy(-24, 64, -12, 24), leafy(28, 66, -12, -26), 't4 0 2:M92 66 116 112', 't4 -6 2:M120 48V110', 't4 0 2:M152 64 124 112'],

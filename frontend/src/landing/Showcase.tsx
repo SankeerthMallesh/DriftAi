@@ -20,7 +20,7 @@ export default function Showcase({ title, onUse }: { title: string; onUse: (idea
     import('../siteTemplates').then(m => { if (here) setDraw(() => m.siteHTML) }, () => {})
     return () => { here = false }
   }, [])
-  const html = useMemo(() => draw?.(site.id, initialCopy(site.id), shade), [draw, site, shade])
+  const html = useMemo(() => draw?.(site.id, initialCopy(site.id), shade, false, undefined, false), [draw, site, shade])
   useEffect(() => {
     const box = view.current!
     const fit = () => {

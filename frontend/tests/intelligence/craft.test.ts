@@ -21,7 +21,11 @@ test('text stays readable on the big colour areas, in every palette and with any
 
 test('no filler decoration: numbered sections, accent bars, lifted cards or content that waits for a scroll', () => {
   const html = renderSite(bikeDoc())
-  for (const old of ['class="kicker"', 'border-top:5px', '.card:hover', 'animation-timeline', 'text-transform:uppercase']) assert.ok(!html.includes(old), old)
+  for (const old of ['class="kicker"', 'border-top:5px', '.card:hover', 'text-transform:uppercase']) assert.ok(!html.includes(old), old)
+  // Scrolling may move or grow something that is already there. It never decides whether it can be seen.
+  const tied = html.match(/@supports\(animation-timeline:view\(\)\)\{@media\(prefers-reduced-motion:no-preference\)\{.*?\}\}\}\}/)?.[0] ?? assert.fail('scroll styles')
+  assert.doesNotMatch(tied, /opacity|visibility|clip-path|display/)
+  assert.ok(!html.replace(tied, '').includes('animation-timeline'))
 })
 
 test('buttons answer a press, and movement is off for people who ask for less', () => {
@@ -73,8 +77,9 @@ test('long names wrap, and motion follows the order that matters', () => {
   const html = renderSite(d)
   assert.match(html, /overflow-wrap:anywhere/)
   assert.match(html, /<h1 [^>]*class="long"/)
-  // The headline and its sentence arrive together; the button follows; pictures only fade.
-  assert.match(html, /\.hero-copy>:is\(h1,\.lead\)\{animation:rise/)
+  // The headline leads, its sentence comes next and the button last; pictures only fade.
+  assert.match(html, /\.hero h1\{animation:title 1s[^}]*\}/)
+  assert.match(html, /\.hero-copy>\.lead\{[^}]*animation:rise [^}]* \.2s both\}\.hero-copy>\.actions\{[^}]* \.3s both\}/)
   assert.match(html, /prefers-reduced-transparency:reduce/)
   for (const pressed of ['.calc-opt:active', '.stepper button:active']) assert.ok(html.includes(pressed), pressed)
 })
@@ -113,7 +118,7 @@ test('the heading font travels inside the page, only where it has every letter',
   const d = bikeDoc()
   d.theme = { palette: 'ink', display: 'sans', density: 'airy', corners: 'soft' }
   assert.ok(renderSite(d).includes('"Drift Heading"'))
-  assert.ok(new TextEncoder().encode(renderSite(d)).length < 80_000, 'page stays light')
+  assert.ok(new TextEncoder().encode(renderSite(d)).length < 96_000, 'page stays light')
   d.name = 'Wiśniewska'
   assert.ok(!renderSite(d).includes('"Drift Heading"'), 'no headings that mix two fonts')
   d.name = 'Spoke'

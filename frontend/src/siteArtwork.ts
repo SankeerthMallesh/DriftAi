@@ -136,6 +136,8 @@ export const sceneArt:Record<Illustration,string>={
   ember:sceneModel('coffee'),forma:sceneModel('pottery'),solstice:solidModel('camera'),bakery:solidModel('cake'),florist:sceneModel('bouquet'),
   barber:solidModel('scissors'),fitness:solidModel('dumbbell'),design:sceneModel('shapes'),services:sceneModel('blocks'),
 }
+/** What the film goes round: the three things a place sells, or its one main thing seen three ways. */
+export const filmArt=(kind:Illustration)=>kind==='ember'?[sceneModel('coffee'),sceneModel('glass'),solidModel('cake')]:goodsSolid[kind]??Array<string>(3).fill(sceneArt[kind])
 export const goodsArt=(kind:Illustration)=>(goods[kind]??[]).map((draw,n)=>`<svg class="good" data-m="${goodsSolid[kind]![n]}" aria-hidden="true" viewBox="0 0 240 180">${draw()}</svg>`)
 const graphics:Record<Illustration,()=>string>={
   ember:coffee,forma:vase,solstice:portrait,bakery:loaf,florist:bouquet,

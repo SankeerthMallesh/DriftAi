@@ -22,3 +22,27 @@ export const THICK_TEXT = `text-shadow:${steps(8, i => `${(i * 0.0045).toFixed(4
 export const THICK_ART = `filter:${[[0.5, 1], [1, 2], [2, 4], [1.5, 3]].map(([x, y]) => `drop-shadow(calc(var(--d,1)*${x}px) calc(var(--d,1)*${y}px) 0 var(--side))`).join(' ')} drop-shadow(0 calc(var(--d,1)*22px) calc(var(--d,1)*16px) var(--floor))`
 /** The business's name across the foot of the page, as wide as the page is. */
 export const FOOT_WORD = `.foot-in{container-type:inline-size}.foot-word{margin:0;max-width:none;white-space:nowrap;font-family:var(--display);font-weight:600;font-size:min(calc(100cqi/var(--em)),16rem);line-height:.98;letter-spacing:-.035em;padding-bottom:.08em;user-select:none;${THICK_TEXT}}`
+
+/** The headline rises out of its own line, like a film's title. Styling only: edited words never change the page's code. */
+export const TITLE_CSS = `@media(prefers-reduced-motion:no-preference){.hero h1{animation:title 1s cubic-bezier(.16,1,.3,1) backwards}@keyframes title{from{clip-path:inset(0 -5% 100%);transform:translateY(56%)}to{clip-path:inset(-20% -5%);transform:none}}}`
+/** Where the browser can tie motion to scrolling: a line that fills as you read, and a closing panel that opens to full size. */
+export const scrollCss = (bar: string, panel: string) => `@supports(animation-timeline:view()){@media(prefers-reduced-motion:no-preference){${bar}::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--accent);transform-origin:0 50%;animation:read linear both;animation-timeline:scroll(root)}@keyframes read{from{transform:scaleX(0)}}${panel}{animation:widen linear both;animation-timeline:view();animation-range:entry 0% entry 90%}@keyframes widen{from{transform:scale(.86)}}}}`
+
+/** One stop of the film: the object, the words over it, a small line under them, and the room's colour. */
+export interface FilmStop { model: string; say: string; more?: string; back: string }
+/**
+ * The film: a camera goes round the things on offer as the page scrolls (solids/film.js). Everything it says is
+ * also in the page, so it is hidden from screen readers, and stays hidden for everyone unless it can play.
+ * Words come in already escaped. The last stop has no object of its own.
+ */
+export const filmHtml = (stops: FilmStop[]) => `<section class="film" aria-hidden="true"><div class="film-pin"><canvas></canvas>${stops.map((s, n) => `<p class="film-cap"${s.model && s.model !== stops[n - 1]?.model ? ` data-film="${s.model}"` : ''} style="border-color:${s.back}">${s.say}${s.more ? `<small>${s.more}</small>` : ''}</p>`).join('')}</div></section>`
+export const FILM_CSS = `.film{display:none}
+@media screen{.film.live{display:block}}
+.film-pin{position:sticky;top:0;height:100vh;height:100svh;overflow:clip}
+.film canvas{display:block;width:100%;height:100%}
+.film-cap{position:absolute;left:max(24px,calc(50vw - 576px));bottom:clamp(48px,12vh,96px);width:min(40%,560px);max-width:none;margin:0;border:0 solid;font:600 clamp(2.5rem,6.4vw,4.5rem)/1 var(--display);letter-spacing:-.04em;text-wrap:balance;color:var(--ink);pointer-events:none}
+.film-cap small{display:block;margin-top:16px;font-size:1.5rem;line-height:1.25;letter-spacing:-.01em}
+.film-cap:last-child{color:var(--film-end,var(--ink))}
+@media(max-width:860px){.film-cap{left:24px;right:24px;width:auto;bottom:48px}}`
+/** A film needs about a screen of scrolling for each stop. */
+export const filmLength = (stops: number) => `.film{height:${stops * 85}vh}`

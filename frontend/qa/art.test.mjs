@@ -54,7 +54,7 @@ test('all 81 exported combinations use local artwork, readable color pairs and a
       assert.ok(html.includes('id="'+href.slice(1)+'"'))
     }
     assert.ok(Buffer.byteLength(bare(html))<32000)
-    assert.ok(Buffer.byteLength(html)<56000)
+    assert.ok(Buffer.byteLength(html)<68000)
   }
 })
 

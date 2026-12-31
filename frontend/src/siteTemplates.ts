@@ -1,7 +1,7 @@
 import {colors,fields,template,type Copy,type Genre,type Shade,type SiteId} from './siteData.ts'
-import {artwork,goodsArt,sceneArt} from './siteArtwork.ts'
+import {artwork,filmArt,goodsArt,sceneArt} from './siteArtwork.ts'
 import {SOLID_SCRIPT,SOLID_SCRIPT_SHA256} from './intelligence/site/solidScript.ts'
-import {FOOT_WORD,THICK_ART,nameWidth} from './intelligence/site/finish.ts'
+import {FILM_CSS,FOOT_WORD,THICK_ART,TITLE_CSS,filmHtml,filmLength,nameWidth,scrollCss} from './intelligence/site/finish.ts'
 import {HEADING_FONT_CSS,HEADING_FONT_LETTERS,SERIF_FONT_CSS} from './intelligence/site/headingFont.ts'
 export * from './siteData.ts'
 
@@ -31,7 +31,7 @@ const plain=(h:string)=>rgb(h)[1]<128?h:'#'+rgb(h).map(v=>Math.round(255-(255-v)
 const ROWS=new Set<string>(['ember','bakery','barber','florist'])
 const SERIF=new Set<string>(['ember','solstice','bakery','florist'])
 
-export function siteHTML(id:SiteId,copy:Copy,shade:Shade='original',general=false,genre:Genre='services'):string{
+export function siteHTML(id:SiteId,copy:Copy,shade:Shade='original',general=false,genre:Genre='services',film=true):string{
   const original=template(id)
   if(typeof genre!=='string'||!Object.hasOwn(genres,genre))throw Error('Unknown website style.')
   if(typeof shade!=='string'||(shade!=='original'&&!Object.hasOwn(colors,shade)))throw Error('Unknown palette.')
@@ -51,6 +51,9 @@ export function siteHTML(id:SiteId,copy:Copy,shade:Shade='original',general=fals
   const serif=SERIF.has(kind)
   const wide=own?nameWidth(copy.name,serif?'serif':'sans'):0
   const goods=general?[]:goodsArt(id)
+  // The camera's way round what this place sells, ending on its name.
+  const rooms=['var(--tint)','color-mix(in srgb,var(--accent) 30%,var(--paper))','color-mix(in srgb,var(--tint) 45%,var(--paper))']
+  const stops=[...([1,2,3] as const).map(i=>({model:filmArt(kind)[i-1],say:safe[`item${i}`],back:rooms[i-1]})),{model:'',say:safe.name,back:'var(--deep)'}]
   const cards=([1,2,3] as const).map(i=>`
     <article>${goods[i-1]??''}<h3 dir="auto">${safe[`item${i}`]}</h3><p dir="auto">${safe[`body${i}`]}</p></article>`).join('')
   return `<!doctype html>
@@ -136,6 +139,8 @@ ${FOOT_WORD}
   .cta:active{transform:scale(.97)}
 }
 @media(forced-colors:active){.cta{border:1px solid}}
+${TITLE_CSS}${scrollCss('.note','#visit')}.note{position:sticky;top:0;z-index:5}
+${film?`${FILM_CSS}${filmLength(stops.length)}.film{width:100vw;margin-inline:calc(50% - 50vw);margin-top:var(--space)}:root{--film-end:var(--pale)}`:''}
 ${own?serif?SERIF_FONT_CSS:HEADING_FONT_CSS:''}
 </style></head>
 <body id="top" class="${kind}">
@@ -148,6 +153,7 @@ ${own?serif?SERIF_FONT_CSS:HEADING_FONT_CSS:''}
   <a class="cta" href="#offer">View ${t.offer.toLowerCase()}</a></div>
   <div class="art">${artwork(kind,palette).replace('<svg ',`<svg class="scene" data-m="${sceneArt[kind]}" `)}</div>
 </section>
+${film?filmHtml(stops):''}
 <section id="offer" tabindex="-1"${goods.length||!ROWS.has(kind)?'':' class="rows"'}><h2>${t.offer}</h2><div class="cards">${cards}
 </div></section>
 <div class="info">

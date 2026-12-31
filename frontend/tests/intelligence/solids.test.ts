@@ -31,9 +31,9 @@ test('every drawing has an object, written only in the engine’s own four shape
 })
 
 test('the script is built from the source beside it, and only draws', () => {
-  assert.equal(createHash('sha256').update(readFileSync(new URL('../../solids/engine.js', import.meta.url))).digest('base64'), SOLID_SOURCE_SHA256, 'run: npm run build:solids')
+  assert.equal(createHash('sha256').update(['core', 'film', 'engine'].map(x => readFileSync(new URL(`../../solids/${x}.js`, import.meta.url), 'utf8')).join('')).digest('base64'), SOLID_SOURCE_SHA256, 'run: npm run build:solids')
   assert.doesNotMatch(SOLID_SCRIPT, /<\/script|fetch\(|XMLHttp|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB|cookie|eval\(|new Function|innerHTML|import\(|https?:(?!\/\/www\.w3\.org\/2000\/svg)|postMessage|location/)
-  assert.ok(SOLID_SCRIPT.length < 16_000)
+  assert.ok(SOLID_SCRIPT.length < 24_000)
 })
 
 test('a page takes the 3D script exactly once, before the one that swaps products, and nothing altered', () => {
@@ -45,4 +45,22 @@ test('a page takes the 3D script exactly once, before the one that swaps product
   assert.ok(staticArtifactIssues(html.replace('</body>', () => own + '</body>')).includes('script tag'))
   // The flat drawing stays in the page for browsers that can't show the object.
   assert.match(html, /<svg data-m="[^"]+" class="illo[^>]*>.*?<path/s)
+})
+
+test('the film shows only what the page sells, says nothing new, and stays hidden unless it plays', () => {
+  const d = bikeDoc()
+  d.page.sections[1].items = [{ title: 'Tune-up', body: 'Full check.', price: '$65' }, { title: 'Puncture fix', body: 'Patch or tube.', price: '$12' }, { title: 'Wheel truing', body: 'Straight wheels.' }]
+  const html = renderSite(d)
+  const film = html.match(/<section class="film" aria-hidden="true">.*?<\/section>/)?.[0] ?? assert.fail('no film')
+  const rest = html.replace(film, '')
+  const said = [...film.matchAll(/<p class="film-cap"[^>]*>(.*?)<\/p>/g)].flatMap(m => m[1].replace('</small>', '').split('<small>'))
+  assert.ok(said.length >= 3)
+  for (const line of said) assert.ok(rest.includes(line), line)
+  assert.doesNotMatch(film, /<(?:a|button)\b|href|tabindex/)
+  assert.match(html, /\.film\{display:none\}/)
+  assert.ok(html.indexOf(film) > html.indexOf('class="sec hero'))
+  assert.deepEqual(staticArtifactIssues(html), [])
+  // One thing for sale is not a tour, and the owner's own photos come first: no film.
+  assert.ok(!renderSite(bikeDoc()).includes('class="film"'))
+  assert.ok(!renderSite(d, new Map([['hero', 'data:image/webp;base64,AAAA']])).includes('class="film"'))
 })

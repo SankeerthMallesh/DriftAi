@@ -68,7 +68,7 @@ test('layout: one price per card, even grids, no stray links, the real offer ins
   d.page.sections.splice(1, 0, offer)
   d.page.sections[2] = { ...d.page.sections[2], link: { label: 'Next', targetId: d.page.sections[3].id } }
   const html = renderSite(d)
-  assert.equal((html.match(/>£45</g) ?? []).length, 2, 'once on the card, once in the hero panel; never as a tag too')
+  assert.equal((html.match(/>£45</g) ?? []).length, 3, 'on the card, in the hero panel and in the film; never as a tag too')
   assert.ok(html.includes('class="tag inline">Same day<'))
   assert.ok(html.includes('class="cards n-4"'))
   assert.ok(/class="hero-art [^"]*is-panel"/.test(html) && html.includes('<b>£12</b>'))
