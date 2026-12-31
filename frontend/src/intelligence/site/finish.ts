@@ -40,10 +40,10 @@ export const FILM_CSS = `.film{display:none}
 @media screen{.film.live{display:block}}
 .film-pin{position:sticky;top:0;height:100vh;height:100svh;overflow:clip}
 .film canvas{display:block;width:100%;height:100%}
-.film-cap{position:absolute;left:max(24px,calc(50vw - 576px));bottom:clamp(48px,12vh,96px);width:min(40%,560px);max-width:none;margin:0;border:0 solid;font:600 clamp(2.5rem,6.4vw,4.5rem)/1 var(--display);letter-spacing:-.04em;text-wrap:balance;color:var(--ink);pointer-events:none}
-.film-cap::before{content:"";position:absolute;z-index:-1;inset:-96px -64px -96px -160px;background:radial-gradient(closest-side,var(--room) 45%,transparent);opacity:.8}
+.film-cap{position:absolute;left:max(24px,calc(50vw - 576px));bottom:clamp(48px,12vh,96px);width:fit-content;max-width:min(40%,560px);margin:0;border:0 solid;font:600 clamp(2.5rem,6.4vw,4.5rem)/1 var(--display);letter-spacing:-.04em;text-wrap:balance;color:var(--ink);pointer-events:none}
+.film-cap::before{content:"";position:absolute;z-index:-1;inset:-64px -32px -64px -96px;background:radial-gradient(closest-side,var(--room) 45%,transparent);opacity:.8}
 .film-cap small{display:block;margin-top:16px;font-size:1.5rem;line-height:1.25;letter-spacing:-.01em}
 .film-cap:last-child{color:var(--film-end,var(--ink))}
-@media(max-width:860px){.film-cap{left:24px;right:24px;width:auto;bottom:48px}}`
+@media(max-width:860px){.film-cap{left:24px;max-width:calc(100% - 48px);bottom:48px}}`
 /** A film needs about a screen of scrolling for each stop. */
 export const filmLength = (stops: number) => `.film{height:${stops * 85}vh}`

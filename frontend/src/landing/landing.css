@@ -120,8 +120,8 @@ html:has(.site){scroll-padding-top:88px}
 #root .site .film-use:active{scale:.97}
 .film[data-live=true] .film-pin{position:sticky;top:0;display:block;height:100svh;max-width:none;padding:0;overflow:clip;background:#ffb978}
 .film[data-live=true] canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
-.film[data-live=true] .film-cap{position:absolute;left:max(var(--edge),calc(50vw - var(--wide)/2));bottom:clamp(40px,12svh,128px);width:min(38%,540px);padding:0;background:none;border-radius:0}
-.film[data-live=true] .film-cap::before{content:"";position:absolute;z-index:-1;inset:-100px -60px -100px -160px;background:radial-gradient(closest-side,var(--back) 45%,transparent);opacity:.8}
+.film[data-live=true] .film-cap{position:absolute;left:max(var(--edge),calc(50vw - var(--wide)/2));bottom:clamp(40px,12svh,128px);width:fit-content;max-width:min(38%,540px);padding:0;background:none;border-radius:0}
+.film[data-live=true] .film-cap::before{content:"";position:absolute;z-index:-1;inset:-72px -40px -72px -120px;background:radial-gradient(closest-side,var(--back) 45%,transparent);opacity:.8}
 .film[data-live=true] .film-cap :is(p,h2){font-size:clamp(40px,5vw,80px);line-height:.98;letter-spacing:-.04em}
 
 /* The mark, taken apart. The stage holds still while the page scrolls through it. */
@@ -264,7 +264,7 @@ html:has(.site){scroll-padding-top:88px}
  .show-tabs{gap:4px!important}.show-tabs button{padding:0 11px!important;font-size:14px!important}
  .show-view{height:400px}
  .film[data-live=true]{height:480svh}.film-pin{grid-template-columns:minmax(0,1fr)}
- .film[data-live=true] .film-cap{left:20px;right:20px;width:auto;bottom:clamp(28px,6svh,56px);gap:20px}.film[data-live=true] .film-cap :is(p,h2){font-size:clamp(38px,11.4vw,52px)}
+ .film[data-live=true] .film-cap{left:20px;max-width:calc(100% - 40px);bottom:clamp(28px,6svh,56px);gap:20px}.film[data-live=true] .film-cap :is(p,h2){font-size:clamp(38px,11.4vw,52px)}
  .apart{height:260svh}
  .apart-in{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;gap:12px;padding-top:64px}
  .apart-mark{grid-column:1;grid-row:auto;width:min(100%,44svh)}
