@@ -141,8 +141,6 @@ export default function LandingPage({ bots, light, onToggleTheme, onStart, onNav
         <div className="hero-in" data-clear>
           <h1><Words>What will you build?</Words></h1>
           <p className="hero-lead">Describe your business. Get a website you can edit, and eight advisors for the hard decisions.</p>
-          {/* Pressing a character opens a chat with them. The keyboard has Try chat and the advisors section, so it skips these. */}
-          <div className="cast" aria-hidden="true">{bots.map((b, i) => <span key={b.bot_id} title={`Talk to ${nameOf(b.bot_id)}`} onClick={() => openTeam(b.bot_id)} style={{ animationDelay: `${Math.round(260 + Math.abs(i - 3.5) ** .7 * 70)}ms` }}><BotAvatar bot={b} size={200} /></span>)}</div>
           <TemplateStudio bots={bots} onBusiness={openTeam} resumeBuilder={resumeBuilder} idea={idea} onVisibility={onVisibility} onSignIn={member ? undefined : () => onNavigate('signin')} paused={still || busy} />
           {offline && <p className="preview-offline" role="status">Local preview · Sign-in unavailable <button type="button" onClick={retrySession}>Retry</button></p>}
         </div>

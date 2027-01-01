@@ -12,8 +12,9 @@ test('no chat bubble on the character, no Replay flight and no pause control',()
 test('Try chat, the characters and the reduced-motion switch stay',()=>{
   const page=read('LandingPage.tsx')
   assert.match(page,/className="team-link[^"]*"[\s\S]{0,200}Try chat/)
-  // All eight stand on the message box, and pressing one opens a chat with them.
-  assert.match(page,/className="cast"[^\n]*bots\.map\([^\n]*onClick=\{\(\) => openTeam\(b\.bot_id\)\}/)
+  // The owner took the eight off the message box. They live in their own section, where pressing one and then Talk opens a chat.
+  assert.doesNotMatch(page.slice(page.indexOf('className="hero'),page.indexOf('<Film')),/BotAvatar/)
+  assert.match(page.slice(page.indexOf('id="advisors"')),/bots\.map\([^\n]*<BotAvatar[\s\S]*openTeam\(bot\.bot_id\)/)
   assert.equal([...page.matchAll(/<Transit [^>]*reduced=\{reduceMotion\}/g)].length,2)
 })
 test('the header has six working tabs, Pricing when plans are on, and a settings menu, and no Methodology entry',()=>{

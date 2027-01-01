@@ -3,7 +3,6 @@
 .site .settings-panel{font-size:15px;line-height:1.4;white-space:normal}
 /* The palette opens upwards, over the characters. */
 #root .site .tpl-picker:has(.color-picker){position:relative;z-index:2}
-.cast>span{cursor:pointer}
 .team-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px}
 .team .link{color:var(--on)}
 .preview-offline{margin-top:14px;font-size:14px;color:var(--soft)}
