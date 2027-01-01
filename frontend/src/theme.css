@@ -19,6 +19,18 @@
  --accent:oklch(.5 .17 264);--orchid:oklch(.48 .17 300);--cta:oklch(.2 .018 264);--cta-ink:oklch(.985 .002 264);
  --rim:oklch(1 0 0/.8);--shadow:oklch(.4 .06 264/.2);
 }
+/*
+ * In the dark, what is in front is lighter: the page, then cards, then pop-ups, as if the light were above them.
+ * So inside anything that floats, each step moves one up. Full-screen windows are pages, so they aren't here.
+ */
+:root:root:root:root[data-theme=dark] :is(.dmenu,.settings-panel,.dplug,.team-studio,.voice-dialog,.business-gallery,.fd-dialog,.workspace-review,.workspace-drawer,.drift-cal dialog,.ac-pop,dialog.ac-sheet,.drift-composer>.pop){
+ --bg:oklch(.185 .01 264);--panel:oklch(.245 .013 264);--raised:oklch(.305 .016 264);--line:oklch(.345 .017 264);--rail:oklch(.46 .02 264);
+ --soft:oklch(.81 .014 264);--faint:oklch(.77 .016 264);--pane:var(--panel);--well:var(--raised);
+}
+:root:root:root:root[data-theme=dark] .desk-page .settings-panel{--bg:#151518;--panel:#26262b;--raised:#36363d;--line:#3d3d45;--rail:#55555f;--soft:#bcbcc6;--faint:#aaaab4}
+/* A chosen tab stands in front of its track, so it is the lighter of the two. */
+:root:root:root:root[data-theme=dark] :is(.settings-choice,.studio-tabs){background:var(--bg)}
+:root:root:root:root[data-theme=dark] :is(.settings-choice input:checked+span,.studio-tabs button[aria-pressed=true]){background:var(--raised)}
 html{background:var(--bg)}
 #root :is(h1,h2){font-family:var(--display)}
 /* Zeros with a slash wherever a figure or formula could be misread. */
