@@ -4,6 +4,7 @@
 # (Google sign-in ID, API address, optional features) so nothing that works today breaks.
 # Type PREVIEW instead of DEPLOY to publish a separate copy (branch "new-ai", its own address). The live site
 # stays as it is. Only DEPLOY can reach the production branch.
+# DEPLOY stops by itself until the live site's code is on the branch "live-now" and merged into the deployed branch.
 # Optional: a repository secret STRIPE_TEST_KEY (sk_test_… from Stripe) adds the Plans page and a pretend checkout to the
 # PREVIEW copy. Repository variable STRIPE_TAX=on also turns on Stripe Tax there. No real money can move, and the live site is not touched. See frontend/docs/PAYMENTS.md
 # No paid AI: Drift Intelligence runs in visitors' browsers. Real-GPU model tests can't run here.
@@ -45,6 +46,16 @@ jobs:
           [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "Missing secret CLOUDFLARE_API_TOKEN"; exit 1; }
           [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "Missing secret CLOUDFLARE_ACCOUNT_ID"; exit 1; }
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # The live site has been published from a computer with work that was never pushed. Replacing it is only safe
+      # once that exact code is on the branch "live-now" and has been merged into the branch being deployed.
+      - name: Check that nothing live would be lost
+        if: ${{ github.event.inputs.confirm == 'DEPLOY' }}
+        working-directory: .
+        run: |
+          git fetch -q origin +refs/heads/live-now:refs/remotes/origin/live-now || { echo "Stopped: the live site's code isn't on GitHub. Push it to a branch named live-now first. The live site was not touched."; exit 1; }
+          git merge-base --is-ancestor origin/live-now HEAD || { echo "Stopped: live-now hasn't been merged into this branch, so deploying would erase live work. The live site was not touched."; exit 1; }
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
