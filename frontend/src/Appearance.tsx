@@ -12,16 +12,18 @@ import { randomLook } from './lookTools.ts'
 import './appearance.css'
 
 const colors = [
-  ['Original',null],['Sky',209],['Indigo',242],['Violet',278],['Berry',332],['Coral',12],['Gold',44]
+  ['Original',null],['Cyan',193],['Yellow',49],['Purple',289],['Orange',16],['Lime',75],['Pink',338],['Blue',220]
 ] as const
 const trims = [['Black',null],['Navy',222],['Wine',345],['Forest',150],['Brown',24],['Plum',290]] as const
 const TABS = ['Color','Body','Face','Extras'] as const
 const OPTIONS: Record<'Body'|'Face'|'Extras', readonly (readonly [keyof Parts, string, readonly string[]])[]> = {
   Body: [['shape','Shape',SHAPES],['texture','Texture',TEXTURES]],
   Face: [['eyes','Eyes',EYES],['eyewear','Glasses',EYEWEAR]],
-  Extras: [['hat','Hat',HATS],['neck','Neck',NECKWEAR]],
+  Extras: [['hat','Hat',HATS],['neck','Across the chest',NECKWEAR]],
 }
 const say=(v:string)=>(v[0].toUpperCase()+v.slice(1)).replace('-',' ')
+// Dark glasses hide the eyes, so choosing eyes takes them off.
+const choice=(key:keyof Parts,v:string,eyewear:Parts['eyewear']):Partial<AvatarSettings>=>({[key]:v,...(key==='eyes'&&(eyewear.endsWith('shades')||eyewear==='sunglasses')?{eyewear:'none'}:{})})
 const pinNames = {none:'None',star:'Star',bow:'Bow',crown:'Crown'}
 
 export function TeamStudio({bots,start,onClose}:{bots:Bot[];start?:BotId;onClose:()=>void}) {
@@ -82,11 +84,11 @@ export function TeamStudio({bots,start,onClose}:{bots:Bot[];start?:BotId;onClose
             <label className="studio-name">Name<input value={current.name ?? ADVISORS[bot.bot_id].name} maxLength={20} autoComplete="off" onChange={e=>update({name:e.target.value})}/></label>
             <div className="studio-tabs" role="group" aria-label="What to change">{TABS.map(t=><button key={t} type="button" aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</div>
             {tab!=='Color' && OPTIONS[tab].map(([key,label,values])=><fieldset key={key}>
-              <legend>{label} <span>{parts[key]==='peak'?'Original':say(String(parts[key]))}</span></legend>
+              <legend>{label} <span>{say(String(parts[key]))}</span></legend>
               <div className="studio-parts">
-                {values.map(v=><button key={v} type="button" aria-pressed={parts[key]===v} onClick={()=>update({[key]:v})}>
-                  <BotAvatar bot={bot} size={50} settings={{...current,accessory:'none',[key]:v} as AvatarSettings}/><span>{say(v)}</span>
-                </button>)}
+                {values.map(v=>{const pick=choice(key,v,parts.eyewear);return <button key={v} type="button" aria-pressed={parts[key]===v} onClick={()=>update(pick)}>
+                  <BotAvatar bot={bot} size={50} settings={{...current,accessory:'none',...pick}}/><span>{say(v)}</span>
+                </button>})}
               </div>
             </fieldset>)}
             {tab==='Color' && <fieldset>
@@ -103,7 +105,7 @@ export function TeamStudio({bots,start,onClose}:{bots:Bot[];start?:BotId;onClose
                 onChange={e=>update({hue:Number(e.target.value)})}/>
             </fieldset>}
             {tab==='Color' && <fieldset>
-              <legend>Glasses, hat and tie color <span>{trims.find(([,v])=>v===(parts.trim??null))?.[0]}</span></legend>
+              <legend>Glasses, hat and strap color <span>{trims.find(([,v])=>v===(parts.trim??null))?.[0]}</span></legend>
               <div className="studio-palette">
                 {trims.map(([name,value])=><button type="button" key={name} aria-label={name} title={name} aria-pressed={(parts.trim??null)===value} onClick={()=>update({trim:value})}>
                   <span style={{background:value===null?'#1d1d22':'hsl('+value+' 62% 38%)'}}>{(parts.trim??null)===value && <Check aria-hidden="true" size={16} strokeWidth={3}/>}</span>

@@ -41,7 +41,7 @@ dialog.team-studio {
 .team-studio fieldset {margin:0;padding:0;border:none;min-width:0}
 .team-studio legend {font-size:14px;font-weight:610;letter-spacing:-.02em;margin-bottom:7px;width:100%}
 .team-studio legend span {float:right;font-size:13px;font-weight:450;color:var(--soft)}
-.team-studio .studio-palette {grid-template-columns:repeat(7,minmax(0,1fr));gap:0}
+.team-studio .studio-palette {grid-template-columns:repeat(8,minmax(0,1fr));gap:0}
 .team-studio .studio-palette button {border-radius:12px}
 .team-studio .studio-palette span {
   display:grid;place-items:center;border-radius:50%;width:30px;height:30px;box-shadow:inset 0 1px 2px #fff7,inset 0 -1px 2px #11224628

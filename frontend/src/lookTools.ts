@@ -3,7 +3,7 @@ import { EYES, EYEWEAR, HATS, NECKWEAR, SHAPES, TEXTURES } from './botArt.ts'
 import type { AvatarSettings, TeamLooks } from './BotAvatar.tsx'
 import type { BotId } from './types.ts'
 
-const HUES = [null, 209, 242, 278, 332, 12, 44, 150]
+const HUES = [null, 193, 49, 289, 16, 75, 338, 220]
 const TRIMS = [undefined, 222, 345, 150, 24, 290]
 const one = <T,>(list: readonly T[], random: () => number): T => list[Math.min(list.length - 1, Math.floor(random() * list.length))]
 

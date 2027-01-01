@@ -9,7 +9,7 @@ import {originals,randomLook,shuffled} from '../src/lookTools.ts'
 const read=f=>readFileSync(new URL('../src/'+f,import.meta.url),'utf8'),ids=BOTS.map(b=>b.bot_id)
 test('each character has its own short story that stays true after a new name or look',()=>{
   assert.equal(new Set(ids.map(id=>ADVISORS[id].story)).size,8)
-  for(const id of ids){const s=ADVISORS[id].story;assert.ok(s.length>90&&s.length<230,id);assert.doesNotMatch(s,/—|\b(he|she|his|her)\b|glasses|beret|bow ?tie|Penny|Quill|Poppy|Otis|Sage|Miles|Joy|Max\b/i,id)}
+  for(const id of ids){const s=ADVISORS[id].story;assert.ok(s.length>90&&s.length<230,id);assert.doesNotMatch(s,/—|\b(he|she|his|her)\b|glasses|beanie|headset|pencil|\bcap\b|lily|Penny|Quill|Poppy|Otis|Sage|Miles|Joy|Max\b/i,id)}
 })
 test('a shuffled look uses only what Drift can draw, and names are kept',()=>{
   for(let i=0;i<600;i++){const r=i/600,l=randomLook('Pip',()=>r);for(const [list,v] of [[SHAPES,l.shape],[TEXTURES,l.texture],[EYES,l.eyes],[EYEWEAR,l.eyewear],[HATS,l.hat],[NECKWEAR,l.neck]])assert.ok(list.includes(v));assert.equal(l.name,'Pip')}

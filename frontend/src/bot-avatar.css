@@ -20,13 +20,9 @@
 .ba .ba-open, .ba .ba-glint {opacity:0}
 .ba .ba-float, .ba .ba-rig, .ba .ba-lean {transform-origin:100px 174px}
 .ba .ba-shadow {transform-origin:100px 181px}
-.ba :is(.ba-eye,.ba-bow,.ba-hat,.ba-monocle,.ba-ear-l,.ba-ear-r,.ba-phones) {transform-box:fill-box}
+.ba :is(.ba-eye,.ba-hat,.ba-phones) {transform-box:fill-box}
 .ba .ba-eye {transform-origin:50% 60%}
-.ba .ba-bow {transform-origin:50% 50%}
 .ba .ba-hat {transform-origin:30% 90%}
-.ba .ba-monocle {transform-origin:35% 35%}
-.ba .ba-ear-l {transform-origin:60% 100%; --turn:1}
-.ba .ba-ear-r {transform-origin:40% 100%; --turn:-1}
 .ba .ba-phones {transform-origin:50% 100%}
 .drift-photo[data-state=thinking] .ba-closed {opacity:0}
 .drift-photo[data-state=thinking] .ba-open {opacity:1}
@@ -58,25 +54,19 @@
    than a control's feedback on purpose, because it is the character acting and nothing waits on it. */
 @media (prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine) {
   :is(:is(button,a,summary,label,[role=button]):is(:hover,:focus-visible) .drift-photo,.drift-photo:hover):not([data-state]) .ba-rig {animation:ba-hop .62s cubic-bezier(.2,.8,.3,1)}
-  :is(:is(button,a,summary,label,[role=button]):is(:hover,:focus-visible) .drift-photo,.drift-photo:hover):not([data-state]) .ba-bow {animation:ba-wiggle .7s ease-out}
   :is(:is(button,a,summary,label,[role=button]):is(:hover,:focus-visible) .drift-photo,.drift-photo:hover):not([data-state]) .ba-hat {animation:ba-tip .7s cubic-bezier(.2,.8,.3,1)}
-  :is(:is(button,a,summary,label,[role=button]):is(:hover,:focus-visible) .drift-photo,.drift-photo:hover):not([data-state]) .ba-monocle {animation:ba-monocle .7s ease-out}
-  :is(:is(button,a,summary,label,[role=button]):is(:hover,:focus-visible) .drift-photo,.drift-photo:hover):not([data-state]) :is(.ba-ear-l,.ba-ear-r) {animation:ba-ear .7s ease-out}
   :is(:is(button,a,summary,label,[role=button]):is(:hover,:focus-visible) .drift-photo,.drift-photo:hover):not([data-state]) .ba-phones {animation:ba-bop .7s cubic-bezier(.45,0,.55,1)}
   :is(:is(button,a,summary,label,[role=button]):is(:hover,:focus-visible) .drift-photo,.drift-photo:hover):not([data-state]) .ba-glint {animation:ba-glint .7s .12s ease-out}
   :is(:is(button,a,summary,label,[role=button]):is(:hover,:focus-visible) .drift-photo,.drift-photo:hover):not([data-state]) .ba-closed {opacity:0}
   :is(:is(button,a,summary,label,[role=button]):is(:hover,:focus-visible) .drift-photo,.drift-photo:hover):not([data-state]) .ba-open {opacity:1}
-  :is(:is(button,a,summary,label,[role=button]):is(:hover,:focus-visible) .drift-photo,.drift-photo:hover):not([data-state]) [data-bot=finance_bot] .ba-eye {animation:ba-pop .5s ease-out}
+  :is(:is(button,a,summary,label,[role=button]):is(:hover,:focus-visible) .drift-photo,.drift-photo:hover):not([data-state]) :is([data-bot=finance_bot],[data-bot=cx_bot],[data-bot=supply_chain_bot],[data-bot=risk_bot]) .ba-eye {animation:ba-pop .5s ease-out}
 }
 
 @keyframes ba-blink {0%,93%,98%,100% {transform:none} 95.5% {transform:scaleY(.08)}}
 @keyframes ba-float {50% {transform:translateY(-3px)}}
 @keyframes ba-shade {50% {transform:scale(.93); opacity:.8}}
 @keyframes ba-hop {30% {transform:translateY(-11px) scale(.96,1.05)} 55% {transform:translateY(0) scale(1.07,.93)} 76% {transform:translateY(-3px) scale(.99,1.01)}}
-@keyframes ba-wiggle {25% {transform:rotate(-11deg)} 50% {transform:rotate(8deg)} 75% {transform:rotate(-4deg)}}
 @keyframes ba-tip {35% {transform:translateY(-9px) rotate(-9deg)} 70% {transform:translateY(1px) rotate(2deg)}}
-@keyframes ba-monocle {30% {transform:rotate(-9deg)} 60% {transform:rotate(5deg)}}
-@keyframes ba-ear {30% {transform:rotate(calc(var(--turn,1) * -14deg))} 60% {transform:rotate(calc(var(--turn,1) * 8deg))}}
 @keyframes ba-bop {25%,75% {transform:translateY(-2.5px)} 50% {transform:translateY(1px)}}
 @keyframes ba-glint {0% {transform:translateX(26px); opacity:0} 20%,80% {opacity:.5} 100% {transform:translateX(190px); opacity:0}}
 @keyframes ba-think {0%,100% {transform:rotate(-3deg)} 50% {transform:rotate(3deg)}}

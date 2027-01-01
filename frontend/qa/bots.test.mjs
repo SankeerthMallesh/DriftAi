@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { BOT_ART_IDS, botSvg, tonesFor } from '../src/botArt.ts'
+import { BOT_ART_IDS, botSvg, DEFAULT_PARTS, EYES, EYEWEAR, HATS, NECKWEAR, SHAPES, TEXTURES, tonesFor } from '../src/botArt.ts'
 import { lookAt } from '../src/botLook.ts'
 import { BOTS } from '../src/fallbackBots.ts'
 
@@ -53,7 +53,7 @@ test('the instance id cannot carry markup into the drawing', () => {
   for (const id of ids(svg)) assert.match(id, /^ba[a-zA-Z0-9]+$/)
 })
 
-test('a chosen colour repaints the body and leaves the glasses and bow tie black', () => {
+test('a chosen colour repaints the body and leaves the glasses and hat black', () => {
   for (const id of BOT_ART_IDS) {
     const plain = botSvg(id, 'x')
     const tinted = botSvg(id, 'x', 300)
@@ -61,21 +61,37 @@ test('a chosen colour repaints the body and leaves the glasses and bow tie black
       assert.ok(plain.includes(tone), id)
       assert.ok(!tinted.includes(`"${tone}"`), `${id} keeps ${tone}`)
     }
-    assert.ok(tinted.includes('hsl(300 76% 58%)'), id)
-    assert.equal(tinted.includes('#1d1d22'), plain.includes('#1d1d22'), id)
+    assert.ok(tinted.includes('hsl(300 80% 60%)'), id)
+    assert.equal(tinted.includes('#2c2c30'), plain.includes('#2c2c30'), id)
   }
 })
 
 test('each character has the parts its movement needs', () => {
   const part = (id, name) => assert.ok(botSvg(id, 'x').includes(`class="${name}`), `${id} has no ${name}`)
   for (const id of BOT_ART_IDS) for (const name of ['ba-shadow', 'ba-float', 'ba-rig', 'ba-lean']) part(id, name)
-  for (const id of ['cfo_bot', 'analyst_bot', 'finance_bot']) part(id, 'ba-bow')
-  for (const id of ['cfo_bot', 'marketing_bot']) part(id, 'ba-glint')
-  for (const id of ['supply_chain_bot', 'risk_bot', 'finance_bot', 'ops_bot', 'analyst_bot']) part(id, 'ba-eye')
-  for (const name of ['ba-open', 'ba-closed']) part('analyst_bot', name)
-  for (const name of ['ba-ear-l', 'ba-ear-r', 'ba-phones']) part('cx_bot', name)
-  part('risk_bot', 'ba-monocle')
-  part('ops_bot', 'ba-hat')
+  for (const id of ['cfo_bot', 'marketing_bot', 'ops_bot']) part(id, 'ba-glint')
+  for (const id of ['supply_chain_bot', 'analyst_bot', 'risk_bot', 'finance_bot', 'cx_bot']) part(id, 'ba-eye')
+  for (const id of ['supply_chain_bot', 'analyst_bot', 'marketing_bot', 'finance_bot']) part(id, 'ba-hat')
+  part('cx_bot', 'ba-phones')
+})
+
+test('each advisor is its own character from the sheet, and the characters it replaced cannot come back', () => {
+  assert.equal(new Set(BOT_ART_IDS.map(id => DEFAULT_PARTS[id].shape)).size, 8)
+  assert.deepEqual(BOT_ART_IDS.map(id => DEFAULT_PARTS[id].shape).sort(), [...SHAPES].sort())
+  // A look saved before the change keeps its colour. Any part that is not in these lists is dropped when it is read.
+  const all = [...SHAPES, ...TEXTURES, ...EYES, ...EYEWEAR, ...HATS, ...NECKWEAR]
+  for (const old of ['triangle', 'peak', 'cloud', 'heart', 'cookie', 'frog', 'bunny', 'pebble', 'block', 'drop', 'matte', 'googly', 'glasses', 'monocle', 'round-shades', 'shades', 'beret', 'top-hat', 'headphones', 'bow-tie'])
+    assert.ok(!all.includes(old), old)
+  assert.match(readFileSync(new URL('../src/BotAvatar.tsx', import.meta.url), 'utf8'), /if\(\(list as readonly unknown\[\]\)\.includes\(item\[key\]\)\)look\[key\]=item\[key\]/)
+})
+
+test('everything fits every body: one drawing, whole tags, no missing gradient', () => {
+  for (const shape of SHAPES) for (const look of [...EYEWEAR.map(eyewear => ({ eyewear })), ...HATS.map(hat => ({ hat })), ...EYES.map(eyes => ({ eyes, eyewear: 'none' })), ...TEXTURES.map(texture => ({ texture })), { neck: 'strap', trim: 345 }]) {
+    const svg = botSvg('ops_bot', 'x', null, { shape, ...look }), made = ids(svg), what = shape + JSON.stringify(look)
+    assert.equal(new Set(made).size, made.length, what)
+    for (const r of refs(svg)) assert.ok(made.includes(r), what + r)
+    assert.doesNotMatch(svg, /NaN|undefined|Infinity/, what)
+  }
 })
 
 test('the styles name every moving part and switch all motion off when asked', () => {

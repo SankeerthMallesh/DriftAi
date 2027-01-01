@@ -7,16 +7,16 @@ import type { Bot } from '../types'
 export const COINS = [HUES.lime, HUES.cyan, HUES.blue, HUES.violet, HUES.pink, HUES.yellow]
 const W = 480, H = 246, STEP = 80, FLOOR = 214, RX = 34, RY = 11.5, THICK = 12, RISE = 15
 const x = (i: number) => STEP / 2 + STEP * i, top = (i: number) => FLOOR - RISE * i - THICK
-const FROG = { bot_id: 'finance_bot' } as Bot
+const PENNY = { bot_id: 'finance_bot' } as Bot
 
 /**
  * The plans as stacks of coins. Each stack is the one before it with a coin on top, because each plan keeps
- * everything from the one below. Penny the frog sits on the plan being read, and hops when that changes.
+ * everything from the one below. Penny sits on the plan being read, and hops when that changes.
  */
 export default function Coins({ names, at, onPick }: { names: string[]; at: number; onPick: (i: number) => void }) {
-  const box = useRef<HTMLDivElement>(null), frog = useRef<HTMLSpanElement>(null), was = useRef(at)
+  const box = useRef<HTMLDivElement>(null), penny = useRef<HTMLSpanElement>(null), was = useRef(at)
   useLayoutEffect(() => {
-    const el = frog.current!, room = box.current!, size = room.clientWidth / W, before = was.current
+    const el = penny.current!, room = box.current!, size = room.clientWidth / W, before = was.current
     was.current = at
     if (before === at || matchMedia('(prefers-reduced-motion:reduce)').matches) return
     // From wherever she is now, even halfway through a hop.
@@ -34,7 +34,7 @@ export default function Coins({ names, at, onPick }: { names: string[]; at: numb
           return <g key={k}><path fill={edge} d={`M${l} ${y - THICK}V${y}A${RX} ${RY} 0 0 0 ${r} ${y}V${y - THICK}Z`} /><ellipse cx={x(i)} cy={y - THICK} rx={RX} ry={RY} fill={face} /><ellipse cx={x(i)} cy={y - THICK} rx={RX * .72} ry={RY * .72} fill="none" stroke={edge} strokeOpacity=".45" strokeWidth="1.6" /></g> })}
       </g>)}
     </svg>
-    <span className="coins-frog" ref={frog} aria-hidden="true" style={{ left: `${x(at) / W * 100}%`, top: `${top(at) / H * 100}%` }}><BotAvatar bot={FROG} size={64} /></span></div>
+    <span className="coins-penny" ref={penny} aria-hidden="true" style={{ left: `${x(at) / W * 100}%`, top: `${top(at) / H * 100}%` }}><BotAvatar bot={PENNY} size={64} /></span></div>
     <div className="coins-names" role="group" aria-label="Jump to a plan">{names.map((name, i) => <button type="button" key={name} aria-current={i === at || undefined} onClick={() => onPick(i)}>{name}</button>)}</div>
   </div>
 }

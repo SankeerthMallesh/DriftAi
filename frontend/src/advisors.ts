@@ -22,7 +22,7 @@ export const ADVISORS: Record<BotId, AdvisorProfile> = {
   finance_bot: {
     name: 'Penny', job: 'Finds what you keep from every sale.', covers: 'profit, margins and pricing against cost', leaves: 'ad budgets and staffing',
     ask: ['120 units sold at $10 each, $4 variable cost per unit, and $200 fixed costs. What’s my profit?', 'What is a healthy margin?', 'How do I stop losing money on small orders?'],
-    story: 'I count the lily pads before I jump. Show me a price and I’ll show you what is left of it after costs, because a busy shop can still be a broke one.',
+    story: 'I count the till before I cheer. Show me a price and I’ll show you what is left of it after costs, because a busy shop can still be a broke one.',
     tip: 'List your three best sellers with the price and the cost of each. The one with the smallest gap between the two is the first to look at.',
   },
   analyst_bot: {
