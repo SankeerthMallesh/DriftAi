@@ -63,4 +63,4 @@ The code can't sell a plan for real until its `onSale` is `true`, and the tests 
 - Stripe is the only record of who paid. Each signed notice makes Drift ask Stripe what is true now, so late or repeated notices do no harm.
 - Someone who already has a plan is sent to Stripe's customer page to change it, so nobody pays for two.
 - Test and live records are kept apart.
-- Tested against a pretend Stripe only (`tests/intelligence/billing.test.ts`). The first PREVIEW run is the first contact with the real one.
+- Tested against a pretend Stripe (`tests/intelligence/billing.test.ts`). On 1 January 2027 the real Stripe, in a sandbox, accepted the same products, prices, customer page and checkout settings. No payment or notice has been tried with it yet; the first PREVIEW run does that.

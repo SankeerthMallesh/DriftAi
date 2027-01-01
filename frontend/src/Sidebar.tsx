@@ -105,8 +105,8 @@ export default function Sidebar({ notes, openId, onOpen, onNew, onNavigate, ligh
 
   return (
     <>
-      {shown && <div className="fixed inset-0 z-30 bg-black/60 lg:hidden" onClick={onHide} />}
-      <aside aria-label="Workspace navigation" className={`dside max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-40 max-lg:w-[min(330px,88vw)] ${shown ? 'dside-in' : 'max-lg:hidden'}`}>
+      <div className="dside-cover" data-open={shown} aria-hidden="true" onClick={onHide} />
+      <aside aria-label="Workspace navigation" className={`dside max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-40 max-lg:w-[min(330px,88vw)] ${shown ? 'dside-in' : ''}`}>
         <div className="dside-head">
           <button type="button" onClick={() => onNavigate('landing')} title="Back to Overview" aria-label="Back to Overview"><DriftLogo size={20} /></button>
           <button type="button" onClick={onHide} aria-label="Close the menu" className="dside-icon lg:hidden"><X size={19} /></button>
