@@ -6,6 +6,9 @@
  * Field names and signature rules are those of Stripe's own library (stripe 23.4.0 on npm, read 2026-12-30).
  */
 export const STRIPE_VERSION = '2026-12-16.endive'
+/** What Drift listens for. Each one only makes it ask Stripe what is true now. The Stripe setup signs up for exactly these. */
+export const NOTICES = ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.deleted',
+  'customer.subscription.paused', 'customer.subscription.resumed', 'invoice.paid', 'invoice.payment_failed']
 const API = 'https://api.stripe.com/v1/'
 const TOLERANCE_S = 300
 
@@ -15,6 +18,9 @@ export function billingMode(env) {
   if (mode !== 'test' && mode !== 'live') return null
   return new RegExp(`^[sr]k_${mode}_\\w+$`).test(env.STRIPE_SECRET_KEY ?? '') && /^whsec_./.test(env.STRIPE_WEBHOOK_SECRET ?? '') ? mode : null
 }
+
+/** Sales tax is worked out by Stripe Tax, only when DRIFT_TAX is "on". Turn it on after Stripe Tax is set up: docs/PAYMENTS.md */
+export const taxOn = env => env?.DRIFT_TAX === 'on'
 
 /** Stripe reads forms: { a: { b: [1] } } becomes a[b][0]=1. */
 export function form(value, name = '', out = new URLSearchParams()) {

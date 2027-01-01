@@ -9,7 +9,7 @@ import { keyCache } from '../../server/auth/googleIdToken.js'
 // @ts-expect-error plain JS module without types
 import { handleBilling } from '../../server/billing/handler.js'
 // @ts-expect-error plain JS module without types
-import { billingMode, form, readEvent, stripe, STRIPE_VERSION } from '../../server/billing/stripe.js'
+import { billingMode, form, NOTICES, readEvent, stripe, STRIPE_VERSION } from '../../server/billing/stripe.js'
 // @ts-expect-error plain JS module without types
 import { ownerKey } from '../../server/saved/handler.js'
 // @ts-expect-error plain JS module without types
@@ -122,6 +122,7 @@ test('buying a plan: the right price, on Stripe’s page, with no name or email 
   const { fields } = s.pay.calls.at(-1)!, who = await ownerKey('pat')
   assert.equal(fields.mode, 'subscription'); assert.equal(fields.line_items[0].quantity, '1')
   assert.equal(s.pay.prices.find(p => p.id === fields.line_items[0].price)!.unit_amount, 500)
+  assert.match(fields.integration_identifier, /_[a-z]{8}$/); assert.equal(fields.automatic_tax, undefined, 'tax is off until it is set up')
   assert.equal(fields.client_reference_id, who); assert.equal(fields.success_url, SITE + '/#plans=paid')
   const sent = JSON.stringify(s.pay.calls)
   for (const secret of ['pat@example.com', 'Pat Example', '"pat"']) assert.ok(!sent.includes(secret), secret)
@@ -175,6 +176,31 @@ test('renewals, failed cards, cancelling and ending all follow what Stripe says 
   // A late notice that still says "active" can't bring an ended plan back.
   assert.equal(await after({ status: 'canceled' }), null)
   assert.equal(await after({ status: 'unpaid' }), null)
+})
+
+test('sales tax: off by default, and when on Stripe is given what it needs', async () => {
+  const s = await shop({ DRIFT_TAX: 'on' }); await s.ask('checkout', 'pat', { plan: 'plus' })
+  const { fields } = s.pay.calls.at(-1)!
+  assert.deepEqual([fields.automatic_tax.enabled, fields.billing_address_collection, fields.customer_update.address, fields.customer_update.name, fields.tax_id_collection.enabled], ['true', 'required', 'auto', 'auto', 'true'])
+  for (const v of ['off', 'true', '']) { const t = await shop({ DRIFT_TAX: v }); await t.ask('checkout', 'pat', { plan: 'plus' }); assert.equal(t.pay.calls.at(-1)!.fields.automatic_tax, undefined, v) }
+})
+
+test('the setup refuses tax that isn’t ready, and says when nothing would be collected', async () => {
+  const good = { status: 'active', defaults: { tax_code: 'txcd_x', tax_behavior: 'inclusive' } }
+  const run = async (settings: Json, places: number) => {
+    const pay = fakeStripe(), real = stripe(KEY, pay.fetch), said: string[] = []
+    const call = async (...a: [string, string, Json?]) => a[1] === 'tax/settings' ? settings : a[1] === 'tax/registrations' ? { data: Array(places).fill({}) } : real(...a)
+    await setUp(call, SITE, (x: string) => { said.push(x) }, true).catch((e: Error) => { assert.equal(pay.calls.length, 0, 'nothing is made first'); said.push(e.message) })
+    return said[0]
+  }
+  for (const bad of [{ ...good, status: 'pending' }, { status: 'active', defaults: { tax_code: null, tax_behavior: 'inclusive' } }, { status: 'active', defaults: { tax_code: 'txcd_x', tax_behavior: null } }]) assert.match(await run(bad, 1), /isn’t ready/)
+  assert.match(await run(good, 0), /NOTHING will be collected/); assert.match(await run(good, 2), /collecting in 2 places/)
+})
+
+test('every notice Drift signs up for makes it ask Stripe, slow payments and failed renewals included', async () => {
+  const s = await shop(); await s.ask('checkout', 'pat', { plan: 'plus' }); const customer = s.customer(); s.pay.subscribe(customer, 'plus')
+  assert.deepEqual(Object.values(s.pay.hooks[0].enabled_events), NOTICES)
+  for (const type of NOTICES) { const before = s.pay.calls.length; await s.notice(type, { customer }); assert.equal(s.pay.calls.length, before + 1, type) }
 })
 
 test('a lost notice is caught: after paying, and when the month is over', async () => {

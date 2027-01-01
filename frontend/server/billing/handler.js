@@ -18,7 +18,7 @@
 import { lookupKey, planOf, PLANS } from '../../src/billing/plans.ts'
 import { readLimited, sessionVerifier } from '../auth/session.js'
 import { ownerKey } from '../saved/handler.js'
-import { billingMode, readEvent, stripe } from './stripe.js'
+import { billingMode, NOTICES, readEvent, stripe, taxOn } from './stripe.js'
 
 const SCHEMA = [
   // Test and live are kept apart, as both sites may share one database.
@@ -29,7 +29,8 @@ const SCHEMA = [
 /** A failed renewal keeps the plan while Stripe tries the card again; Stripe then ends or parks it. */
 const HAS_PLAN = ['active', 'trialing', 'past_due']
 const STILL_OPEN = [...HAS_PLAN, 'unpaid', 'paused']
-const NOTICES = /^(customer\.subscription\.|checkout\.session\.completed$)/
+/** Names Drift's checkouts in Stripe's reports. */
+const CHECKOUT_NAME = 'drift_plans_kqzvhbtm'
 const MAX_BODY = 1024, MAX_NOTICE = 512 * 1024
 
 const reply = (status, data) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } })
@@ -59,7 +60,7 @@ export async function handleBilling(request, env, deps = {}) {
       const event = raw === null ? null : await readEvent(raw, request.headers.get('stripe-signature'), env.STRIPE_WEBHOOK_SECRET, now())
       if (!event) return fail(400, 'not_from_stripe')
       const customer = event.data?.object?.customer
-      if (event.livemode === (mode === 'live') && NOTICES.test(event.type) && typeof customer === 'string') {
+      if (event.livemode === (mode === 'live') && NOTICES.includes(event.type) && typeof customer === 'string') {
         await setup(db)
         const row = await db.prepare('SELECT who FROM drift_billing WHERE mode = ?1 AND customer = ?2').bind(mode, customer).first()
         // A customer Drift didn't make belongs to something else in the same Stripe account.
@@ -99,8 +100,10 @@ export async function handleBilling(request, env, deps = {}) {
     // An unfinished checkout from another tab could still be paid. Close it first.
     for (const s of (await call('GET', 'checkout/sessions', { customer, status: 'open', limit: 10 })).data ?? []) await call('POST', `checkout/sessions/${s.id}/expire`)
     const session = await call('POST', 'checkout/sessions', {
-      mode: 'subscription', customer, client_reference_id: who, line_items: [{ price: price.id, quantity: 1 }],
+      mode: 'subscription', integration_identifier: CHECKOUT_NAME, customer, client_reference_id: who, line_items: [{ price: price.id, quantity: 1 }],
       subscription_data: { metadata: { drift_who: who } }, success_url: url.origin + '/#plans=paid', cancel_url: url.origin + '/#plans=stopped',
+      // Tax depends on where the buyer is, so Stripe asks and keeps the address. Businesses can add their name and tax number.
+      ...(taxOn(env) && { automatic_tax: { enabled: true }, billing_address_collection: 'required', customer_update: { address: 'auto', name: 'auto' }, tax_id_collection: { enabled: true } }),
     })
     return reply(200, { url: session.url })
   } catch {

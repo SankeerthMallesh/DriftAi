@@ -27,6 +27,7 @@ const ASKED: [string, string][] = [
   ['Can I use Drift without paying?', 'Yes, for as long as you like, and without a card. AI answers use free credits, and those can run out.'],
   ['Will I lose my work if I cancel?', 'No. Nothing is deleted. Your plan runs to the end of the month you paid for, and then you’re back on Free.'],
   ['Can I change plans halfway through a month?', 'Yes. Going up starts right away and you pay the difference. Going down waits until the month you paid for ends.'],
+  ['Do I get an invoice?', 'Yes, one for every payment. Press “Plan and invoices” on this page to download them, or to add your company name and tax number.'],
   ['Why are some things still being built?', 'Because they don’t work yet, and we’d rather say so. A plan can’t be sold for real money until everything in it works.'],
   ['Who sees my card number?', 'Only Stripe, the company that takes the payment. You type it on their page, not on ours.'],
 ]
@@ -104,7 +105,7 @@ export default function Plans({ onNavigate }: { onNavigate: (v: AppView) => void
       <div className="plans-list" ref={list}>
         {open?.mode === 'test' && <p className="plans-note">This is a test, so no real money moves. Pay with card 4242 4242 4242 4242, any future date and any code.</p>}
         <p className="plans-said" role="status" data-bad={note?.good === false || undefined}>{note?.text}</p>
-        {mine && <div className="plans-mine"><p><strong>You’re on {planOf(mine.plan)!.name}.</strong> {about(mine)}</p><button type="button" className="desk-main" disabled={!!busy} onClick={() => void go(null, 'change')}>Change or cancel <ArrowUpRight size={17} aria-hidden /></button></div>}
+        {mine && <div className="plans-mine"><p><strong>You’re on {planOf(mine.plan)!.name}.</strong> {about(mine)}</p><button type="button" className="desk-main" disabled={!!busy} onClick={() => void go(null, 'change')}>Plan and invoices <ArrowUpRight size={17} aria-hidden /></button></div>}
         {ALL.map((p, i) => {
           const now = p.adds.filter(f => !f.soon), later = p.adds.filter(f => f.soon)
           return <section key={p.id} id={`plan-${p.id}`} className="plan" data-n={i} data-on={i === at || undefined} aria-labelledby={`plan-${p.id}-name`}>

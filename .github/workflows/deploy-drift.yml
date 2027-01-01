@@ -5,7 +5,7 @@
 # Type PREVIEW instead of DEPLOY to publish a separate copy (branch "new-ai", its own address). The live site
 # stays as it is. Only DEPLOY can reach the production branch.
 # Optional: a repository secret STRIPE_TEST_KEY (sk_test_… from Stripe) adds the Plans page and a pretend checkout to the
-# PREVIEW copy. No real money can move, and the live site is not touched. See frontend/docs/PAYMENTS.md
+# PREVIEW copy. Repository variable STRIPE_TAX=on also turns on Stripe Tax there. No real money can move, and the live site is not touched. See frontend/docs/PAYMENTS.md
 # No paid AI: Drift Intelligence runs in visitors' browsers. Real-GPU model tests can't run here.
 name: Deploy Drift
 on:
@@ -102,6 +102,7 @@ jobs:
         if: ${{ github.event.inputs.confirm == 'PREVIEW' }}
         env:
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_TEST_KEY }}
+          DRIFT_TAX: ${{ vars.STRIPE_TAX == 'on' && 'on' || 'off' }}
           PROJECT: ${{ steps.cf.outputs.project }}
         run: |
           [ -n "$STRIPE_SECRET_KEY" ] || { echo "No STRIPE_TEST_KEY secret, so this copy has no Plans page."; exit 0; }
@@ -110,6 +111,7 @@ jobs:
           save() { npx -y "$WRANGLER" pages secret put "$1" --project-name "$PROJECT" --env preview; }
           printf %s "$STRIPE_SECRET_KEY" | save STRIPE_SECRET_KEY
           save STRIPE_WEBHOOK_SECRET < "$RUNNER_TEMP/notice-secret"
+          printf %s "$DRIFT_TAX" | save DRIFT_TAX
           printf %s test | save DRIFT_BILLING
       - name: Deploy a separate copy
         if: ${{ github.event.inputs.confirm == 'PREVIEW' }}
